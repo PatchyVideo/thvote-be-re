@@ -22,19 +22,17 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-settings = get_settings()
-config.set_main_option(
-    "sqlalchemy.url", normalize_async_database_url(settings.database_url)
-)
+# A URL can contain percent-encoded credentials. Pass it directly to SQLAlchemy
+# so ConfigParser never interpolates it or includes it in a parsing error.
+database_url = normalize_async_database_url(get_settings().database_url)
 
 target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
     """Generate migration SQL without a live database connection."""
-    url = config.get_main_option("sqlalchemy.url")
     context.configure(
-        url=url,
+        url=database_url,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -54,6 +52,7 @@ async def run_migrations_online() -> None:
     connectable = async_engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
+        url=database_url,
         future=True,
     )
     async with connectable.connect() as connection:
