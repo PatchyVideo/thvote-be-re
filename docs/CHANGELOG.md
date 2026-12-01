@@ -5,6 +5,13 @@
 > 创建日期：2026-04-27
 > **2026-08-31 整理**：合并 9 组重复条目、按日期倒序重排；**2026-07-01 之前**的条目已迁至 [2026H1](CHANGELOG-archive-2026H1.md)，**2026 年第三季度**已于 2026-11-08 分离至 [2026Q3](CHANGELOG-archive-2026Q3.md)。
 
+## [2026-12-01] 人机验证默认开启、启动安全门禁与生产必配清单（S-2，本地实现未部署）
+
+- **Changed**（S-2）：`ALIYUN_CAPTCHA_ENABLED` 代码默认值由 `False` 改为 `True`（不新增额外开关）；仅非生产环境按需显式设 `ALIYUN_CAPTCHA_ENABLED=false`。
+- **Added**：`src/main.py` 启动 `lifespan` 增加 `validate_startup_security()`：人机验证开启但缺 `AK / Secret / SceneId` 时直接拒绝启动（fail-fast）；显式关闭人机验证、fail-open、弱 `JWT_SECRET_KEY`/`ADMIN_SECRET`、空 `ADMIN_ALLOWED_IPS` 或通配 `CORS_ALLOWED_ORIGINS` 时打印醒目 `SECURITY WARNING`。
+- **Added**：新增高层总览文档 [生产环境必配清单](operations/v12-deployment/production-config-checklist.md) 并挂入 `docs/README.md` 与 `v12-deployment/README.md`。
+- **兼容性影响 / 数据迁移 / 配置变更**：无数据库迁移、无新增配置键；**部署前注意**：未配置阿里云人机验证凭据的测试/本地环境须显式配置 `ALIYUN_CAPTCHA_ENABLED=false`，否则容器将按安全门禁拒绝启动。
+
 ## [2026-12-01] activity_log 接入统一 PII DEK 加密与管理台自动解密（H-5，本地实现未部署）
 
 - **Added**：`src/common/crypto.py` 新增通用文本加解密 `encrypt_text` / `decrypt_text`（`enc:v1:<urlsafe-b64>`，复用现有 `PII_DEK_PATH` 密钥）；新增 Alembic 迁移 `0024`（`down_revision = "0023"`），在 PostgreSQL 上将 `activity_log` 的 5 个 PII 文本列放宽为 `TEXT`。

@@ -421,10 +421,11 @@ class Settings(BaseSettings):
         None, validation_alias="ALIYUN_DM_SMTP_PASSWORD"
     )
 
-    # 人机验证(阿里云验证码 2.0,B-043)。enabled=False 时发码闸门直接放行,
-    # 与未接入前行为一致;打开前先在 Nacos 配齐 AK/SceneId 并重启容器(B-017)。
+    # 人机验证(阿里云验证码 2.0,B-043 / S-2)。默认开启(secure-by-default):
+    # 启动期会强制校验 AK/Secret/SceneId 齐全;仅开发/测试环境显式设
+    # ALIYUN_CAPTCHA_ENABLED=false 关闭(启动会打 WARNING)。
     aliyun_captcha_enabled: bool = Field(
-        False, validation_alias="ALIYUN_CAPTCHA_ENABLED"
+        True, validation_alias="ALIYUN_CAPTCHA_ENABLED"
     )
     aliyun_captcha_access_key_id: Optional[str] = Field(
         None, validation_alias="ALIYUN_CAPTCHA_ACCESS_KEY_ID"
