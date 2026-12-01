@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+from urllib.parse import urlsplit
 
 from lxml import etree
 
@@ -23,10 +24,25 @@ async def nicoseigadata(imid: str, udid: str | None = None) -> RespBody:
 
     url = f"https://seiga.nicovideo.jp/seiga/im{imid}"
     r = await request_abroad_website(url)
+    if r.is_redirect:
+        target = urlsplit(r.headers.get("location", ""))
+        if (
+            target.hostname == "www.nicovideo.jp"
+            and target.path == "/region_restriction"
+        ):
+            return RespBody(
+                status="apierr", msg="nicoseiga: upstream region restriction"
+            )
+    if not r.is_success:
+        return RespBody(
+            status="apierr", msg=f"nicoseiga: upstream HTTP {r.status_code}"
+        )
     html = r.content.decode("utf-8")
     try:
         page = etree.HTML(html)
-        title = page.xpath('//div[@class="lg_ttl_illust"]/h1')
+        title = (
+            page.xpath('//div[@class="lg_ttl_illust"]/h1') if page is not None else []
+        )
         if not title:
             return RespBody(status="parsererr", msg="nicoseiga: title not found")
         title = title[0].text
