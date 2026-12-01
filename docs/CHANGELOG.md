@@ -5,6 +5,12 @@
 > 创建日期：2026-04-27
 > **2026-08-31 整理**：合并 9 组重复条目、按日期倒序重排；**2026-07-01 之前**的条目已迁至 [2026H1](CHANGELOG-archive-2026H1.md)，**2026 年第三季度**已于 2026-11-08 分离至 [2026Q3](CHANGELOG-archive-2026Q3.md)。
 
+## [2026-12-01] GraphQL 查询防放大/关 Introspection 与公开接口参数上限（M-1、M-2，本地实现未部署）
+
+- **Fixed**（M-1）：GraphQL schema 接入 `QueryDepthLimiter(10)`（豁免 `__` 前缀 introspection 以兼容测试机 codegen）、`MaxAliasesLimiter(15)`、`MaxTokensLimiter(1000)` 与动态 `_ConditionalDisableIntrospection`（`EXPOSE_API_DOCS=false` 时关闭 `__schema`/`__type`）；趋势与排名查询 `names` 上限 50、问卷查询 `question_ids` 上限 100（超限返回 `TOO_MANY_ITEMS`）。
+- **Fixed**（M-2）：公开 `/api/v1/nominations/approved` 限制 `1 <= page <= 10000`（修复负数 page 500）、`1 <= page_size <= 100`，且空页（`page > 1`）不写 Redis；`/api/v1/vote-objects/{characters,music}` 与 `/api/v1/autocomplete/search` 限制 `1 <= vote_year <= 9999`、`candidate_id >= 1`，空年份结果不写缓存以防遍历打爆 Redis。
+- **兼容性影响 / 数据迁移 / 配置变更**：无迁移、无新配置；测试环境在 `EXPOSE_API_DOCS=true` 时仍正常支持前端 GraphQL codegen。
+
 ## [2026-12-01] 人机验证默认开启、启动安全门禁与生产必配清单（S-2，本地实现未部署）
 
 - **Changed**（S-2）：`ALIYUN_CAPTCHA_ENABLED` 代码默认值由 `False` 改为 `True`（不新增额外开关）；仅非生产环境按需显式设 `ALIYUN_CAPTCHA_ENABLED=false`。

@@ -348,6 +348,8 @@ async def _query_character_or_music_trend(
     问卷同一处逻辑），只在外层单独捕获 `EntityNotFoundError`（它不会被
     `_map_not_computed_error` 拦下，会正常穿透到这里）。
     """
+    if len(names) > 50:
+        raise ValidationError("TOO_MANY_ITEMS", details=400)
     svc = await _get_result_service()
     year = await _resolve_vote_year(svc.result_dao, vote_year, svc.result_dao.settings)
     trends: list[Trends] = []
@@ -442,6 +444,8 @@ async def _query_questionnaire_entries(
     "该年确实算过"这个前提就成立，per-id 的 ``ResultNotComputedError`` 才能
     被安全地解读为"这道具体题没数据"而不是"整体没算过"，跳过才是正确行为。
     """
+    if len(question_ids) > 100:
+        raise ValidationError("TOO_MANY_ITEMS", details=400)
     svc = await _get_result_service()
     year = await _resolve_vote_year(svc.result_dao, vote_year, svc.result_dao.settings)
     svc = await _apply_advanced_search(svc, query, year)
@@ -490,6 +494,8 @@ async def _query_questionnaire_trend_entries(
     ``ResultNotComputedError`` 只在这个前提成立之后才能被安全地解读为
     "退化成空 Trends"而不是"整体没算过"。
     """
+    if len(question_ids) > 100:
+        raise ValidationError("TOO_MANY_ITEMS", details=400)
     svc = await _get_result_service()
     year = await _resolve_vote_year(svc.result_dao, vote_year, svc.result_dao.settings)
     svc = await _apply_advanced_search(svc, query, year)

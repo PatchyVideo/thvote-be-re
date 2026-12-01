@@ -1,6 +1,15 @@
 import pytest
 
 from src.api.graphql.schema import schema
+from src.common import config as config_module
+
+
+@pytest.fixture(autouse=True)
+def _enable_introspection(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("EXPOSE_API_DOCS", "true")
+    config_module.reload_settings()
+    yield
+    config_module.reload_settings()
 
 INTROSPECT = """
 { __schema { mutationType { fields { name } } } }

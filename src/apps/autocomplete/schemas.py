@@ -11,7 +11,7 @@ CandidateCategory = Literal["character", "music"]
 class CandidateSearchRequest(BaseModel):
     category: CandidateCategory
     query: str = Field(max_length=64)
-    vote_year: int | None = Field(default=None, gt=0)
+    vote_year: int | None = Field(default=None, ge=1, le=9999)
 
 
 class CandidateSearchResponse(BaseModel):

@@ -3,7 +3,7 @@
 import uuid
 
 import redis.asyncio as aioredis
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.apps.submit.dao import SubmitDAO
@@ -286,8 +286,8 @@ async def get_voting_statistics_v1(
 
 @router.get("/nominations/approved")
 async def list_approved_nominations_v1(
-    page: int = 1,
-    page_size: int = 50,
+    page: int = Query(1, ge=1, le=10000),
+    page_size: int = Query(50, ge=1, le=100),
     session: AsyncSession = Depends(get_db_session),
     redis: aioredis.Redis = Depends(get_redis),
 ) -> dict:
@@ -311,5 +311,6 @@ async def list_approved_nominations_v1(
         for r in rows
     ]
     payload = {"items": items, "page": page}
-    await cache_set_json(redis, key, payload, NOMINATIONS_CACHE_TTL)
+    if items or page == 1:
+        await cache_set_json(redis, key, payload, NOMINATIONS_CACHE_TTL)
     return payload
