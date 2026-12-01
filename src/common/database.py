@@ -131,9 +131,7 @@ async def reload_engine() -> AsyncEngine:
     _current_engine = _create_engine(new_url, echo=settings.database.db_echo)
     _current_session_maker = _create_session_maker(_current_engine)
 
-    # 隐藏密码显示
-    safe_url = new_url.replace("//", "//***@") if "@" in new_url else new_url
-    logger.info("Database engine reloaded with URL: %s", safe_url)
+    logger.info("Database engine reloaded")
     return _current_engine
 
 
