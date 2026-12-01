@@ -208,12 +208,13 @@ def create_app() -> FastAPI:
     # No-op unless REQUIRE_BROWSER_ORIGIN is enabled.
     app.add_middleware(BrowserOriginGuardMiddleware)
 
-    # CORS middleware
+    # CORS middleware: never combine wildcard "*" origins with credentials=True (M-6).
     settings = get_settings()
+    allow_credentials = "*" not in (settings.cors_allowed_origins or [])
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,
-        allow_credentials=True,
+        allow_credentials=allow_credentials,
         allow_methods=["*"],
         allow_headers=["*"],
     )

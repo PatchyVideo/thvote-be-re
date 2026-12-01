@@ -5,6 +5,14 @@
 > 创建日期：2026-04-27
 > **2026-08-31 整理**：合并 9 组重复条目、按日期倒序重排；**2026-07-01 之前**的条目已迁至 [2026H1](CHANGELOG-archive-2026H1.md)，**2026 年第三季度**已于 2026-11-08 分离至 [2026Q3](CHANGELOG-archive-2026Q3.md)。
 
+## [2026-12-01] SSO state/aud 校验、Scraper 防 SSRF/大包、管理端限速与 CORS 收紧（M-3~M-6，本地实现未部署）
+
+- **Fixed**（M-3）：QQ 与 THBWiki SSO `authorize` 生成一次性 `state` 存 Redis（10 分钟 TTL），`callback` 原子消费校验防 CSRF；THBWiki `id_token` 启用 `aud == client_id` 校验。
+- **Fixed**（M-4）：`src/apps/scraper/utils/network.py` 限制外呼响应体最大 5 MiB、重定向最多 5 跳，且每跳校验目标主机/解析 IP 禁止访问回环、私网与链路本地地址（防大包 OOM 与重定向 SSRF）。
+- **Fixed**（M-5 / H-1 代码侧）：`require_admin` 对管理端鉴权失败按 IP 计数限速（5 分钟内超 10 次返回 `429 TOO_MANY_FAILED_ATTEMPTS`），挡住在线爆破。
+- **Fixed**（M-6）：当 `CORS_ALLOWED_ORIGINS` 含 `"*"` 时自动设置 `allow_credentials=False`，显式配置正式域名时保持 `allow_credentials=True`。
+- **兼容性影响 / 数据迁移 / 配置变更**：无数据库迁移、无新增配置键；SSO 回调须携带 `/authorize` 签发的有效一次性 `state`。
+
 ## [2026-12-01] GraphQL 查询防放大/关 Introspection 与公开接口参数上限（M-1、M-2，本地实现未部署）
 
 - **Fixed**（M-1）：GraphQL schema 接入 `QueryDepthLimiter(10)`（豁免 `__` 前缀 introspection 以兼容测试机 codegen）、`MaxAliasesLimiter(15)`、`MaxTokensLimiter(1000)` 与动态 `_ConditionalDisableIntrospection`（`EXPOSE_API_DOCS=false` 时关闭 `__schema`/`__type`）；趋势与排名查询 `names` 上限 50、问卷查询 `question_ids` 上限 100（超限返回 `TOO_MANY_ITEMS`）。

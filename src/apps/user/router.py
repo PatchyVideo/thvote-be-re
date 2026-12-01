@@ -286,9 +286,37 @@ async def get_me(current_user: User = Depends(get_current_user)) -> VoterFE:
 
 # ── SSO: QQ Connect ──────────────────────────────────────────────────
 
+_SSO_STATE_PREFIX = "sso-state:"
+_SSO_STATE_TTL = 600
+
+
+async def _issue_sso_state(redis, provider: str) -> str:
+    """Create a one-time OAuth2 CSRF state token stored in Redis."""
+    state = secrets.token_urlsafe(24)
+    await redis.set(f"{_SSO_STATE_PREFIX}{provider}:{state}", "1", ex=_SSO_STATE_TTL)
+    return state
+
+
+async def _consume_sso_state(redis, provider: str, state: str) -> None:
+    """Atomically consume a one-time SSO state token; raise 400 if invalid."""
+    if not state:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "INVALID_SSO_STATE", "message": "Missing SSO state"},
+        )
+    deleted = await redis.delete(f"{_SSO_STATE_PREFIX}{provider}:{state}")
+    if not deleted:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "INVALID_SSO_STATE",
+                "message": "Invalid or expired SSO state",
+            },
+        )
+
 
 @router.get("/sso/qq/authorize", tags=["sso"])
-async def qq_authorize() -> RedirectResponse:
+async def qq_authorize(redis=Depends(get_redis)) -> RedirectResponse:
     settings = get_settings()
     if not settings.qq_app_id or not settings.sso_callback_base_url:
         raise HTTPException(
@@ -303,7 +331,7 @@ async def qq_authorize() -> RedirectResponse:
     redirect_uri = (
         f"{settings.sso_callback_base_url}/api/v1/user/sso/qq/callback"
     )
-    state = secrets.token_urlsafe(16)
+    state = await _issue_sso_state(redis, "qq")
     url = qq_authorize_url(settings.qq_app_id, redirect_uri, state)
     return RedirectResponse(url=url, status_code=302)
 
@@ -323,6 +351,7 @@ async def qq_callback(
         raise HTTPException(
             status_code=503, detail={"code": "SSO_NOT_CONFIGURED"}
         )
+    await _consume_sso_state(redis, "qq", state)
     from .sso_clients import qq_exchange_code
     from .sso_session import create_sso_session
 
@@ -355,7 +384,7 @@ async def qq_bind(
 
 
 @router.get("/sso/thbwiki/authorize", tags=["sso"])
-async def thbwiki_authorize() -> RedirectResponse:
+async def thbwiki_authorize(redis=Depends(get_redis)) -> RedirectResponse:
     settings = get_settings()
     if not settings.thbwiki_client_id or not settings.sso_callback_base_url:
         raise HTTPException(
@@ -370,7 +399,7 @@ async def thbwiki_authorize() -> RedirectResponse:
     redirect_uri = (
         f"{settings.sso_callback_base_url}/api/v1/user/sso/thbwiki/callback"
     )
-    state = secrets.token_urlsafe(16)
+    state = await _issue_sso_state(redis, "thbwiki")
     url = thbwiki_authorize_url(settings.thbwiki_client_id, redirect_uri, state)
     return RedirectResponse(url=url, status_code=302)
 
@@ -390,6 +419,7 @@ async def thbwiki_callback(
         raise HTTPException(
             status_code=503, detail={"code": "SSO_NOT_CONFIGURED"}
         )
+    await _consume_sso_state(redis, "thbwiki", state)
     from .sso_clients import thbwiki_exchange_code
     from .sso_session import create_sso_session
 
