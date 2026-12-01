@@ -5,6 +5,12 @@
 > 创建日期：2026-04-27
 > **2026-08-31 整理**：合并 9 组重复条目、按日期倒序重排；**2026-07-01 之前**的条目已迁至 [2026H1](CHANGELOG-archive-2026H1.md)，**2026 年第三季度**已于 2026-11-08 分离至 [2026Q3](CHANGELOG-archive-2026Q3.md)。
 
+## [2026-12-01] activity_log 接入统一 PII DEK 加密与管理台自动解密（H-5，本地实现未部署）
+
+- **Added**：`src/common/crypto.py` 新增通用文本加解密 `encrypt_text` / `decrypt_text`（`enc:v1:<urlsafe-b64>`，复用现有 `PII_DEK_PATH` 密钥）；新增 Alembic 迁移 `0024`（`down_revision = "0023"`），在 PostgreSQL 上将 `activity_log` 的 5 个 PII 文本列放宽为 `TEXT`。
+- **Fixed**（H-5）：`ActivityLogDAO.write` 落库前统一加密 `target_email`、`target_phone`、`old_value`、`new_value`、`requester_ip`；`AdminService.list_activity_logs` 读取时自动解密 `requester_ip` 返回完整 IP（同时兼容历史明文行），在不削弱反刷票排查能力的前提下消除 DB 明文 PII 旁路。
+- **兼容性影响 / 数据迁移 / 配置变更**：无新增密钥或环境变量（复用既有 `PII_DEK_PATH`）；部署前须执行 `alembic upgrade head`（`0024` 仅放宽列类型，无数据修改，历史明文行自动兼容；`downgrade` 为 no-op）。
+
 ## [2026-12-01] Scraper 缓存去 pickle 改 JSON 与下线旧管理台（H-2、H-3，本地实现未部署）
 
 - **Fixed**（H-2 代码侧）：`src/apps/scraper/utils/cache.py` 彻底移除 `pickle` 序列化，改用带白名单类型标签的 JSON 信封（支持 `RespBody` 及基础 JSON 值），消除 Redis 缓存投毒反序列化 RCE 风险；旧 hex-pickle 缓存自动安全失效回源。

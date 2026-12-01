@@ -242,7 +242,9 @@ class AdminService:
         page_size: int,
     ) -> dict:
         from datetime import datetime
+        from types import SimpleNamespace
         from sqlalchemy import desc
+        from src.apps.user.dao import decrypt_activity_field
         from src.db_model.activity_log import ActivityLog
 
         # 只 SELECT 端点实际用到的 5 列,而非整个 ORM 实体。真实测试库的
@@ -276,8 +278,20 @@ class AdminService:
         rows = (await self._session.execute(
             query.order_by(desc(ActivityLog.created_at))
             .offset((page - 1) * page_size).limit(page_size)
-        )).all()  # Row 对象(非 ORM 实体);router 按列名属性访问
-        return {"items": rows, "total": total}
+        )).all()
+        items = [
+            SimpleNamespace(
+                id=r.id,
+                event_type=r.event_type,
+                user_id=r.user_id,
+                requester_ip=decrypt_activity_field(
+                    "requester_ip", r.event_type, r.requester_ip
+                ),
+                created_at=r.created_at,
+            )
+            for r in rows
+        ]
+        return {"items": items, "total": total}
 
     async def export_votes_csv(self, vote_year: int, category: str):
         """Async generator yielding CSV rows (header first, then data)."""
