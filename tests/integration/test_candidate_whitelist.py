@@ -181,6 +181,10 @@ def _vote_token(user_id: str) -> str:
 @pytest_asyncio.fixture
 async def gql(monkeypatch, session, patch_redis):
     import src.api.graphql.resolvers.submit_bridge as bridge
+    from src.db_model.user import User
+
+    session.add(User(id="gql-bad"))
+    await session.commit()
 
     async def _fake_db():
         yield session

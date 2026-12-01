@@ -111,7 +111,7 @@ class _Info:
 @pytest.fixture
 def fake_env(monkeypatch):
     """统一替换 redis / db / Service;返回可注入的 fake service 容器。"""
-    holder = {"service": _FakeService()}
+    holder = {"service": _FakeService(), "active": True}
     redis = _FakeRedis()
 
     async def fake_get_redis_client():
@@ -120,8 +120,15 @@ def fake_env(monkeypatch):
     async def fake_get_db_session():
         yield None
 
+    async def fake_ensure_active_voter(db, user_id: str) -> None:
+        if not holder["active"]:
+            from src.common.exceptions import UnauthorizedError
+
+            raise UnauthorizedError("INVALID_TOKEN", details=401)
+
     monkeypatch.setattr(bridge, "get_redis_client", fake_get_redis_client)
     monkeypatch.setattr(bridge, "get_db_session", fake_get_db_session)
+    monkeypatch.setattr(bridge, "ensure_active_voter", fake_ensure_active_voter)
     monkeypatch.setattr(bridge, "SubmitDAO", lambda db: db)
     monkeypatch.setattr(bridge, "SubmitService", lambda dao: holder["service"])
     return holder

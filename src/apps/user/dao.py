@@ -47,6 +47,24 @@ class UserDAO:
         result = await self.session.execute(select(User).where(User.id == user_id))
         return result.scalar_one_or_none()
 
+    async def is_active_user(self, user_id: str) -> bool:
+        """Return True iff *user_id* exists and is not soft-deleted/banned.
+
+        Selects only the primary-key scalar so SQLAlchemy skips the selectin
+        load of ``User.identities`` on every vote / token-status request.
+        """
+        result = await self.session.execute(
+            select(User.id).where(User.id == user_id, User.removed.is_(False))
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def list_removed_user_ids(self) -> set[str]:
+        """Return all soft-deleted / banned ``user.id`` values."""
+        result = await self.session.execute(
+            select(User.id).where(User.removed.is_(True))
+        )
+        return set(result.scalars().all())
+
     async def create(self, user: User) -> User:
         self.session.add(user)
         await self.session.commit()

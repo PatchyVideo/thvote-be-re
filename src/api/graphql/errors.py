@@ -34,6 +34,8 @@ _HUMAN_READABLE_MESSAGES: dict[str, str] = {
     "INVALID_PHONE": "手机号格式不正确",
     "INVALID_EMAIL": "邮箱格式不正确",
     "INVALID_TOKEN": "登录已失效，请重新登录",
+    "USER_REMOVED": "该账号已被封禁或注销",
+    "REREGISTER_COOLDOWN": "该账号刚刚注销，请稍后再试",
     "USER_NOT_FOUND": "用户不存在",
     "SMS_SEND_FAILED": "短信发送失败，请稍后重试",
     "ALIYUN_NOT_CONFIGURED": "服务暂未配置，请联系管理员",

@@ -11,6 +11,7 @@ from src.apps.questionnaire.assembler import assemble_structure
 from src.apps.questionnaire.completion import completed_questionnaire_ids
 from src.apps.questionnaire.dao import QuestionnaireDAO, effective_latest_batch
 from src.apps.questionnaire.structure_index import StructureIndex
+from src.apps.user.dao import UserDAO
 from src.db_model.candidate import CandidateCharacter, CandidateMusic, FinalRanking
 from src.db_model.questionnaire_def import OptionDef, PaperAnswer, QuestionDef
 from src.db_model.raw_submit import (
@@ -37,17 +38,26 @@ class ComputeDAO:
     def __init__(self, session: AsyncSession):
         self.session = session
 
+    async def _removed_user_ids(self) -> set[str]:
+        return await UserDAO(self.session).list_removed_user_ids()
+
     @staticmethod
-    def _latest_per_vote(rows) -> list[tuple[str, datetime, list[dict]]]:
+    def _latest_per_vote(
+        rows, excluded_ids: set[str] | None = None
+    ) -> list[tuple[str, datetime, list[dict]]]:
         """每个 vote_id 取最新一行(created_at desc, attempt desc)。
-        若该最新行被作废(invalidated),整个 vote_id 丢弃——作废=删除该账号当前投票,
-        而非回退到更旧的提交(legacy 多行选民才可能有多行)。sqlite/PG 通吃,不用 DISTINCT ON。
+        若该最新行被作废(invalidated)或所属账号已删除/封禁(removed),
+        整个 vote_id 丢弃——作废/删号=退出计票,而非回退到更旧的提交。
+        sqlite/PG 通吃,不用 DISTINCT ON。
         """
+        excluded = excluded_ids or set()
         ordered = sorted(
             rows, key=lambda r: (r.created_at, r.attempt or 0), reverse=True
         )
         latest: dict[str, object] = {}
         for r in ordered:
+            if r.vote_id in excluded:
+                continue
             if r.vote_id not in latest:
                 latest[r.vote_id] = r  # desc 排序后首次出现 = 最新行
         return [
@@ -57,17 +67,22 @@ class ComputeDAO:
         ]
 
     @staticmethod
-    def _history_per_vote(rows) -> list[tuple[str, datetime, int, list[dict]]]:
+    def _history_per_vote(
+        rows, excluded_ids: set[str] | None = None
+    ) -> list[tuple[str, datetime, int, list[dict]]]:
         """每个 vote_id 的**全部**提交行(而非仅最新一行)。
 
         选民排除口径与 `_latest_per_vote` 完全一致:按 (created_at,
-        coalesce(attempt,0)) 判定该 vote_id 的最新行,若最新行被作废则整个
-        vote_id 的所有行都不返回;否则返回该 vote_id 的全部行——包括被
-        单独标记 invalidated 的历史行(作废历史行不影响计票口径,设计稿
+        coalesce(attempt,0)) 判定该 vote_id 的最新行,若最新行被作废或账号已
+        removed 则整个 vote_id 的所有行都不返回;否则返回该 vote_id 的全部行——
+        包括被单独标记 invalidated 的历史行(作废历史行不影响计票口径,设计稿
         §四)。返回顺序不做保证,消费方自行排序。
         """
+        excluded = excluded_ids or set()
         by_vote: dict[str, list] = {}
         for r in rows:
+            if r.vote_id in excluded:
+                continue
             by_vote.setdefault(r.vote_id, []).append(r)
 
         result: list[tuple[str, datetime, int, list[dict]]] = []
@@ -83,28 +98,34 @@ class ComputeDAO:
         return result
 
     async def load_char_votes(self) -> list[tuple[str, datetime, list[dict]]]:
+        removed_ids = await self._removed_user_ids()
         rows = (await self.session.execute(select(RawCharacterSubmit))).scalars().all()
-        return self._latest_per_vote(rows)
+        return self._latest_per_vote(rows, excluded_ids=removed_ids)
 
     async def load_music_votes(self) -> list[tuple[str, datetime, list[dict]]]:
+        removed_ids = await self._removed_user_ids()
         rows = (await self.session.execute(select(RawMusicSubmit))).scalars().all()
-        return self._latest_per_vote(rows)
+        return self._latest_per_vote(rows, excluded_ids=removed_ids)
 
     async def load_cp_votes(self) -> list[tuple[str, datetime, list[dict]]]:
+        removed_ids = await self._removed_user_ids()
         rows = (await self.session.execute(select(RawCPSubmit))).scalars().all()
-        return self._latest_per_vote(rows)
+        return self._latest_per_vote(rows, excluded_ids=removed_ids)
 
     async def load_char_history(self) -> list[tuple[str, datetime, int, list[dict]]]:
+        removed_ids = await self._removed_user_ids()
         rows = (await self.session.execute(select(RawCharacterSubmit))).scalars().all()
-        return self._history_per_vote(rows)
+        return self._history_per_vote(rows, excluded_ids=removed_ids)
 
     async def load_music_history(self) -> list[tuple[str, datetime, int, list[dict]]]:
+        removed_ids = await self._removed_user_ids()
         rows = (await self.session.execute(select(RawMusicSubmit))).scalars().all()
-        return self._history_per_vote(rows)
+        return self._history_per_vote(rows, excluded_ids=removed_ids)
 
     async def load_cp_history(self) -> list[tuple[str, datetime, int, list[dict]]]:
+        removed_ids = await self._removed_user_ids()
         rows = (await self.session.execute(select(RawCPSubmit))).scalars().all()
-        return self._history_per_vote(rows)
+        return self._history_per_vote(rows, excluded_ids=removed_ids)
 
     @staticmethod
     def _answers_to_items(
@@ -166,8 +187,11 @@ class ComputeDAO:
             )
         ).scalars().all()
 
+        removed_ids = await self._removed_user_ids()
         rows_by_vote: dict[str, list] = {}
         for r in rows:
+            if r.vote_id in removed_ids:
+                continue
             rows_by_vote.setdefault(r.vote_id, []).append(r)
 
         grouped: dict[str, list[dict]] = {}
@@ -203,11 +227,14 @@ class ComputeDAO:
             qn["id"] for qn in index.questionnaires
             if any(g.get("questions") for g in qn["questionGroups"])
         }
+        removed_ids = await self._removed_user_ids()
         answers = (await self.session.execute(
             select(PaperAnswer).where(PaperAnswer.vote_year == vote_year)
         )).scalars().all()
         by_vote: dict[str, list] = {}
         for answer in answers:
+            if answer.vote_id in removed_ids:
+                continue
             by_vote.setdefault(answer.vote_id, []).append(answer)
         fields = (
             "questionnaire_id", "group_id", "active_question_id",
@@ -250,9 +277,12 @@ class ComputeDAO:
             )
         ).scalars().all()
 
+        removed_ids = await self._removed_user_ids()
         rows_by_batch: dict[tuple[str, int], list] = {}
         rows_by_vote: dict[str, list] = {}
         for r in rows:
+            if r.vote_id in removed_ids:
+                continue
             rows_by_batch.setdefault((r.vote_id, r.attempt or 0), []).append(r)
             rows_by_vote.setdefault(r.vote_id, []).append(r)
         eligible = {

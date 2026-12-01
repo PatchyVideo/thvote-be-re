@@ -14,6 +14,8 @@ from pydantic import BaseModel
 from src.apps.submit.router import get_submit_service
 from src.apps.submit.schemas import VotingStatus
 from src.apps.submit.service import SubmitService
+from src.apps.user.dao import UserDAO
+from src.apps.user.deps import get_user_dao
 from src.common.security import (
     JWTValidationError,
     decode_session_token,
@@ -53,22 +55,28 @@ class TokenStatusOutput(BaseModel):
 async def user_token_status(
     body: TokenStatusInputs,
     service: SubmitService = Depends(get_submit_service),
+    user_dao: UserDAO = Depends(get_user_dao),
 ) -> TokenStatusOutput:
     """Validate the session token; if valid, attach voting status + papers.
 
     Mirrors ``thvote-be/gateway/src/main.rs::user_token_status``:
-      - invalid / expired ``user_token`` -> ``{"status": "invalid"}`` (HTTP 200)
-      - valid -> ``{"status": "valid", ...}``; when a usable ``vote_token`` is
-        supplied, include per-category ``voting_status`` and, if the paper vote
-        is done, the stored ``papers_json``.
+      - invalid / expired ``user_token``, or soft-deleted / banned account ->
+        ``{"status": "invalid"}`` (HTTP 200)
+      - valid -> ``{"status": "valid", ...}``; when a usable ``vote_token``
+        belonging to the same user is supplied, include per-category
+        ``voting_status`` and, if the paper vote is done, the stored
+        ``papers_json``.
 
     A misconfigured JWT key raises ``JWTConfigurationError`` (a server fault) and
     is deliberately NOT swallowed here — it must surface as 500, not masquerade
     as an invalid token that silently logs everyone out.
     """
     try:
-        decode_session_token(body.user_token)
+        session_payload = decode_session_token(body.user_token)
     except JWTValidationError:
+        return TokenStatusOutput(status="invalid")
+
+    if not await user_dao.is_active_user(session_payload.user_id):
         return TokenStatusOutput(status="invalid")
 
     out = TokenStatusOutput(status="valid")
@@ -80,6 +88,9 @@ async def user_token_status(
     except JWTValidationError:
         # Logged in, but no usable vote token (e.g. outside the vote window).
         # Still "valid" — there is simply nothing to pre-fill.
+        return out
+
+    if vote.user_id != session_payload.user_id:
         return out
 
     voting_status = await service.get_voting_status(vote.user_id)

@@ -5,6 +5,13 @@
 > 创建日期：2026-04-27
 > **2026-08-31 整理**：合并 9 组重复条目、按日期倒序重排；**2026-07-01 之前**的条目已迁至 [2026H1](CHANGELOG-archive-2026H1.md)，**2026 年第三季度**已于 2026-11-08 分离至 [2026Q3](CHANGELOG-archive-2026Q3.md)。
 
+## [2026-12-01] 失效账号（removed）权限与票权收口（S-1 方案 A + H-8，本地实现未部署）
+
+- **Fixed**（H-8 / 投票与会话鉴权）：REST `/api/v1/{character,music,cp,paper,dojin,get-*,voting-status}/`、GraphQL `submit_bridge`、`questionnaire_v2`、`/api/v1/user/token-status` 与 legacy `/user-token-status` 均在 JWT 验签后校验数据库 `User.removed == False`，封禁或已注销账号持旧 `vote_token` / `session_token` 立即失效；legacy `/user-token-status` 同步交叉校验 `user_token` 与 `vote_token` 归属同一 `user_id`。
+- **Fixed**（S-1 / 计票与删号防刷）：`ComputeDAO` 全部 9 项计票、趋势历史与问卷读取统一排除 `User.removed == True` 的 `vote_id`（不误伤无 `user` 行的历史迁移/合成票，管理员解封后重算自动恢复）；`remove_voter` 在账号已设密码时强制校验 `old_password`，并在删号后按不可逆盲索引写入 Redis 重注册冷却键（不存明文 PII）。
+- **Added**：新增配置项 `REREGISTER_COOLDOWN_SECONDS`（默认 `86400`，`0` 关闭），并在 GraphQL 错误文案表补充 `USER_REMOVED`、`REREGISTER_COOLDOWN`。
+- **兼容性影响 / 数据迁移 / 配置变更**：无数据库 schema 迁移；调用方若以无 `user` 行的伪造 token 调提交或状态接口将被 401/invalid 拒绝；已设密码账号调用 `remove_voter` 须提供正确 `old_password`。已通过全量回归与 `flake8` 检查（见分支 `fix/security-hardening`，尚未提交或部署）。
+
 ## [2026-11-10] 候选导入与新版答卷管理（本地实现，未部署）
 
 - **Fixed**：候选导入改为引用既有角色/音乐，预览显示真实名称、作品、排序及新增/更新/不变；校验整数、重复及缺失对象，有错误整批不写，确认重新校验。管理台支持文件与示例，修改输入使预览失效，届次取服务端配置，编辑正确回填引用与排序。

@@ -167,6 +167,11 @@ class Settings(BaseSettings):
     # session_token 有效期(天)。决定"多久不来就要重新发验证码登录"。
     # 默认 30:覆盖较长的不活跃间隔以减少短信发送;权衡是会话被盗用窗口更长。
     session_expire_days: int = Field(30, validation_alias="SESSION_EXPIRE_DAYS")
+    # 删号后同一身份（手机/邮箱盲索引）重新注册的冷却时间（秒）。
+    # 配合计票排除 removed 用户，防止反复删号重注册刷垃圾账号或绕过单号限频；0 表示关闭。
+    reregister_cooldown_seconds: int = Field(
+        86400, ge=0, validation_alias="REREGISTER_COOLDOWN_SECONDS"
+    )
 
     # Nacos 配置
     nacos_enabled: bool = Field(False)

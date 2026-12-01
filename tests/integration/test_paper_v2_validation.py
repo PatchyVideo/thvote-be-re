@@ -233,6 +233,13 @@ def _vote_token(user_id: str) -> str:
 async def gql(monkeypatch, session, patch_redis):
     """Real schema; resolver's db + redis swapped for the test fixtures."""
     import src.api.graphql.resolvers.questionnaire_v2 as q2
+    from src.db_model.user import User
+
+    session.add_all([
+        User(id=uid)
+        for uid in ("gql-forged", "u-resubmit", "gql-empty", "gql-ok", "gql-shape")
+    ])
+    await session.commit()
 
     async def _fake_db():
         yield session

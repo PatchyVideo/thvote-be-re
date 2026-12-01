@@ -224,3 +224,70 @@ async def test_questionnaire_votes_carry_row_timestamp(session):
         assert all(isinstance(i, dict) for i in items)
         assert all("ts" in i for i in items)
         assert all(isinstance(i["ts"], datetime) for i in items)
+
+
+@pytest.mark.asyncio
+async def test_compute_dao_excludes_removed_users_across_votes_and_questionnaires(
+    session,
+):
+    """S-1: soft-deleted/banned users must be excluded from all tally reads,
+    while legacy/mock votes without a User row remain included and unbanning
+    restores eligibility on recompute."""
+    from src.apps.user.dao import UserDAO
+    from src.db_model.raw_submit import RawCPSubmit, RawMusicSubmit
+    from src.db_model.user import User
+
+    base = datetime(2026, 6, 1, tzinfo=timezone.utc)
+    vote_year = 12
+    session.add_all([
+        User(id="active-u", removed=False),
+        User(id="removed-u", removed=True),
+        QuestionnaireDef(id=1, key="main", title="主问卷"),
+        QuestionGroupDef(id=10, questionnaire_id=1, order=1),
+        QuestionDef(id=100, group_id=10, code="q_gender", type="Single"),
+        OptionDef(id=1000, question_id=100, code="opt_a"),
+    ])
+    for vid in ("active-u", "removed-u", "mock-no-user-row"):
+        session.add_all([
+            RawCharacterSubmit(
+                vote_id=vid, attempt=1, created_at=base, user_ip="1.1.1.1",
+                payload=[{"id": "1", "first": True}],
+            ),
+            RawMusicSubmit(
+                vote_id=vid, attempt=1, created_at=base, user_ip="1.1.1.1",
+                payload=[{"id": "10", "first": False}],
+            ),
+            RawCPSubmit(
+                vote_id=vid, attempt=1, created_at=base, user_ip="1.1.1.1",
+                payload=[{"id_a": "1", "id_b": "2", "first": False}],
+            ),
+            PaperAnswer(
+                vote_id=vid, vote_year=vote_year, attempt=1,
+                questionnaire_id=1, group_id=10, active_question_id=100,
+                selected_option_ids=[1000], created_at=base,
+            ),
+        ])
+    await session.commit()
+
+    dao = ComputeDAO(session)
+    expected = {"active-u", "mock-no-user-row"}
+
+    assert {vid for vid, _, _ in await dao.load_char_votes()} == expected
+    assert {vid for vid, _, _ in await dao.load_music_votes()} == expected
+    assert {vid for vid, _, _ in await dao.load_cp_votes()} == expected
+    assert {vid for vid, _, _, _ in await dao.load_char_history()} == expected
+    assert {vid for vid, _, _, _ in await dao.load_music_history()} == expected
+    assert {vid for vid, _, _, _ in await dao.load_cp_history()} == expected
+    assert {vid for vid, _ in await dao.load_questionnaire_votes(vote_year)} == expected
+    assert (await dao.load_questionnaire_completion(vote_year))["main"] == expected
+    assert {
+        vid for vid, _, _, _ in await dao.load_questionnaire_history(vote_year)
+    } == expected
+
+    # Unban restores the account's votes on next read
+    await UserDAO(session).set_removed("removed-u", removed=False)
+    expected_after_unban = expected | {"removed-u"}
+    assert {vid for vid, _, _ in await dao.load_char_votes()} == expected_after_unban
+    assert (
+        await dao.load_questionnaire_completion(vote_year)
+    )["main"] == expected_after_unban

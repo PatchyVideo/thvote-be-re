@@ -19,7 +19,11 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from src.apps.user.dao import ActivityLogDAO, UserDAO, UserIdentityDAO
-from src.apps.user.identity import IdentityProvider, vote_eligible_providers
+from src.apps.user.identity import (
+    IdentityProvider,
+    normalize_subject,
+    vote_eligible_providers,
+)
 from src.apps.user.identity_service import IdentityService
 from src.apps.user.schemas import (
     LoginEmailPasswordRequest,
@@ -40,13 +44,16 @@ from src.apps.user.schemas import (
 )
 from src.apps.user.utils.security import AuthProvider
 from src.common.config import get_settings
+from src.common.crypto import blind_index
 from src.common.exceptions import (
     AppException,
     NotFoundError,
+    RateLimitError,
     UnauthorizedError,
     ValidationError,
 )
 from src.common.middleware.rate_limit import rate_limit
+from src.common import redis as common_redis
 from src.common.verification import (
     CaptchaService,
     EmailCodeService,
@@ -67,6 +74,8 @@ _SSO_SESSION_KEYS: dict[str, IdentityProvider] = {
     "thbwiki_uid": IdentityProvider.THBWIKI,
     "qq_openid": IdentityProvider.QQ,
 }
+
+_REREGISTER_COOLDOWN_PREFIX = "reregister-cooldown:"
 
 
 def get_audit_log_failures() -> int:
@@ -225,6 +234,7 @@ class UserService:
         audit, merge a pending SSO session, sign tokens."""
         user = await self.identities.resolve(provider, subject)
         if user is None:
+            await self._check_reregister_cooldown(provider, subject)
             user = await self.identities.register(provider, subject, nickname, meta)
             await self._safe_log(
                 event_type="voter_creation",
@@ -322,21 +332,28 @@ class UserService:
     # ─── token + lifecycle ───────────────────────────────────────────
 
     async def token_status(self, request: TokenStatusRequest) -> None:
-        """Validate the token; no DB read, no log entry."""
+        """Validate the token and ensure the user is still active."""
         try:
-            self.auth.decode_session_token(request.user_token)
+            payload = self.auth.decode_session_token(request.user_token)
         except AppException as exc:
             raise UnauthorizedError("INVALID_TOKEN", details=401) from exc
+        if not await self.user_dao.is_active_user(payload.user_id):
+            raise UnauthorizedError("INVALID_TOKEN", details=401)
 
     async def remove_voter(self, request: RemoveVoterRequest) -> None:
         user = await self._authenticate(request.user_token)
 
-        if user.password_hash and request.old_password:
+        if user.password_hash:
+            if not request.old_password:
+                raise ValidationError("OLD_PASSWORD_REQUIRED", details=400)
             verification = self.auth.verify_any_password(
                 request.old_password, user.password_hash, user.legacy_salt
             )
             if not verification.valid:
                 raise ValidationError("INCORRECT_PASSWORD", details=400)
+
+        # 删号前提取所有身份的不可逆盲索引，用于写入冷却键（不存明文 PII）。
+        cooldown_indices = _identity_blind_indices(user)
 
         # Soft delete: drop every identity row and the credential so nothing
         # can re-identify or re-authenticate this account (GDPR / 个保法 §47).
@@ -345,6 +362,7 @@ class UserService:
         user.password_hash = None
         user.legacy_salt = None
         await self.identities.unbind_all(user)
+        await self._set_reregister_cooldown(cooldown_indices)
         await self._safe_log(
             event_type="remove_voter",
             user_id=user.id,
@@ -511,6 +529,56 @@ class UserService:
         if user is None or user.removed:
             raise UnauthorizedError("INVALID_SESSION_TOKEN", "User not found")
         return user
+
+    def _reregister_cooldown_seconds(self) -> int:
+        cfg = self.settings or get_settings()
+        return int(getattr(cfg, "reregister_cooldown_seconds", 0) or 0)
+
+    async def _get_cooldown_redis(self):
+        if self.redis is not None:
+            return self.redis
+        return await common_redis.get_redis()
+
+    async def _set_reregister_cooldown(self, indices: list[str]) -> None:
+        ttl = self._reregister_cooldown_seconds()
+        if ttl <= 0 or not indices:
+            return
+        try:
+            redis_client = await self._get_cooldown_redis()
+            for idx in indices:
+                await redis_client.set(
+                    f"{_REREGISTER_COOLDOWN_PREFIX}{idx}", "1", ex=ttl
+                )
+        except Exception:  # noqa: BLE001 -- do not fail after commit
+            logger.warning("Failed to record reregister cooldown in Redis")
+
+    async def _check_reregister_cooldown(
+        self, provider: IdentityProvider, raw_subject: str
+    ) -> None:
+        if self._reregister_cooldown_seconds() <= 0:
+            return
+        canonical = normalize_subject(provider, raw_subject)
+        idx = blind_index(provider.value, canonical)
+        try:
+            redis_client = await self._get_cooldown_redis()
+            blocked = await redis_client.get(f"{_REREGISTER_COOLDOWN_PREFIX}{idx}")
+        except Exception:  # noqa: BLE001 -- Redis outage degrades gracefully
+            logger.warning("Failed to check reregister cooldown in Redis")
+            return
+        if blocked:
+            raise RateLimitError("REREGISTER_COOLDOWN", details=429)
+
+
+def _identity_blind_indices(user: User) -> list[str]:
+    """Collect irreversible blind indices for all identities bound to *user*."""
+    indices: list[str] = []
+    for identity in user.identities:
+        idx = identity.subject_idx
+        if not idx and identity.subject_plain:
+            idx = blind_index(identity.provider, identity.subject_plain)
+        if idx:
+            indices.append(idx)
+    return indices
 
 
 def _target_fields(provider: IdentityProvider, subject: str) -> dict[str, str]:
