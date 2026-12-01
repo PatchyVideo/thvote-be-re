@@ -316,9 +316,8 @@ def create_app() -> FastAPI:
     app.include_router(graphql_app, prefix="/graphql")
 
     # Admin UI static files (optional — only if directory exists).
-    # /admin-ui       = new Vue app (Vite build output, committed to src/admin_ui)
-    # /admin-ui-legacy = old single-file panel, kept as fallback for the tools not
-    #                    yet migrated to Vue (B-049 Plan 2 phased migration).
+    # /admin-ui = Vue app (Vite build output, committed to src/admin_ui).
+    # The legacy single-file /admin-ui-legacy panel has been retired (H-3).
     import os as _os
     from fastapi.staticfiles import StaticFiles
     _here = _os.path.dirname(__file__)
@@ -328,13 +327,6 @@ def create_app() -> FastAPI:
             "/admin-ui",
             StaticFiles(directory=_admin_ui_dir, html=True),
             name="admin_ui",
-        )
-    _admin_ui_legacy_dir = _os.path.join(_here, "admin_ui_legacy")
-    if _os.path.isdir(_admin_ui_legacy_dir):
-        app.mount(
-            "/admin-ui-legacy",
-            StaticFiles(directory=_admin_ui_legacy_dir, html=True),
-            name="admin_ui_legacy",
         )
 
     return app

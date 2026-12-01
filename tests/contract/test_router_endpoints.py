@@ -52,3 +52,15 @@ def test_router_registers_exact_set_of_endpoints() -> None:
 def test_legacy_endpoints_are_gone(removed_path: str) -> None:
     paths = {r.path for r in router.routes}
     assert removed_path not in paths, f"legacy endpoint still registered: {removed_path}"
+
+
+def test_admin_ui_legacy_is_retired() -> None:
+    """H-3: the legacy single-file admin UI must not exist or be mounted."""
+    from pathlib import Path
+
+    from src.main import create_app
+
+    assert not (Path("src") / "admin_ui_legacy").exists()
+    app = create_app()
+    mount_paths = {getattr(r, "path", None) for r in app.routes}
+    assert "/admin-ui-legacy" not in mount_paths

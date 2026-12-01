@@ -5,6 +5,12 @@
 > 创建日期：2026-04-27
 > **2026-08-31 整理**：合并 9 组重复条目、按日期倒序重排；**2026-07-01 之前**的条目已迁至 [2026H1](CHANGELOG-archive-2026H1.md)，**2026 年第三季度**已于 2026-11-08 分离至 [2026Q3](CHANGELOG-archive-2026Q3.md)。
 
+## [2026-12-01] Scraper 缓存去 pickle 改 JSON 与下线旧管理台（H-2、H-3，本地实现未部署）
+
+- **Fixed**（H-2 代码侧）：`src/apps/scraper/utils/cache.py` 彻底移除 `pickle` 序列化，改用带白名单类型标签的 JSON 信封（支持 `RespBody` 及基础 JSON 值），消除 Redis 缓存投毒反序列化 RCE 风险；旧 hex-pickle 缓存自动安全失效回源。
+- **Removed**（H-3）：下线并删除存在存储型 XSS 风险的 `src/admin_ui_legacy/index.html`，移除 `src/main.py` 中的 `/admin-ui-legacy` 静态挂载及 Vue 管理台顶栏的旧版跳转入口，重新构建 `src/admin_ui/`。
+- **兼容性影响 / 数据迁移 / 配置变更**：无数据库迁移或配置变更；上线后原 scraper Redis 旧 pickle 缓存自动失效并重建，`/admin-ui-legacy` 不再可访问。
+
 ## [2026-12-01] 投票提交服务端时间戳覆写与按 attempt 优先排序（H-7，本地实现未部署）
 
 - **Fixed**（H-7）：REST `/api/v1/{character,music,cp,paper,dojin}/` 的 `_bind_submit_identity` 与 `SubmitDAO._upsert` 强制使用服务端 UTC 时间覆写 `created_at` 并忽略客户端 `attempt`，防止调用方伪造未来时间戳锁死最新票或污染趋势分桶。
