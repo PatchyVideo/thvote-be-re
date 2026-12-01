@@ -1,5 +1,7 @@
 """Submit data access objects."""
 
+from datetime import datetime, timezone
+
 from sqlalchemy import desc, func, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,8 +36,8 @@ class SubmitDAO:
           re-submits. Judge on this value directly (no per-attempt exemption).
 
         Readers (e.g. ComputeDAO._latest_per_vote) take the newest row per vote_id
-        by (created_at, attempt) order. History rows remain in the table to serve
-        real net-delta trend analysis and anti-abuse forensics.
+        by (attempt, created_at, id) order. History rows remain in the table to
+        serve real net-delta trend analysis and anti-abuse forensics.
         """
         vote_id = data["vote_id"]
         # Find the newest row for this vote_id to compute next attempt number.
@@ -57,7 +59,13 @@ class SubmitDAO:
             attempt = prev.attempt + 1
             fill_duration_ms = prev.fill_duration_ms  # preserve first (even NULL)
 
-        row_data = {**data, "attempt": attempt, "fill_duration_ms": fill_duration_ms}
+        # Server-authoritative timestamp: never trust a client-supplied created_at.
+        row_data = {
+            **data,
+            "attempt": attempt,
+            "created_at": datetime.now(timezone.utc),
+            "fill_duration_ms": fill_duration_ms,
+        }
         row = model(**row_data)
         self.session.add(row)
         await self.session.commit()
@@ -73,8 +81,11 @@ class SubmitDAO:
         stmt = (
             select(RawCharacterSubmit)
             .where(RawCharacterSubmit.vote_id == vote_id)
-            .order_by(desc(RawCharacterSubmit.created_at),
-                      desc(func.coalesce(RawCharacterSubmit.attempt, 0)))
+            .order_by(
+                desc(func.coalesce(RawCharacterSubmit.attempt, 0)),
+                desc(RawCharacterSubmit.created_at),
+                desc(RawCharacterSubmit.id),
+            )
             .limit(1)
         )
         row = (await self.session.execute(stmt)).scalars().first()
@@ -98,8 +109,11 @@ class SubmitDAO:
         stmt = (
             select(RawMusicSubmit)
             .where(RawMusicSubmit.vote_id == vote_id)
-            .order_by(desc(RawMusicSubmit.created_at),
-                      desc(func.coalesce(RawMusicSubmit.attempt, 0)))
+            .order_by(
+                desc(func.coalesce(RawMusicSubmit.attempt, 0)),
+                desc(RawMusicSubmit.created_at),
+                desc(RawMusicSubmit.id),
+            )
             .limit(1)
         )
         row = (await self.session.execute(stmt)).scalars().first()
@@ -123,8 +137,11 @@ class SubmitDAO:
         stmt = (
             select(RawCPSubmit)
             .where(RawCPSubmit.vote_id == vote_id)
-            .order_by(desc(RawCPSubmit.created_at),
-                      desc(func.coalesce(RawCPSubmit.attempt, 0)))
+            .order_by(
+                desc(func.coalesce(RawCPSubmit.attempt, 0)),
+                desc(RawCPSubmit.created_at),
+                desc(RawCPSubmit.id),
+            )
             .limit(1)
         )
         row = (await self.session.execute(stmt)).scalars().first()
@@ -148,8 +165,11 @@ class SubmitDAO:
         stmt = (
             select(RawPaperSubmit)
             .where(RawPaperSubmit.vote_id == vote_id)
-            .order_by(desc(RawPaperSubmit.created_at),
-                      desc(func.coalesce(RawPaperSubmit.attempt, 0)))
+            .order_by(
+                desc(func.coalesce(RawPaperSubmit.attempt, 0)),
+                desc(RawPaperSubmit.created_at),
+                desc(RawPaperSubmit.id),
+            )
             .limit(1)
         )
         row = (await self.session.execute(stmt)).scalars().first()
@@ -173,8 +193,11 @@ class SubmitDAO:
         stmt = (
             select(RawDojinSubmit)
             .where(RawDojinSubmit.vote_id == vote_id)
-            .order_by(desc(RawDojinSubmit.created_at),
-                      desc(func.coalesce(RawDojinSubmit.attempt, 0)))
+            .order_by(
+                desc(func.coalesce(RawDojinSubmit.attempt, 0)),
+                desc(RawDojinSubmit.created_at),
+                desc(RawDojinSubmit.id),
+            )
             .limit(1)
         )
         row = (await self.session.execute(stmt)).scalars().first()
@@ -264,7 +287,11 @@ class SubmitDAO:
                 RawPaperSubmit.vote_id == vote_id,
                 RawPaperSubmit.invalidated.is_(False),
             )
-            .order_by(RawPaperSubmit.created_at.desc(), RawPaperSubmit.id.desc())
+            .order_by(
+                desc(func.coalesce(RawPaperSubmit.attempt, 0)),
+                RawPaperSubmit.created_at.desc(),
+                RawPaperSubmit.id.desc(),
+            )
             .limit(1)
         )
         return (await self.session.execute(stmt)).scalar_one_or_none()

@@ -18,6 +18,7 @@ from src.apps.submit.schemas import (
     SubmitMetadata,
     VotingStatistics,
     VotingStatus,
+    utcnow,
 )
 from src.apps.submit.service import QuestionnaireNotCompletedError, SubmitService
 from src.apps.user.dao import UserDAO
@@ -69,11 +70,14 @@ async def _bind_submit_identity(
     ``vote_id`` is the token subject (user_id), never the client-supplied
     value — otherwise any token holder could write as another voter.  Mirrors
     the old Rust gateway's ``generate_submit_metadata`` and the GraphQL bridge.
-    ``user_ip`` likewise trusts the peer over anything the client sent.
+    ``user_ip``, ``created_at`` and ``attempt`` likewise ignore client input so
+    a caller cannot forge future timestamps to pin a ballot or skew trends.
     """
     payload = await _verify_vote_token(meta.vote_token, session)
     meta.vote_id = payload.user_id
     meta.user_ip = client_ip
+    meta.created_at = utcnow()
+    meta.attempt = None
     return payload
 
 

@@ -5,6 +5,12 @@
 > 创建日期：2026-04-27
 > **2026-08-31 整理**：合并 9 组重复条目、按日期倒序重排；**2026-07-01 之前**的条目已迁至 [2026H1](CHANGELOG-archive-2026H1.md)，**2026 年第三季度**已于 2026-11-08 分离至 [2026Q3](CHANGELOG-archive-2026Q3.md)。
 
+## [2026-12-01] 投票提交服务端时间戳覆写与按 attempt 优先排序（H-7，本地实现未部署）
+
+- **Fixed**（H-7）：REST `/api/v1/{character,music,cp,paper,dojin}/` 的 `_bind_submit_identity` 与 `SubmitDAO._upsert` 强制使用服务端 UTC 时间覆写 `created_at` 并忽略客户端 `attempt`，防止调用方伪造未来时间戳锁死最新票或污染趋势分桶。
+- **Changed**：`SubmitDAO.get_*_submit`、`latest_paper_json` 与 `ComputeDAO._latest_per_vote`/`_history_per_vote` 统一按 `(coalesce(attempt, 0) DESC, created_at DESC, id DESC)` 判定最新票；legacy 无 `attempt` 存量行仍按 `created_at` 排序。
+- **兼容性影响 / 数据迁移 / 配置变更**：无数据库迁移或新配置；REST 请求体仍接受 `meta.created_at` / `meta.attempt` 字段但服务端不再采信其值。
+
 ## [2026-12-01] 失效账号（removed）权限与票权收口（S-1 方案 A + H-8，本地实现未部署）
 
 - **Fixed**（H-8 / 投票与会话鉴权）：REST `/api/v1/{character,music,cp,paper,dojin,get-*,voting-status}/`、GraphQL `submit_bridge`、`questionnaire_v2`、`/api/v1/user/token-status` 与 legacy `/user-token-status` 均在 JWT 验签后校验数据库 `User.removed == False`，封禁或已注销账号持旧 `vote_token` / `session_token` 立即失效；legacy `/user-token-status` 同步交叉校验 `user_token` 与 `vote_token` 归属同一 `user_id`。

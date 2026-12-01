@@ -42,18 +42,27 @@ class ComputeDAO:
         return await UserDAO(self.session).list_removed_user_ids()
 
     @staticmethod
+    def _row_order_key(row) -> tuple[int, datetime, int]:
+        """Server-authoritative recency key: attempt first, then created_at, then id.
+
+        New submits always carry a monotonically increasing server-computed
+        ``attempt`` (1, 2, ...), so a newer attempt beats an older one even if
+        clock skew or a previously forged future ``created_at`` exists. Legacy
+        rows with ``attempt=NULL`` share tier 0 and fall back to ``created_at``.
+        """
+        return (row.attempt or 0, row.created_at, getattr(row, "id", 0) or 0)
+
+    @staticmethod
     def _latest_per_vote(
         rows, excluded_ids: set[str] | None = None
     ) -> list[tuple[str, datetime, list[dict]]]:
-        """每个 vote_id 取最新一行(created_at desc, attempt desc)。
+        """每个 vote_id 取最新一行(attempt desc, created_at desc, id desc)。
         若该最新行被作废(invalidated)或所属账号已删除/封禁(removed),
         整个 vote_id 丢弃——作废/删号=退出计票,而非回退到更旧的提交。
         sqlite/PG 通吃,不用 DISTINCT ON。
         """
         excluded = excluded_ids or set()
-        ordered = sorted(
-            rows, key=lambda r: (r.created_at, r.attempt or 0), reverse=True
-        )
+        ordered = sorted(rows, key=ComputeDAO._row_order_key, reverse=True)
         latest: dict[str, object] = {}
         for r in ordered:
             if r.vote_id in excluded:
@@ -72,8 +81,8 @@ class ComputeDAO:
     ) -> list[tuple[str, datetime, int, list[dict]]]:
         """每个 vote_id 的**全部**提交行(而非仅最新一行)。
 
-        选民排除口径与 `_latest_per_vote` 完全一致:按 (created_at,
-        coalesce(attempt,0)) 判定该 vote_id 的最新行,若最新行被作废或账号已
+        选民排除口径与 `_latest_per_vote` 完全一致:按 (coalesce(attempt,0),
+        created_at, id) 判定该 vote_id 的最新行,若最新行被作废或账号已
         removed 则整个 vote_id 的所有行都不返回;否则返回该 vote_id 的全部行——
         包括被单独标记 invalidated 的历史行(作废历史行不影响计票口径,设计稿
         §四)。返回顺序不做保证,消费方自行排序。
@@ -87,7 +96,7 @@ class ComputeDAO:
 
         result: list[tuple[str, datetime, int, list[dict]]] = []
         for vote_rows in by_vote.values():
-            newest = max(vote_rows, key=lambda r: (r.created_at, r.attempt or 0))
+            newest = max(vote_rows, key=ComputeDAO._row_order_key)
             if newest.invalidated:
                 continue  # 最新行被作废 → 丢弃整个 vote_id,与 _latest_per_vote 同口径
             for r in vote_rows:

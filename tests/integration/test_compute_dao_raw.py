@@ -291,3 +291,32 @@ async def test_compute_dao_excludes_removed_users_across_votes_and_questionnaire
     assert (
         await dao.load_questionnaire_completion(vote_year)
     )["main"] == expected_after_unban
+
+
+@pytest.mark.asyncio
+async def test_latest_per_vote_prefers_higher_attempt_over_future_created_at(session):
+    """H-7: even if an older attempt has a skewed/future created_at, a newer
+    server-assigned attempt must win in both ComputeDAO and SubmitDAO."""
+    from src.apps.submit.dao import SubmitDAO
+
+    future = datetime(2099, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2026, 6, 1, tzinfo=timezone.utc)
+    session.add_all([
+        RawCharacterSubmit(
+            vote_id="v-skew", attempt=1, created_at=future, user_ip="1.1.1.1",
+            payload=[{"id": "forged_first", "first": True}],
+        ),
+        RawCharacterSubmit(
+            vote_id="v-skew", attempt=2, created_at=now, user_ip="1.1.1.1",
+            payload=[{"id": "real_second", "first": True}],
+        ),
+    ])
+    await session.commit()
+
+    votes = dict((vid, items) for vid, _, items in await ComputeDAO(session).load_char_votes())
+    assert votes["v-skew"] == [{"id": "real_second", "first": True}]
+
+    latest = await SubmitDAO(session).get_character_submit("v-skew")
+    assert latest is not None
+    assert latest["attempt"] == 2
+    assert latest["payload"] == [{"id": "real_second", "first": True}]
