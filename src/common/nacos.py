@@ -154,7 +154,7 @@ class NacosConfigListener:
             return
 
         try:
-            from v2.nacos import (
+            from src.common.nacos_sdk import (
                 NacosConfigService,
                 ClientConfigBuilder,
                 ConfigParam,
@@ -326,7 +326,11 @@ async def load_nacos_config() -> dict[str, str]:
     )
 
     try:
-        from v2.nacos import NacosConfigService, ClientConfigBuilder, ConfigParam
+        from src.common.nacos_sdk import (
+            ClientConfigBuilder,
+            ConfigParam,
+            NacosConfigService,
+        )
 
         builder = ClientConfigBuilder().server_address(server_addrs)
 
@@ -538,7 +542,7 @@ class NacosServiceRegister:
             return
 
         try:
-            from v2.nacos import (
+            from src.common.nacos_sdk import (
                 ClientConfigBuilder,
                 NacosNamingService,
             )
