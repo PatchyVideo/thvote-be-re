@@ -312,7 +312,8 @@ jobs:
 
             # 应用 Alembic 迁移（DATABASE_URL 由 Nacos 下发）
             echo "执行 alembic upgrade head ..."
-            docker run --rm --network thvote-net -e NACOS_ENABLED=true -e NACOS_SERVER_ADDRS="${NACOS_SERVER_ADDRS}" -e NACOS_NAMESPACE="${NACOS_NAMESPACE}" -e NACOS_GROUP=DEFAULT_GROUP -e NACOS_DATA_ID=thvote_be -e NACOS_USERNAME="${NACOS_USERNAME}" -e NACOS_PASSWORD="${NACOS_PASSWORD}" "${BACKEND_IMAGE}" alembic upgrade head
+            # Use the same test deployment secrets as the backend, including its RDS password.
+            docker-compose run --rm --no-deps --entrypoint alembic backend upgrade head
 
             # 启动后端（--force-recreate：即使镜像未变也重建容器，
             # 这样手动触发 + 改完 Nacos 配置后能重启进程让新配置生效）
