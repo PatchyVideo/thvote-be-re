@@ -5,6 +5,12 @@
 > 创建日期：2026-04-27
 > **2026-08-31 整理**：合并 9 组重复条目、按日期倒序重排；**2026-07-01 之前**的条目已迁至 [2026H1](CHANGELOG-archive-2026H1.md)，**2026 年第三季度**已于 2026-11-08 分离至 [2026Q3](CHANGELOG-archive-2026Q3.md)。
 
+## [2026-12-02] 管理台投票作废/恢复提示文案修正
+
+- **Fixed**：监控作废/恢复接口的 `detail` 与管理台确认弹窗不再提示等待 B-050 计票重写，明确说明重新计票后将在榜单结果中生效；处置本身不触发重新计票。
+- **Changed**：BACKLOG 关闭 monitor 文案待办，补记第 11→12 届投票与结果首页 `titleNum.svg` 替换事项。
+- **兼容性影响 / 数据迁移 / 配置变更**：仅更新提示文字及注释，API 结构和计票行为不变；无需数据迁移或配置变更。
+
 ## [2026-12-01] SSO state/aud 校验、Scraper 防 SSRF/大包、管理端限速与 CORS 收紧（M-3~M-6，本地实现未部署）
 
 - **Fixed**（M-3）：QQ 与 THBWiki SSO `authorize` 生成一次性 `state` 存 Redis（10 分钟 TTL），`callback` 原子消费校验防 CSRF；THBWiki `id_token` 启用 `aud == client_id` 校验。

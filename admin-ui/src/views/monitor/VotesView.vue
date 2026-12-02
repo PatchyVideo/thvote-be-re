@@ -64,7 +64,7 @@ onMounted(load)
 
 async function toggle(row: VoteRow): Promise<void> {
   const action = row.invalidated ? '恢复' : '作废'
-  if (!confirm(`确认${action}该投票 (id=${row.id})？仅记录标记,不即时影响排名(依赖 B-050)。`))
+  if (!confirm(`确认${action}该投票 (id=${row.id})？重新计票后将在榜单结果中生效。`))
     return
   try {
     const r = row.invalidated

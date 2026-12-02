@@ -116,9 +116,9 @@ async def account(
     )
 
 
-# ── 处置动作(仅记录;影响排名属 B-050)────────────────────────────────────
+# ── 处置动作（更新标记，重新计票后生效）────────────────────────────────────
 
-_B050_NOTE = "已记录;影响排名需 B-050 计票重写落地后生效"
+_INVALIDATE_NOTE = "已记录；重新计票后将在榜单结果中生效"
 
 
 async def _set_invalidated(category: str, row_id: int, value: bool,
@@ -128,7 +128,7 @@ async def _set_invalidated(category: str, row_id: int, value: bool,
     ok = await MonitorDAO(session).set_invalidated(category, row_id, value)
     if not ok:
         raise HTTPException(status_code=404, detail="vote row not found")
-    return ActionResult(ok=True, detail=_B050_NOTE)
+    return ActionResult(ok=True, detail=_INVALIDATE_NOTE)
 
 
 @monitor_router.patch(

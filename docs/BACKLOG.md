@@ -39,7 +39,6 @@
 | **B-037** | 提名校验响应、待审核提示及问卷门禁已接入前端；“前端待做”失实 | 原计划逐条 index 提示与现有合并原因／重复数量展示有差异，是否调整待产品判断；可选 approved 列表不自动变为需求 | [前端计划](archive/superpowers/plans/2026-06-08-security-frontend.md)；`Touhou-Vote/packages/vote/src/vote-doujin/VoteDoujin.vue` |
 | **B-050-后补3** | 主榜与 DSL 子集仍传空 historical，历史字段返回 -1／-1.0；旧 load_historical 已删除 | 若需要上届对比，需确认历史数据、ID 对应及接口接线。2026-08-22 旧 API 可用只是历史记录，本轮未核验数据／服务，不执行导入 | `src/apps/result/compute_service.py`、`advanced_search/service.py`、`src/api/graphql/result_compat.py` |
 | **B-059** | Nacos 失败会记 warning，再尝试本地配置并可能回退默认值；并非无日志“静默”回退 | 是否改为 fail-fast 及适用运行模式仍需确认；历史事故不能自动授权增加恢复机制 | `src/common/nacos.py`、`src/common/config.py`；[Nacos 手册](operations/nacos-config-center.md) |
-| **monitor 文案** | `_B050_NOTE` 仍说“需 B-050 落地后生效”，但计票已排除作废票 | 真实残留为提示文案；处置后仍需重算结果。本轮只核对文档，未修改业务响应 | `src/apps/admin/monitor/router.py`、`src/apps/result/compute_dao.py` |
 
 ## 发布、运营及外部状态事项
 
@@ -47,6 +46,7 @@
 
 | 编号 | 已有内容／历史记录 | 尚待核验或决定 |
 |---|---|---|
+| **第 11→12 届视觉/图片替换** | 投票与结果首页 `titleNum.svg` 仍为第 11 回 | 待美术提供第 12 回正式 SVG 后替换 |
 | **B-042** | 历史测试环境配置硬化及 Pixiv 凭据事项 | 当前凭据与 Pixiv 是否仍需要均未核验；不得据旧快照补造配置或要求新功能 |
 | **B-043** | 人机验证与发码限流已有实现和历史验收记录 | 公用账号切换、海外网络体验等运营事项本次未核验 |
 | **B-044 / B-045 / B-046** | 历史 IP／设备、提交耗时、clientEnv 采集已有记录；提交态前端角色／音乐／CP／提名已传耗时和环境字段 | 当前部署与真实落库未核验；问卷 V2 的提交签名不含相同字段，不宣称所有提交入口一致。后续指纹／聚类是独立需求 |
@@ -74,6 +74,8 @@
 | **B-056** | 历史哈希迁移保留；本地迁移图为单 head `0022` | 不重命名已执行迁移，不使用旧文档中的“下一编号0016／0018”；新增迁移前重新核对本地链与云端状态 |
 
 ## 本轮已退出开放队列
+
+- 2026-12-02：monitor 作废/恢复提示文案已修正，重新计票后将在榜单结果中生效。
 
 B-028、B-039、B-040、B-041、B-050 主项、B-050-后补2、B-057、B-061、B-063 已移入 [归档](BACKLOG-archive.md)，原始描述及本轮判定同时保留。
 
