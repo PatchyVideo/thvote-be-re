@@ -295,9 +295,26 @@ interface CharacterItem {
 
 interface FilterMeta {
   kinds: { type: string; label: string }[];
-  works: { workId: number; name: string; type: string }[];
+  works: { workId: number; name: string; type: string; imageUrl: string | null }[];
 }
 ```
+
+### 获取完整作品目录
+
+`GET /vote-objects/works` 返回所有作品本体（含未进入当前届次候选的作品），按 ID 排序：
+
+```typescript
+interface WorkItem {
+  workId: number;
+  name: string;
+  type: string;
+  imageUrl: string | null;       // 作品封面，未配置为 null
+}
+// Response 200: WorkItem[]
+```
+
+角色、音乐列表的 `filterMeta.works` 也包含此字段。候选项自己的
+`imageUrl` 仍来自角色/音乐本体，保持原语义。
 
 ### 4.2 获取音乐列表
 
@@ -662,7 +679,7 @@ Query: category=character|music（必填）, q?, page?, page_size?
 
 | category | 文件名 | 字段 |
 |---|---|---|
-| work | works.json | name、type，含没有关联对象的作品 |
+| work | works.json | name、type、image_url，含没有关联对象的作品 |
 | character | characters.json | name、name_jp、type、first_appearance、aliases、old_id、image_url、work、work_type |
 | music | music.json | 同角色，另含 music_url、include |
 
@@ -674,12 +691,18 @@ Query: category=character|music（必填）, q?, page?, page_size?
 角色/音乐清单适配 `POST /admin/voteables/import` 的 content：选择对应 category、
 format=json、vote_year=null 即可预览后导入；内部 ID 可以变化。
 既有目标记录的 null/空白字段仍沿用“不更新”规则，不保证清空原值。
-作品清单使用 name/type 字段，可通过 `POST /admin/works/import` 预览并批量导回。
+作品清单使用 name/type/image_url 字段，可通过 `POST /admin/works/import` 预览并批量导回。
+
+#### 作品封面维护
+
+`GET /admin/works` 的列表项新增 `imageUrl`（URL 或 null）。`POST /admin/works`
+及 `POST /admin/works/{id}` 接受可选 `image_url`；更新请求省略时保留原值，
+传显式 null/空字符串清除封面。作品管理页面支持查看和编辑封面地址。
 
 #### `POST /admin/works/import`
 
 作品批量维护入口，复用管理员鉴权。作品页“批量导入”支持选择文件或粘贴文本，
-导入前预览新增、分类更新、跳过及错误；修改内容后需重新预览。
+导入前预览新增、分类和封面更新、跳过及错误；修改内容后需重新预览。
 
 ```json
 {
@@ -691,7 +714,8 @@ format=json、vote_year=null 即可预览后导入；内部 ID 可以变化。
 
 - format 可为 auto（默认）、json、csv；JSON 须为对象数组，CSV 须包含 name/type 表头。
 - name/type 均为必填字符串，去除首尾空白；name 不超过255字符，type 为 old/new/CD/book/others。
-- 按完整名称匹配：不存在则新增，同名同分类跳过，同名不同分类更新现有行，保留 ID 和关联。
+- 可选 `image_url`：HTTP(S) URL（最长 2048 字符，无认证信息）；省略保留原值，显式 null 或空字符串清空。
+- 按完整名称匹配：不存在则新增，同名作品仅在分类或封面有变化时更新现有行，保留 ID 和关联。
 - 文件内重复名称、空名称、非法分类或文件格式错误均记录错误；任何错误都使整批不写入。
 - dry_run 默认 true，不写库；false 且无错误时一次提交，只在有实际新增/更新后刷新既有读取缓存。
 - 未列出的作品保留，不支持通过改文件名称批量改名；改名继续使用已有编辑入口。
@@ -699,9 +723,9 @@ format=json、vote_year=null 即可预览后导入；内部 ID 可以变化。
 
 ```json
 {
-  "create": [{"name": "东方红魔乡", "type": "new"}],
-  "update": [{"name": "某作品", "previous_type": "others", "type": "book"}],
-  "unchanged": [{"name": "另一作品", "type": "CD"}],
+  "create": [{"name": "东方红魔乡", "type": "new", "image_url": null}],
+  "update": [{"name": "某作品", "previous_type": "others", "type": "book", "previous_image_url": null, "image_url": null}],
+  "unchanged": [{"name": "另一作品", "type": "CD", "image_url": null}],
   "errors": [],
   "applied": false
 }
@@ -709,7 +733,7 @@ format=json、vote_year=null 即可预览后导入；内部 ID 可以变化。
 
 响应为检查/执行报告，行错误时也返回 HTTP 200，applied=false；调用方须检查 errors/applied。
 errors 项为 `{row, reason}`，row 是从1开始的记录序号，文件级错误为0。
-只在无错误且实际请求 dry_run=false 时 applied=true；无需修改数据库 schema。
+只在无错误且实际请求 dry_run=false 时 applied=true。
 恢复业务资料时先导入 works.json，再导入角色和音乐清单；内部 ID 可重新分配。
 
 #### `POST /admin/voteables/{id}`

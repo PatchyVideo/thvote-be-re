@@ -88,6 +88,9 @@ async def _seed_work_and_voteable(session):
         "VALUES (20, '曲A', 1, 'https://cdn.example.com/a.jpg', "
         "'https://cdn.example.com/a.mp3', '[\"专辑X\"]')"
     ))
+    await session.execute(text(
+        "UPDATE work SET image_url='https://cdn.example.com/work.jpg' WHERE id=1"
+    ))
     await session.commit()
 
 
@@ -161,6 +164,7 @@ async def test_characters_grouped_by_work(app):
     assert "filterMeta" in data
     assert len(data["filterMeta"]["kinds"]) > 0
     assert len(data["filterMeta"]["works"]) > 0
+    assert data["filterMeta"]["works"][0]["imageUrl"] == "https://cdn.example.com/work.jpg"
 
     # Check workIds in items
     for g in data["groups"]:
@@ -186,6 +190,8 @@ async def test_music_grouped_by_work(app):
     data = resp.json()
     names = [i["name"] for g in data["groups"] for i in g["items"]]
     assert "曲A" in names
+    assert data["filterMeta"]["works"][0]["imageUrl"] == "https://cdn.example.com/work.jpg"
+    assert data["groups"][0]["items"][0]["imageUrl"] == "https://cdn.example.com/a.jpg"
 
 
 @pytest.mark.asyncio
@@ -275,7 +281,7 @@ async def test_vote_objects_response_is_cached(app, patch_redis):
         assert r1.status_code == 200
 
     keys = [k async for k in patch_redis.scan_iter(match="vote_objects:*")]
-    assert "vote_objects:2026:characters" in keys
+    assert "vote_objects:2026:characters:v2" in keys
 
     async with AsyncClient(transport=ASGITransport(app=a), base_url="http://test") as ac:
         r2 = await ac.get("/api/v1/vote-objects/characters?vote_year=2026")

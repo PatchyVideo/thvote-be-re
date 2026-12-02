@@ -19,7 +19,9 @@ class CatalogExportService:
 
     async def export(self, category: CatalogCategory) -> list[dict[str, Any]]:
         if category == "work":
-            statement = select(Work.name, Work.type).order_by(Work.name, Work.id)
+            statement = select(Work.name, Work.type, Work.image_url).order_by(
+                Work.name, Work.id,
+            )
         else:
             model = {
                 "character": VoteableCharacter,

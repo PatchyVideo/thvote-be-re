@@ -35,10 +35,14 @@ def _build_filter_meta(items: list[dict]) -> dict:
         wids = it.get("workIds", [])
         wtypes = it.get("workTypes", [])
         wnames = it.get("_workNames", {})
+        wimages = it.get("_workImageUrls", {})
         for i, wid in enumerate(wids):
             wtype = wtypes[i] if i < len(wtypes) else ""
             name = wnames.get(wid, "")
-            works_map[wid] = {"workId": wid, "name": name, "type": wtype}
+            works_map[wid] = {
+                "workId": wid, "name": name, "type": wtype,
+                "imageUrl": wimages.get(wid),
+            }
             kinds_set.add(wtype)
     kinds = [{"type": k, "label": KIND_LABELS.get(k, k)} for k in sorted(kinds_set)]
     works = sorted(works_map.values(), key=lambda w: w["name"])
@@ -64,6 +68,7 @@ class VoteObjectsDAO:
                         Work.id,
                         Work.name,
                         Work.type,
+                        Work.image_url,
                     )
                     .join(
                         VoteableCharacter,
@@ -91,6 +96,7 @@ class VoteObjectsDAO:
                 wid,
                 wname,
                 wtype,
+                work_image_url,
             ) = row
             work_ids = [wid] if wid is not None else []
             work_types = [wtype] if wtype else []
@@ -107,6 +113,7 @@ class VoteObjectsDAO:
                     "imageUrl": image_url or None,
                     "aliases": aliases or [],
                     "_workNames": {wid: wname} if wid else {},
+                    "_workImageUrls": {wid: work_image_url} if wid else {},
                     "_groupKey": wname or "未分类",
                 }
             )
@@ -119,6 +126,7 @@ class VoteObjectsDAO:
         for g in groups:
             for it in g["items"]:
                 it.pop("_workNames", None)
+                it.pop("_workImageUrls", None)
                 it.pop("_groupKey", None)
         return {
             "voteYear": vote_year,
@@ -144,6 +152,7 @@ class VoteObjectsDAO:
                         Work.id,
                         Work.name,
                         Work.type,
+                        Work.image_url,
                     )
                     .join(
                         VoteableMusic,
@@ -173,6 +182,7 @@ class VoteObjectsDAO:
                 wid,
                 wname,
                 wtype,
+                work_image_url,
             ) = row
             work_ids = [wid] if wid is not None else []
             work_types = [wtype] if wtype else []
@@ -191,6 +201,7 @@ class VoteObjectsDAO:
                     "include": includes or [],
                     "aliases": aliases or [],
                     "_workNames": {wid: wname} if wid else {},
+                    "_workImageUrls": {wid: work_image_url} if wid else {},
                     "_groupKey": wname or "未分类",
                 }
             )
@@ -202,6 +213,7 @@ class VoteObjectsDAO:
         for g in groups:
             for it in g["items"]:
                 it.pop("_workNames", None)
+                it.pop("_workImageUrls", None)
                 it.pop("_groupKey", None)
         return {
             "voteYear": vote_year,
@@ -209,6 +221,16 @@ class VoteObjectsDAO:
             "filterMeta": filter_meta,
             "aliasMap": alias_map,
         }
+
+    async def list_works(self) -> list[dict]:
+        rows = (await self.session.execute(
+            select(Work.id, Work.name, Work.type, Work.image_url)
+            .order_by(Work.id)
+        )).all()
+        return [
+            {"workId": wid, "name": name, "type": wtype, "imageUrl": image_url}
+            for wid, name, wtype, image_url in rows
+        ]
 
     async def get_one(self, category: str, candidate_id: int) -> dict | None:
         if category == "character":

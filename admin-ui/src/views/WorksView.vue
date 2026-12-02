@@ -56,6 +56,7 @@ const cols: Column[] = [
   { key: 'workId', label: 'ID', width: '80px' },
   { key: 'name', label: '作品名' },
   { key: 'typeLabel', label: '类型', width: '110px' },
+  { key: 'imageUrl', label: '封面', width: '90px' },
   { key: 'characterCount', label: '关联角色', width: '90px' },
   { key: 'musicCount', label: '关联音乐', width: '90px' },
   { key: 'actions', label: '操作', width: '120px' },
@@ -102,18 +103,21 @@ const modalOpen = ref(false)
 const editingId = ref<number | null>(null)
 const formName = ref('')
 const formType = ref('new')
+const formImageUrl = ref('')
 const submitting = ref(false)
 
 function openCreate(): void {
   editingId.value = null
   formName.value = ''
   formType.value = 'new'
+  formImageUrl.value = ''
   modalOpen.value = true
 }
 function openEdit(w: WorkRow): void {
   editingId.value = w.workId
   formName.value = w.name
   formType.value = w.type
+  formImageUrl.value = w.imageUrl ?? ''
   modalOpen.value = true
 }
 async function saveWork(): Promise<void> {
@@ -124,11 +128,12 @@ async function saveWork(): Promise<void> {
   }
   submitting.value = true
   try {
+    const payload = { name, type: formType.value, image_url: formImageUrl.value.trim() || null }
     if (editingId.value) {
-      await updateWork(editingId.value, { name, type: formType.value })
+      await updateWork(editingId.value, payload)
       toast('已更新', 'success')
     } else {
-      await createWork({ name, type: formType.value })
+      await createWork(payload)
       toast('已创建', 'success')
     }
     modalOpen.value = false
@@ -167,9 +172,9 @@ const importRows = computed(() => {
   const report = importReport.value
   if (!report) return []
   return [
-    ...report.create.map((row) => ({ ...row, action: '新增', previous_type: '' })),
+    ...report.create.map((row) => ({ ...row, action: '新增', previous_type: '', previous_image_url: null })),
     ...report.update.map((row) => ({ ...row, action: '更新' })),
-    ...report.unchanged.map((row) => ({ ...row, action: '跳过', previous_type: '' })),
+    ...report.unchanged.map((row) => ({ ...row, action: '跳过', previous_type: '', previous_image_url: row.image_url })),
   ]
 })
 
@@ -273,6 +278,10 @@ async function applyImport(): Promise<void> {
     <template #cell-typeLabel="{ value }">
       <span class="badge">{{ TYPE_LABELS[value] ?? value ?? '—' }}</span>
     </template>
+    <template #cell-imageUrl="{ row }">
+      <a v-if="row.imageUrl" :href="row.imageUrl" target="_blank" rel="noopener noreferrer">查看</a>
+      <span v-else class="muted">—</span>
+    </template>
     <template #cell-actions="{ row }">
       <button class="icobtn" @click="openEdit(row)">编辑</button>
       <button class="icobtn danger" @click="confirmDelete(row)">删除</button>
@@ -281,7 +290,7 @@ async function applyImport(): Promise<void> {
 
   <Modal v-if="importOpen" title="批量导入作品" @close="closeImport">
     <div class="muted small" style="margin-bottom: 0.6rem">
-      选择 JSON 或 CSV 文件，使用 name、type 字段。同名作品更新分类，清单外作品保留。
+      选择 JSON 或 CSV 文件，使用 name、type 字段，可选 image_url（空值清除封面，省略则保留）。清单外作品保留。
     </div>
     <input
       type="file" accept=".json,.csv,application/json,text/csv"
@@ -309,14 +318,21 @@ async function applyImport(): Promise<void> {
         请修正错误后重新预览，当前整批不会写入。
       </div>
       <table v-if="importRows.length" class="tbl" style="margin-top: 0.6rem">
-        <thead><tr><th>操作</th><th>作品名</th><th>分类</th></tr></thead>
+        <thead><tr><th>操作</th><th>作品名</th><th>分类</th><th>封面</th></tr></thead>
         <tbody>
           <tr v-for="(row, index) in importRows" :key="index">
             <td>{{ row.action }}</td>
             <td>{{ row.name }}</td>
             <td>
-              <span v-if="row.previous_type">{{ TYPE_LABELS[row.previous_type] ?? row.previous_type }} → </span>
+              <span v-if="row.previous_type && row.previous_type !== row.type">{{ TYPE_LABELS[row.previous_type] ?? row.previous_type }} → </span>
               {{ TYPE_LABELS[row.type] ?? row.type }}
+            </td>
+            <td>
+              <span v-if="row.action === '更新' && row.previous_image_url !== row.image_url">
+                {{ row.image_url ? '更新封面' : '清除封面' }}
+              </span>
+              <a v-if="row.image_url" :href="row.image_url" target="_blank" rel="noopener noreferrer">查看</a>
+              <span v-else>—</span>
             </td>
           </tr>
         </tbody>
@@ -349,6 +365,10 @@ async function applyImport(): Promise<void> {
         <option value="book">书籍</option>
         <option value="others">其他</option>
       </select>
+    </div>
+    <div style="margin-bottom: 0.7rem">
+      <label class="lbl">作品封面 URL（可选）</label>
+      <input class="field" style="width: 100%" v-model="formImageUrl" type="url" placeholder="https://..." />
     </div>
     <div class="row" style="margin-top: 1rem">
       <button class="btn" :disabled="submitting" @click="saveWork">

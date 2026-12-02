@@ -45,7 +45,7 @@ from src.apps.admin.schemas import (
 from src.apps.admin.service import AdminService, SyncService
 from src.apps.admin.sync.progress import set_current_run
 from src.apps.admin.voteable_import_service import VoteableImportService
-from src.apps.admin.work_service import WorkService
+from src.apps.admin.work_service import WorkService, clean_work_image_url
 from src.common.cache import invalidate_prefix
 from src.apps.result.compute_dao import ComputeDAO
 from src.apps.result.compute_service import ComputeInProgressError, ComputeService
@@ -760,9 +760,14 @@ async def create_work(
     wtype = (body.get("type") or "").strip()
     if not name:
         raise HTTPException(status_code=422, detail="name is required")
+    try:
+        image_url = clean_work_image_url(body.get("image_url"))
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     svc = WorkService(session)
     try:
-        result = await svc.create_work(name, wtype)
+        result = await svc.create_work(name, wtype, image_url)
+        await session.commit()
         await _clear_vote_objects_cache(redis)
         return result
     except ValueError as e:
@@ -792,7 +797,12 @@ async def update_work(
 ) -> dict:
     svc = WorkService(session)
     try:
-        await svc.update_work(work_id, body.get("name"), body.get("type"))
+        image_url = clean_work_image_url(body.get("image_url"))
+        await svc.update_work(
+            work_id, body.get("name"), body.get("type"),
+            image_url=image_url, update_cover="image_url" in body,
+        )
+        await session.commit()
         await _clear_vote_objects_cache(redis)
         return {"ok": True}
     except LookupError:

@@ -15,5 +15,8 @@ class VoteObjectsService:
     async def music(self, vote_year: int) -> dict:
         return await self.dao.list_music(vote_year)
 
+    async def works(self) -> list[dict]:
+        return await self.dao.list_works()
+
     async def detail(self, category: str, candidate_id: int) -> dict | None:
         return await self.dao.get_one(category, candidate_id)

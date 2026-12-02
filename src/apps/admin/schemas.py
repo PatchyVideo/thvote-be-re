@@ -90,10 +90,12 @@ class WorkImportRequest(BaseModel):
 class WorkImportItem(BaseModel):
     name: str
     type: str
+    image_url: str | None = None
 
 
 class WorkImportUpdate(WorkImportItem):
     previous_type: str
+    previous_image_url: str | None = None
 
 
 class WorkImportError(BaseModel):
