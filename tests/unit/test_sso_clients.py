@@ -35,9 +35,9 @@ async def test_thbwiki_exchange_code_returns_uid():
     import jwt as pyjwt
 
     uid = "42"
-    secret = "test_secret"
+    secret = "test_secret_at_least_32_bytes_long"
     token = pyjwt.encode(
-        {"sub": uid, "username": "TestUser"},
+        {"sub": uid, "aud": "wiki_id", "username": "TestUser"},
         secret,
         algorithm="HS256",
     )
@@ -61,6 +61,40 @@ async def test_thbwiki_exchange_code_returns_uid():
         )
 
     assert result_uid == uid
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "claims",
+    [
+        {"sub": "42", "aud": "wrong_client"},
+        {"sub": "42"},
+    ],
+)
+async def test_thbwiki_exchange_code_rejects_bad_or_missing_aud(claims):
+    import jwt as pyjwt
+
+    secret = "test_secret_at_least_32_bytes_long"
+    token = pyjwt.encode(claims, secret, algorithm="HS256")
+    mock_response = MagicMock()
+    mock_response.json = AsyncMock(
+        return_value={"access_token": "tok", "id_token": token}
+    )
+    mock_session = AsyncMock()
+    mock_session.post = AsyncMock(return_value=mock_response)
+    mock_session.__aenter__ = AsyncMock(return_value=mock_session)
+    mock_session.__aexit__ = AsyncMock(return_value=False)
+
+    with patch("aiohttp.ClientSession", return_value=mock_session):
+        from src.apps.user.sso_clients import thbwiki_exchange_code
+
+        with pytest.raises(ValueError, match="id_token decode failed"):
+            await thbwiki_exchange_code(
+                code="test_code",
+                client_id="wiki_id",
+                client_secret=secret,
+                redirect_uri="https://example.com/callback",
+            )
 
 
 def test_qq_authorize_url_contains_required_params():

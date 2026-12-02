@@ -167,6 +167,11 @@ class Settings(BaseSettings):
     # session_token 有效期(天)。决定"多久不来就要重新发验证码登录"。
     # 默认 30:覆盖较长的不活跃间隔以减少短信发送;权衡是会话被盗用窗口更长。
     session_expire_days: int = Field(30, validation_alias="SESSION_EXPIRE_DAYS")
+    # 删号后同一身份（手机/邮箱盲索引）重新注册的冷却时间（秒）。
+    # 配合计票排除 removed 用户，防止反复删号重注册刷垃圾账号或绕过单号限频；0 表示关闭。
+    reregister_cooldown_seconds: int = Field(
+        86400, ge=0, validation_alias="REREGISTER_COOLDOWN_SECONDS"
+    )
 
     # Nacos 配置
     nacos_enabled: bool = Field(False)
@@ -416,10 +421,11 @@ class Settings(BaseSettings):
         None, validation_alias="ALIYUN_DM_SMTP_PASSWORD"
     )
 
-    # 人机验证(阿里云验证码 2.0,B-043)。enabled=False 时发码闸门直接放行,
-    # 与未接入前行为一致;打开前先在 Nacos 配齐 AK/SceneId 并重启容器(B-017)。
+    # 人机验证(阿里云验证码 2.0,B-043 / S-2)。默认开启(secure-by-default):
+    # 启动期会强制校验 AK/Secret/SceneId 齐全;仅开发/测试环境显式设
+    # ALIYUN_CAPTCHA_ENABLED=false 关闭(启动会打 WARNING)。
     aliyun_captcha_enabled: bool = Field(
-        False, validation_alias="ALIYUN_CAPTCHA_ENABLED"
+        True, validation_alias="ALIYUN_CAPTCHA_ENABLED"
     )
     aliyun_captcha_access_key_id: Optional[str] = Field(
         None, validation_alias="ALIYUN_CAPTCHA_ACCESS_KEY_ID"

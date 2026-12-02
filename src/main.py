@@ -43,6 +43,83 @@ from .apps.admin.deps import require_admin
 from .common.redis import close_redis
 
 
+_MIN_SECRET_LENGTH = 32
+
+
+def validate_startup_security(settings) -> None:
+    """Enforce startup security gates and emit loud warnings for dev overrides.
+
+    Hard gate (fail-fast):
+    - When ``ALIYUN_CAPTCHA_ENABLED=true`` (the default), the Aliyun Captcha
+      credentials and scene ID must all be present so a misconfigured instance
+      never boots only to fail every verification code request with 503.
+
+    Loud warnings (non-blocking so dev/test environments can still start):
+    - ``ALIYUN_CAPTCHA_ENABLED=false`` or ``ALIYUN_CAPTCHA_FAIL_MODE!=closed``
+    - Missing/short ``JWT_SECRET_KEY`` (HS256 without key file) or ``ADMIN_SECRET``
+    - Empty ``ADMIN_ALLOWED_IPS`` or wildcard ``CORS_ALLOWED_ORIGINS``
+    """
+    if settings.aliyun_captcha_enabled:
+        missing = [
+            env_name
+            for env_name, val in (
+                ("ALIYUN_CAPTCHA_ACCESS_KEY_ID", settings.aliyun_captcha_access_key_id),
+                (
+                    "ALIYUN_CAPTCHA_ACCESS_KEY_SECRET",
+                    settings.aliyun_captcha_access_key_secret,
+                ),
+                (
+                    "ALIYUN_CAPTCHA_SCENE_ID_SEND_CODE",
+                    settings.aliyun_captcha_scene_id_send_code,
+                ),
+            )
+            if not (val and str(val).strip())
+        ]
+        if missing:
+            raise RuntimeError(
+                "Startup security gate failed: ALIYUN_CAPTCHA_ENABLED=true "
+                f"but required settings are missing: {', '.join(missing)}. "
+                "Configure Aliyun Captcha credentials or explicitly set "
+                "ALIYUN_CAPTCHA_ENABLED=false in non-production environments."
+            )
+        if settings.aliyun_captcha_fail_mode != "closed":
+            logger.warning(
+                "SECURITY WARNING: ALIYUN_CAPTCHA_FAIL_MODE=%r (expected 'closed')",
+                settings.aliyun_captcha_fail_mode,
+            )
+    else:
+        logger.warning(
+            "SECURITY WARNING: ALIYUN_CAPTCHA_ENABLED=false — "
+            "verification-code sending has no CAPTCHA gate (non-production only)"
+        )
+
+    if (
+        settings.jwt_algorithm.upper().startswith("HS")
+        and not settings.jwt_secret_key_file
+        and len(settings.jwt_secret_key or "") < _MIN_SECRET_LENGTH
+    ):
+        logger.warning(
+            "SECURITY WARNING: JWT_SECRET_KEY is missing or shorter than %d chars",
+            _MIN_SECRET_LENGTH,
+        )
+
+    if len(settings.admin_secret or "") < _MIN_SECRET_LENGTH:
+        logger.warning(
+            "SECURITY WARNING: ADMIN_SECRET is unset or shorter than %d chars",
+            _MIN_SECRET_LENGTH,
+        )
+
+    if not settings.admin_allowed_ips:
+        logger.warning(
+            "SECURITY WARNING: ADMIN_ALLOWED_IPS is empty — admin API accepts any IP"
+        )
+
+    if "*" in (settings.cors_allowed_origins or []):
+        logger.warning(
+            "SECURITY WARNING: CORS_ALLOWED_ORIGINS contains wildcard '*'"
+        )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan handler."""
@@ -60,6 +137,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Start Nacos config watcher for hot reload
     settings = get_settings()
+    validate_startup_security(settings)
     if settings.nacos_enabled:
         from .common.nacos import (
             register_service_to_nacos,
@@ -130,12 +208,13 @@ def create_app() -> FastAPI:
     # No-op unless REQUIRE_BROWSER_ORIGIN is enabled.
     app.add_middleware(BrowserOriginGuardMiddleware)
 
-    # CORS middleware
+    # CORS middleware: never combine wildcard "*" origins with credentials=True (M-6).
     settings = get_settings()
+    allow_credentials = "*" not in (settings.cors_allowed_origins or [])
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,
-        allow_credentials=True,
+        allow_credentials=allow_credentials,
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -316,9 +395,8 @@ def create_app() -> FastAPI:
     app.include_router(graphql_app, prefix="/graphql")
 
     # Admin UI static files (optional — only if directory exists).
-    # /admin-ui       = new Vue app (Vite build output, committed to src/admin_ui)
-    # /admin-ui-legacy = old single-file panel, kept as fallback for the tools not
-    #                    yet migrated to Vue (B-049 Plan 2 phased migration).
+    # /admin-ui = Vue app (Vite build output, committed to src/admin_ui).
+    # The legacy single-file /admin-ui-legacy panel has been retired (H-3).
     import os as _os
     from fastapi.staticfiles import StaticFiles
     _here = _os.path.dirname(__file__)
@@ -328,13 +406,6 @@ def create_app() -> FastAPI:
             "/admin-ui",
             StaticFiles(directory=_admin_ui_dir, html=True),
             name="admin_ui",
-        )
-    _admin_ui_legacy_dir = _os.path.join(_here, "admin_ui_legacy")
-    if _os.path.isdir(_admin_ui_legacy_dir):
-        app.mount(
-            "/admin-ui-legacy",
-            StaticFiles(directory=_admin_ui_legacy_dir, html=True),
-            name="admin_ui_legacy",
         )
 
     return app

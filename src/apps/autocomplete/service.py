@@ -47,7 +47,8 @@ class CandidateSearchService:
             [cid, [[[unit.literal, unit.readings] for unit in text] for text in texts]]
             for cid, texts in corpus
         ]
-        await cache_set_json(self.redis, key, serialized, CACHE_TTL)
+        if corpus:
+            await cache_set_json(self.redis, key, serialized, CACHE_TTL)
         return corpus
 
     async def search(self, request: CandidateSearchRequest) -> CandidateSearchResponse:
@@ -62,7 +63,7 @@ class CandidateSearchService:
                 cid for cid, texts in corpus
                 if not query or any(contains(text, query) for text in texts)
             })
-            if query:
+            if query and corpus:
                 await cache_set_json(self.redis, key, ids, CACHE_TTL)
         return CandidateSearchResponse(
             category=request.category, query=query, vote_year=year, candidate_ids=ids,

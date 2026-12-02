@@ -20,7 +20,7 @@ from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.apps.user.identity import IdentityProvider, normalize_subject
-from src.common.crypto import blind_index
+from src.common.crypto import aad_for, blind_index, decrypt_text, encrypt_text
 from src.db_model.activity_log import ActivityLog
 from src.db_model.user import User
 from src.db_model.user_identity import UserIdentity
@@ -46,6 +46,24 @@ class UserDAO:
     async def get_by_id_any(self, user_id: str) -> User | None:
         result = await self.session.execute(select(User).where(User.id == user_id))
         return result.scalar_one_or_none()
+
+    async def is_active_user(self, user_id: str) -> bool:
+        """Return True iff *user_id* exists and is not soft-deleted/banned.
+
+        Selects only the primary-key scalar so SQLAlchemy skips the selectin
+        load of ``User.identities`` on every vote / token-status request.
+        """
+        result = await self.session.execute(
+            select(User.id).where(User.id == user_id, User.removed.is_(False))
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def list_removed_user_ids(self) -> set[str]:
+        """Return all soft-deleted / banned ``user.id`` values."""
+        result = await self.session.execute(
+            select(User.id).where(User.removed.is_(True))
+        )
+        return set(result.scalars().all())
 
     async def create(self, user: User) -> User:
         self.session.add(user)
@@ -164,6 +182,33 @@ class UserIdentityDAO:
         return result.scalar_one_or_none()
 
 
+ACTIVITY_LOG_ENCRYPTED_FIELDS: tuple[str, ...] = (
+    "target_email",
+    "target_phone",
+    "old_value",
+    "new_value",
+    "requester_ip",
+)
+
+
+def encrypt_activity_field(
+    column: str, event_type: str, value: str | None
+) -> str | None:
+    """Encrypt one PII-bearing activity_log column under the shared PII DEK."""
+    if not value:
+        return value
+    return encrypt_text(value, aad_for("activity_log", column, event_type))
+
+
+def decrypt_activity_field(
+    column: str, event_type: str, value: str | None
+) -> str | None:
+    """Decrypt one activity_log column (passes through legacy plaintext rows)."""
+    if not value:
+        return value
+    return decrypt_text(value, aad_for("activity_log", column, event_type))
+
+
 class ActivityLogDAO:
     """Append-only writes to the ``activity_log`` audit table.
 
@@ -176,8 +221,14 @@ class ActivityLogDAO:
         self._session_maker = session_maker
 
     async def write(self, **fields: Any) -> None:
-        """Insert one row.  Raises whatever the DB raises — callers wrap."""
-        entry = ActivityLog(**fields)
+        """Insert one row with PII fields encrypted under the shared DEK."""
+        event_type = str(fields.get("event_type") or "")
+        secured = dict(fields)
+        for col in ACTIVITY_LOG_ENCRYPTED_FIELDS:
+            val = secured.get(col)
+            if isinstance(val, str) and val:
+                secured[col] = encrypt_activity_field(col, event_type, val)
+        entry = ActivityLog(**secured)
         async with self._session_maker() as session:
             session.add(entry)
             await session.commit()

@@ -33,6 +33,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 VERSION = b"\x01"
+TEXT_CIPHERTEXT_PREFIX = "enc:v1:"
 DEK_PATH = Path(os.getenv("PII_DEK_PATH", "/run/secrets/pii_dek"))
 
 _CONTENT_INFO = b"thvote-pii-content"
@@ -90,6 +91,30 @@ def decrypt(blob: bytes | None, aad: bytes) -> str | None:
     if blob[:1] != VERSION:
         raise ValueError("unsupported ciphertext version")
     return AESGCM(_content_key()).decrypt(blob[1:13], blob[13:], aad).decode()
+
+
+def encrypt_text(plaintext: str | None, aad: bytes) -> str | None:
+    """Encrypt *plaintext* into a self-describing ``enc:v1:<urlsafe-b64>`` string.
+
+    Idempotent when *plaintext* already carries ``TEXT_CIPHERTEXT_PREFIX``.
+    """
+    if not plaintext:
+        return None
+    if plaintext.startswith(TEXT_CIPHERTEXT_PREFIX):
+        return plaintext
+    blob = encrypt(plaintext, aad)
+    assert blob is not None
+    encoded = base64.urlsafe_b64encode(blob).decode("ascii")
+    return f"{TEXT_CIPHERTEXT_PREFIX}{encoded}"
+
+
+def decrypt_text(value: str | None, aad: bytes) -> str | None:
+    """Decrypt an ``enc:v1:<urlsafe-b64>`` string, or pass through legacy plaintext."""
+    if not value or not value.startswith(TEXT_CIPHERTEXT_PREFIX):
+        return value
+    raw_token = value[len(TEXT_CIPHERTEXT_PREFIX):]
+    blob = base64.urlsafe_b64decode(raw_token.encode("ascii"))
+    return decrypt(blob, aad)
 
 
 def blind_index(provider: str, subject: str) -> bytes | None:

@@ -38,6 +38,14 @@ class _FakeSubmitService:
         return PaperSubmitRest(papers_json=self._papers_json, meta=SubmitMetadata())
 
 
+class _FakeUserDAO:
+    def __init__(self, active_ids: set[str] | None = None) -> None:
+        self._active = active_ids if active_ids is not None else {"user-1", "user-9"}
+
+    async def is_active_user(self, user_id: str) -> bool:
+        return user_id in self._active
+
+
 def _vs(**over: bool) -> VotingStatus:
     base = dict(characters=False, musics=False, cps=False, papers=False, dojin=False)
     base.update(over)
@@ -47,7 +55,9 @@ def _vs(**over: bool) -> VotingStatus:
 @pytest.mark.asyncio
 async def test_invalid_user_token_returns_invalid() -> None:
     svc = _FakeSubmitService(_vs())
-    out = await user_token_status(TokenStatusInputs(user_token="not.a.token"), svc)
+    out = await user_token_status(
+        TokenStatusInputs(user_token="not.a.token"), svc, _FakeUserDAO()
+    )
     assert out.status == "invalid"
     assert out.voting_status is None
     assert svc.voting_status_calls == []  # submissions never queried
@@ -61,9 +71,49 @@ async def test_session_token_in_user_field_only() -> None:
     with freeze_time("2026-06-01"):
         vote = create_vote_token("user-1", start, end)
         out = await user_token_status(
-            TokenStatusInputs(user_token=vote), _FakeSubmitService(_vs())
+            TokenStatusInputs(user_token=vote),
+            _FakeSubmitService(_vs()),
+            _FakeUserDAO(),
         )
     assert out.status == "invalid"
+
+
+@pytest.mark.asyncio
+async def test_removed_user_returns_invalid_without_querying_submissions() -> None:
+    svc = _FakeSubmitService(_vs(characters=True))
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    end = datetime(2026, 12, 31, tzinfo=UTC)
+    with freeze_time("2026-06-01"):
+        session = create_session_token("user-banned")
+        vote = create_vote_token("user-banned", start, end)
+        out = await user_token_status(
+            TokenStatusInputs(user_token=session, vote_token=vote),
+            svc,
+            _FakeUserDAO(active_ids={"user-1"}),
+        )
+    assert out.status == "invalid"
+    assert out.voting_status is None
+    assert svc.voting_status_calls == []
+
+
+@pytest.mark.asyncio
+async def test_mismatched_vote_token_subject_is_ignored() -> None:
+    """A vote_token belonging to another user must not expose their status."""
+    svc = _FakeSubmitService(_vs(characters=True, papers=True), papers_json='{"q":1}')
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    end = datetime(2026, 12, 31, tzinfo=UTC)
+    with freeze_time("2026-06-01"):
+        session = create_session_token("user-1")
+        other_vote = create_vote_token("user-9", start, end)
+        out = await user_token_status(
+            TokenStatusInputs(user_token=session, vote_token=other_vote),
+            svc,
+            _FakeUserDAO(),
+        )
+    assert out.status == "valid"
+    assert out.voting_status is None
+    assert out.papers_json is None
+    assert svc.voting_status_calls == []
 
 
 @pytest.mark.asyncio
@@ -71,7 +121,7 @@ async def test_valid_user_no_vote_token_is_valid_without_status() -> None:
     svc = _FakeSubmitService(_vs())
     token = create_session_token("user-1")
     out = await user_token_status(
-        TokenStatusInputs(user_token=token, vote_token=""), svc
+        TokenStatusInputs(user_token=token, vote_token=""), svc, _FakeUserDAO()
     )
     assert out.status == "valid"
     assert out.voting_status is None
@@ -83,7 +133,9 @@ async def test_valid_user_invalid_vote_token_is_valid_without_status() -> None:
     svc = _FakeSubmitService(_vs())
     token = create_session_token("user-1")
     out = await user_token_status(
-        TokenStatusInputs(user_token=token, vote_token="garbage"), svc
+        TokenStatusInputs(user_token=token, vote_token="garbage"),
+        svc,
+        _FakeUserDAO(),
     )
     assert out.status == "valid"
     assert out.voting_status is None
@@ -98,7 +150,9 @@ async def test_valid_tokens_attach_voting_status_no_papers() -> None:
         session = create_session_token("user-9")
         vote = create_vote_token("user-9", start, end)
         out = await user_token_status(
-            TokenStatusInputs(user_token=session, vote_token=vote), svc
+            TokenStatusInputs(user_token=session, vote_token=vote),
+            svc,
+            _FakeUserDAO(),
         )
     assert out.status == "valid"
     assert out.voting_status is not None
@@ -117,7 +171,9 @@ async def test_valid_tokens_with_papers_include_papers_json() -> None:
         session = create_session_token("user-9")
         vote = create_vote_token("user-9", start, end)
         out = await user_token_status(
-            TokenStatusInputs(user_token=session, vote_token=vote), svc
+            TokenStatusInputs(user_token=session, vote_token=vote),
+            svc,
+            _FakeUserDAO(),
         )
     assert out.status == "valid"
     assert out.papers_json == '{"q":1}'

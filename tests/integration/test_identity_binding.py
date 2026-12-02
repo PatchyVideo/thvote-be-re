@@ -20,7 +20,11 @@ from src.apps.user.schemas import (
     UpdateEmailRequest,
     UpdatePhoneRequest,
 )
-from src.common.exceptions import UnauthorizedError, ValidationError
+from src.common.exceptions import (
+    RateLimitError,
+    UnauthorizedError,
+    ValidationError,
+)
 from src.db_model.user import User
 from src.db_model.user_identity import UserIdentity
 from tests.helpers.users import make_user
@@ -150,9 +154,18 @@ async def test_removed_account_then_same_email_gets_new_account(
         RemoveVoterRequest(user_token=login.session_token, meta=META)
     )
 
+    with pytest.raises(RateLimitError) as exc_info:
+        await _login_email(user_service, patch_redis, "re@example.com")
+    assert exc_info.value.message == "REREGISTER_COOLDOWN"
+
+    # Simulate cooldown expiry; freed email then creates a distinct account
+    for key in await patch_redis.keys("reregister-cooldown:*"):
+        await patch_redis.delete(key)
     await _login_email(user_service, patch_redis, "re@example.com")
 
-    fresh = await user_service.identities.resolve(IdentityProvider.EMAIL, "re@example.com")
+    fresh = await user_service.identities.resolve(
+        IdentityProvider.EMAIL, "re@example.com"
+    )
     assert fresh.id != first_id
     tombstone = await session.get(User, first_id)
     assert tombstone.removed is True and tombstone.identities == []

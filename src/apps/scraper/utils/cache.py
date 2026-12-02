@@ -5,18 +5,48 @@ Provides caching functionality for scraper results using Redis.
 
 from __future__ import annotations
 
-import pickle
+import json
 from datetime import timedelta
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
+from pydantic import ValidationError
+
+from src.apps.scraper.schemas import RespBody
 from src.common.middleware.rate_limit import get_redis_client
-
-if TYPE_CHECKING:
-    pass
 
 
 CACHE_PREFIX = "scraper_cache_"
 RATE_LIMIT_PREFIX = "scraper_rate_limit_"
+
+_TYPE_RESP_BODY = "RespBody"
+_TYPE_JSON = "json"
+
+
+def _serialize_cache_value(value: Any) -> str:
+    """Serialize allowed scraper cache values to JSON (never pickle)."""
+    if isinstance(value, RespBody):
+        envelope = {
+            "__cache_type__": _TYPE_RESP_BODY,
+            "data": value.model_dump(mode="json"),
+        }
+    else:
+        envelope = {"__cache_type__": _TYPE_JSON, "data": value}
+    return json.dumps(envelope, ensure_ascii=False, separators=(",", ":"))
+
+
+def _deserialize_cache_value(raw: str | bytes) -> Any | None:
+    """Deserialize a JSON cache envelope; reject legacy pickle or unknown payloads."""
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8")
+    obj = json.loads(raw)
+    if not isinstance(obj, dict):
+        return None
+    cache_type = obj.get("__cache_type__")
+    if cache_type == _TYPE_RESP_BODY:
+        return RespBody.model_validate(obj.get("data"))
+    if cache_type == _TYPE_JSON:
+        return obj.get("data")
+    return None
 
 
 async def get_cache(key: str) -> Any | None:
@@ -26,15 +56,15 @@ async def get_cache(key: str) -> Any | None:
         key: Cache key (without prefix)
 
     Returns:
-        Cached value or None if not found
+        Cached value or None if not found or invalid
     """
     redis = await get_redis_client()
     full_key = f"{CACHE_PREFIX}{key}"
     value = await redis.get(full_key)
     if value:
         try:
-            return pickle.loads(bytes.fromhex(value))
-        except Exception:
+            return _deserialize_cache_value(value)
+        except (ValueError, TypeError, ValidationError, UnicodeDecodeError):
             return None
     return None
 
@@ -48,12 +78,12 @@ async def set_cache(
 
     Args:
         key: Cache key (without prefix)
-        value: Value to cache
-        ex: Expiration time in seconds
+        value: Value to cache (RespBody or JSON-serializable object)
+        ex: Expiration time
     """
     redis = await get_redis_client()
     full_key = f"{CACHE_PREFIX}{key}"
-    serialized = pickle.dumps(value).hex()
+    serialized = _serialize_cache_value(value)
     if ex:
         await redis.set(full_key, serialized, ex=ex)
     else:

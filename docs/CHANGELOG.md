@@ -5,6 +5,52 @@
 > 创建日期：2026-04-27
 > **2026-08-31 整理**：合并 9 组重复条目、按日期倒序重排；**2026-07-01 之前**的条目已迁至 [2026H1](CHANGELOG-archive-2026H1.md)，**2026 年第三季度**已于 2026-11-08 分离至 [2026Q3](CHANGELOG-archive-2026Q3.md)。
 
+## [2026-12-01] SSO state/aud 校验、Scraper 防 SSRF/大包、管理端限速与 CORS 收紧（M-3~M-6，本地实现未部署）
+
+- **Fixed**（M-3）：QQ 与 THBWiki SSO `authorize` 生成一次性 `state` 存 Redis（10 分钟 TTL），`callback` 原子消费校验防 CSRF；THBWiki `id_token` 启用 `aud == client_id` 校验。
+- **Fixed**（M-4）：`src/apps/scraper/utils/network.py` 限制外呼响应体最大 5 MiB、重定向最多 5 跳，且每跳校验目标主机/解析 IP 禁止访问回环、私网与链路本地地址（防大包 OOM 与重定向 SSRF）。
+- **Fixed**（M-5 / H-1 代码侧）：`require_admin` 对管理端鉴权失败按 IP 计数限速（5 分钟内超 10 次返回 `429 TOO_MANY_FAILED_ATTEMPTS`），挡住在线爆破。
+- **Fixed**（M-6）：当 `CORS_ALLOWED_ORIGINS` 含 `"*"` 时自动设置 `allow_credentials=False`，显式配置正式域名时保持 `allow_credentials=True`。
+- **兼容性影响 / 数据迁移 / 配置变更**：无数据库迁移、无新增配置键；SSO 回调须携带 `/authorize` 签发的有效一次性 `state`。
+
+## [2026-12-01] GraphQL 查询防放大/关 Introspection 与公开接口参数上限（M-1、M-2，本地实现未部署）
+
+- **Fixed**（M-1）：GraphQL schema 接入 `QueryDepthLimiter(10)`（豁免 `__` 前缀 introspection 以兼容测试机 codegen）、`MaxAliasesLimiter(15)`、`MaxTokensLimiter(1000)` 与动态 `_ConditionalDisableIntrospection`（`EXPOSE_API_DOCS=false` 时关闭 `__schema`/`__type`）；趋势与排名查询 `names` 上限 50、问卷查询 `question_ids` 上限 100（超限返回 `TOO_MANY_ITEMS`）。
+- **Fixed**（M-2）：公开 `/api/v1/nominations/approved` 限制 `1 <= page <= 10000`（修复负数 page 500）、`1 <= page_size <= 100`，且空页（`page > 1`）不写 Redis；`/api/v1/vote-objects/{characters,music}` 与 `/api/v1/autocomplete/search` 限制 `1 <= vote_year <= 9999`、`candidate_id >= 1`，空年份结果不写缓存以防遍历打爆 Redis。
+- **兼容性影响 / 数据迁移 / 配置变更**：无迁移、无新配置；测试环境在 `EXPOSE_API_DOCS=true` 时仍正常支持前端 GraphQL codegen。
+
+## [2026-12-01] 人机验证默认开启、启动安全门禁与生产必配清单（S-2，本地实现未部署）
+
+- **Changed**（S-2）：`ALIYUN_CAPTCHA_ENABLED` 代码默认值由 `False` 改为 `True`（不新增额外开关）；仅非生产环境按需显式设 `ALIYUN_CAPTCHA_ENABLED=false`。
+- **Added**：`src/main.py` 启动 `lifespan` 增加 `validate_startup_security()`：人机验证开启但缺 `AK / Secret / SceneId` 时直接拒绝启动（fail-fast）；显式关闭人机验证、fail-open、弱 `JWT_SECRET_KEY`/`ADMIN_SECRET`、空 `ADMIN_ALLOWED_IPS` 或通配 `CORS_ALLOWED_ORIGINS` 时打印醒目 `SECURITY WARNING`。
+- **Added**：新增高层总览文档 [生产环境必配清单](operations/v12-deployment/production-config-checklist.md) 并挂入 `docs/README.md` 与 `v12-deployment/README.md`。
+- **兼容性影响 / 数据迁移 / 配置变更**：无数据库迁移、无新增配置键；**部署前注意**：未配置阿里云人机验证凭据的测试/本地环境须显式配置 `ALIYUN_CAPTCHA_ENABLED=false`，否则容器将按安全门禁拒绝启动。
+
+## [2026-12-01] activity_log 接入统一 PII DEK 加密与管理台自动解密（H-5，本地实现未部署）
+
+- **Added**：`src/common/crypto.py` 新增通用文本加解密 `encrypt_text` / `decrypt_text`（`enc:v1:<urlsafe-b64>`，复用现有 `PII_DEK_PATH` 密钥）；新增 Alembic 迁移 `0024`（`down_revision = "0023"`），在 PostgreSQL 上将 `activity_log` 的 5 个 PII 文本列放宽为 `TEXT`。
+- **Fixed**（H-5）：`ActivityLogDAO.write` 落库前统一加密 `target_email`、`target_phone`、`old_value`、`new_value`、`requester_ip`；`AdminService.list_activity_logs` 读取时自动解密 `requester_ip` 返回完整 IP（同时兼容历史明文行），在不削弱反刷票排查能力的前提下消除 DB 明文 PII 旁路。
+- **兼容性影响 / 数据迁移 / 配置变更**：无新增密钥或环境变量（复用既有 `PII_DEK_PATH`）；部署前须执行 `alembic upgrade head`（`0024` 仅放宽列类型，无数据修改，历史明文行自动兼容；`downgrade` 为 no-op）。
+
+## [2026-12-01] Scraper 缓存去 pickle 改 JSON 与下线旧管理台（H-2、H-3，本地实现未部署）
+
+- **Fixed**（H-2 代码侧）：`src/apps/scraper/utils/cache.py` 彻底移除 `pickle` 序列化，改用带白名单类型标签的 JSON 信封（支持 `RespBody` 及基础 JSON 值），消除 Redis 缓存投毒反序列化 RCE 风险；旧 hex-pickle 缓存自动安全失效回源。
+- **Removed**（H-3）：下线并删除存在存储型 XSS 风险的 `src/admin_ui_legacy/index.html`，移除 `src/main.py` 中的 `/admin-ui-legacy` 静态挂载及 Vue 管理台顶栏的旧版跳转入口，重新构建 `src/admin_ui/`。
+- **兼容性影响 / 数据迁移 / 配置变更**：无数据库迁移或配置变更；上线后原 scraper Redis 旧 pickle 缓存自动失效并重建，`/admin-ui-legacy` 不再可访问。
+
+## [2026-12-01] 投票提交服务端时间戳覆写与按 attempt 优先排序（H-7，本地实现未部署）
+
+- **Fixed**（H-7）：REST `/api/v1/{character,music,cp,paper,dojin}/` 的 `_bind_submit_identity` 与 `SubmitDAO._upsert` 强制使用服务端 UTC 时间覆写 `created_at` 并忽略客户端 `attempt`，防止调用方伪造未来时间戳锁死最新票或污染趋势分桶。
+- **Changed**：`SubmitDAO.get_*_submit`、`latest_paper_json` 与 `ComputeDAO._latest_per_vote`/`_history_per_vote` 统一按 `(coalesce(attempt, 0) DESC, created_at DESC, id DESC)` 判定最新票；legacy 无 `attempt` 存量行仍按 `created_at` 排序。
+- **兼容性影响 / 数据迁移 / 配置变更**：无数据库迁移或新配置；REST 请求体仍接受 `meta.created_at` / `meta.attempt` 字段但服务端不再采信其值。
+
+## [2026-12-01] 失效账号（removed）权限与票权收口（S-1 方案 A + H-8，本地实现未部署）
+
+- **Fixed**（H-8 / 投票与会话鉴权）：REST `/api/v1/{character,music,cp,paper,dojin,get-*,voting-status}/`、GraphQL `submit_bridge`、`questionnaire_v2`、`/api/v1/user/token-status` 与 legacy `/user-token-status` 均在 JWT 验签后校验数据库 `User.removed == False`，封禁或已注销账号持旧 `vote_token` / `session_token` 立即失效；legacy `/user-token-status` 同步交叉校验 `user_token` 与 `vote_token` 归属同一 `user_id`。
+- **Fixed**（S-1 / 计票与删号防刷）：`ComputeDAO` 全部 9 项计票、趋势历史与问卷读取统一排除 `User.removed == True` 的 `vote_id`（不误伤无 `user` 行的历史迁移/合成票，管理员解封后重算自动恢复）；`remove_voter` 在账号已设密码时强制校验 `old_password`，并在删号后按不可逆盲索引写入 Redis 重注册冷却键（不存明文 PII）。
+- **Added**：新增配置项 `REREGISTER_COOLDOWN_SECONDS`（默认 `86400`，`0` 关闭），并在 GraphQL 错误文案表补充 `USER_REMOVED`、`REREGISTER_COOLDOWN`。
+- **兼容性影响 / 数据迁移 / 配置变更**：无数据库 schema 迁移；调用方若以无 `user` 行的伪造 token 调提交或状态接口将被 401/invalid 拒绝；已设密码账号调用 `remove_voter` 须提供正确 `old_password`。已通过全量回归与 `flake8` 检查（见分支 `fix/security-hardening`，尚未提交或部署）。
+
 ## [2026-11-10] 候选导入与新版答卷管理（本地实现，未部署）
 
 - **Fixed**：候选导入改为引用既有角色/音乐，预览显示真实名称、作品、排序及新增/更新/不变；校验整数、重复及缺失对象，有错误整批不写，确认重新校验。管理台支持文件与示例，修改输入使预览失效，届次取服务端配置，编辑正确回填引用与排序。

@@ -48,6 +48,9 @@ def _not_computed_error(exc: ResultNotComputedError) -> None:
     ) from exc
 
 
+_MAX_RANKING_NAMES = 50
+
+
 @strawberry.type
 class ResultQuery:
     """旧版 JSON 标量查询；见 result_compat.py 的类型化替代。
@@ -65,6 +68,8 @@ class ResultQuery:
         names: Optional[list[str]] = None,
     ) -> JSON:
         async with map_app_errors(service=_SERVICE):
+            if names and len(names) > _MAX_RANKING_NAMES:
+                raise ValidationError("TOO_MANY_ITEMS", details=400)
             svc = await _get_result_service()
             try:
                 return await svc.get_ranking(

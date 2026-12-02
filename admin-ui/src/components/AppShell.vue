@@ -35,9 +35,6 @@ const nav = [
       {{ n.label }}
     </RouterLink>
     <span class="spacer" />
-    <a class="navlink" href="/admin-ui-legacy/" title="旧单文件面板(备用回退)">
-      旧版(备用)↗
-    </a>
     <span class="navlink" @click="clearSecret">登出</span>
   </div>
   <div class="page">

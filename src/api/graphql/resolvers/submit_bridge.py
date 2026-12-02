@@ -52,6 +52,7 @@ from src.apps.submit.service import (
     SubmitService,
 )
 from src.apps.scraper.service import ScraperService
+from src.apps.user.dao import UserDAO
 from src.common.config import get_settings
 from src.common.database import get_db_session
 from src.common.exceptions import (
@@ -193,6 +194,12 @@ def _vote_user_id(vote_token: str) -> str:
         raise UnauthorizedError("INVALID_TOKEN", details=401) from exc
 
 
+async def ensure_active_voter(db, user_id: str) -> None:
+    """Reject vote_token requests belonging to banned/deleted/missing accounts."""
+    if not await UserDAO(db).is_active_user(user_id):
+        raise UnauthorizedError("INVALID_TOKEN", details=401)
+
+
 def _request_from_info(info: "strawberry.Info"):
     ctx = info.context
     return ctx["request"] if isinstance(ctx, dict) else getattr(ctx, "request", None)
@@ -270,6 +277,7 @@ async def _run_submit(body, service_method_name: str) -> bool:
     """统一的 service 调用:未知候选 → INVALID_CANDIDATE;ValueError →
     INVALID_CONTENT(中文原文透传);问卷门禁未过 → QUESTIONNAIRE_NOT_COMPLETED。"""
     async for db in get_db_session():
+        await ensure_active_voter(db, body.meta.vote_id)
         service = SubmitService(SubmitDAO(db))
         try:
             await getattr(service, service_method_name)(body)
@@ -299,6 +307,7 @@ async def _run_dojin_nominations(body) -> "DojinSubmitResultGQL":
     settings = get_settings()
     scraper = ScraperService()
     async for db in get_db_session():
+        await ensure_active_voter(db, body.meta.vote_id)
         service = SubmitService(SubmitDAO(db))
         try:
             result = await service.submit_dojin_nominations(body, settings, scraper)
@@ -453,6 +462,7 @@ class SubmitBridgeQuery:
         async with map_app_errors(service=_SERVICE):
             user_id = _vote_user_id(vote_token)
             async for db in get_db_session():
+                await ensure_active_voter(db, user_id)
                 data = await SubmitService(SubmitDAO(db)).get_character_submit(user_id)
                 return CharacterSubmitRestQuery(
                     characters=pydantic_to_graphql_characters(data.characters)
@@ -466,6 +476,7 @@ class SubmitBridgeQuery:
         async with map_app_errors(service=_SERVICE):
             user_id = _vote_user_id(vote_token)
             async for db in get_db_session():
+                await ensure_active_voter(db, user_id)
                 data = await SubmitService(SubmitDAO(db)).get_music_submit(user_id)
                 return MusicSubmitRestQuery(
                     music=pydantic_to_graphql_musics(data.music)
@@ -479,6 +490,7 @@ class SubmitBridgeQuery:
         async with map_app_errors(service=_SERVICE):
             user_id = _vote_user_id(vote_token)
             async for db in get_db_session():
+                await ensure_active_voter(db, user_id)
                 data = await SubmitService(SubmitDAO(db)).get_cp_submit(user_id)
                 return CPSubmitRestQuery(cps=pydantic_to_graphql_cps(data.cps))
         raise RuntimeError("unreachable")  # pragma: no cover
@@ -490,6 +502,7 @@ class SubmitBridgeQuery:
         async with map_app_errors(service=_SERVICE):
             user_id = _vote_user_id(vote_token)
             async for db in get_db_session():
+                await ensure_active_voter(db, user_id)
                 data = await SubmitService(SubmitDAO(db)).get_dojin_submit(user_id)
                 return DojinSubmitRestQuery(
                     dojins=pydantic_to_graphql_dojins(data.dojins)
@@ -503,6 +516,7 @@ class SubmitBridgeQuery:
         async with map_app_errors(service=_SERVICE):
             user_id = _vote_user_id(vote_token)
             async for db in get_db_session():
+                await ensure_active_voter(db, user_id)
                 data = await SubmitService(SubmitDAO(db)).get_paper_submit(user_id)
                 # 空结果回 "{}"(service 现行为),不转 null —— spec §3.2
                 return PaperSubmitRestQuery(papers_json=data.papers_json)

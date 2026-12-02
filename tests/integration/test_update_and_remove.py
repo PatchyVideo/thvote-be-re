@@ -18,15 +18,36 @@ from src.apps.user.identity import IdentityProvider
 from src.apps.user.utils.security import AuthProvider
 from src.common.exceptions import (
     NotFoundError,
+    RateLimitError,
     UnauthorizedError,
     ValidationError,
 )
 
 
 @pytest.mark.asyncio
-async def test_token_status_passes_for_valid_token(user_service):
-    token = AuthProvider.create_session_token("user-123")
-    await user_service.token_status(TokenStatusRequest(user_token=token))
+async def test_token_status_passes_for_valid_token(user_service, patch_redis):
+    login = await _make_user_via_email(
+        user_service, patch_redis, "tok@example.com", "tok"
+    )
+    await user_service.token_status(TokenStatusRequest(user_token=login.session_token))
+
+
+@pytest.mark.asyncio
+async def test_token_status_rejects_removed_or_missing_user(user_service, patch_redis):
+    missing_token = AuthProvider.create_session_token("non-existent-user")
+    with pytest.raises(UnauthorizedError):
+        await user_service.token_status(TokenStatusRequest(user_token=missing_token))
+
+    login = await _make_user_via_email(
+        user_service, patch_redis, "banned-tok@example.com", "bt"
+    )
+    await user_service.remove_voter(
+        RemoveVoterRequest(user_token=login.session_token, meta=Meta())
+    )
+    with pytest.raises(UnauthorizedError):
+        await user_service.token_status(
+            TokenStatusRequest(user_token=login.session_token)
+        )
 
 
 @pytest.mark.asyncio
@@ -135,7 +156,9 @@ async def test_update_email_uniqueness_check(user_service, patch_redis):
 
 
 @pytest.mark.asyncio
-async def test_remove_voter_clears_identifiers_and_blocks_lookup(user_service, patch_redis):
+async def test_remove_voter_clears_identifiers_and_enforces_cooldown(
+    user_service, patch_redis
+):
     login = await _make_user_via_email(user_service, patch_redis, "r@example.com", "r")
     await user_service.remove_voter(
         RemoveVoterRequest(user_token=login.session_token, meta=Meta())
@@ -149,7 +172,14 @@ async def test_remove_voter_clears_identifiers_and_blocks_lookup(user_service, p
                 meta=Meta(),
             )
         )
-    # Email is freed up — a new signup with the same address must succeed
+    # Immediate re-registration with the same email is blocked during cooldown
+    with pytest.raises(RateLimitError) as exc_info:
+        await _make_user_via_email(user_service, patch_redis, "r@example.com", "r2")
+    assert exc_info.value.message == "REREGISTER_COOLDOWN"
+
+    # Once the cooldown expires, the freed email can register again
+    for key in await patch_redis.keys("reregister-cooldown:*"):
+        await patch_redis.delete(key)
     fresh = await _make_user_via_email(user_service, patch_redis, "r@example.com", "r2")
     assert fresh.user.email == "r@example.com"
 
@@ -158,19 +188,15 @@ async def test_remove_voter_clears_identifiers_and_blocks_lookup(user_service, p
 async def test_remove_voter_wipes_password_hash_and_identities(
     user_service, patch_redis, session_maker
 ):
-    """Soft delete must purge every credential artefact.
-
-    Keeping ``password_hash`` around after a user
-    exercises their right to delete leaves a hash that can be
-    cross-referenced against leaked password databases — the DB row's
-    only remaining role is as a tombstone.
-    """
+    """Soft delete requires old_password when set and purges credential artefacts."""
     from sqlalchemy import select
 
     from src.db_model.user import User
 
     # Set up a user with a password set
-    login = await _make_user_via_email(user_service, patch_redis, "wipe@example.com", "w")
+    login = await _make_user_via_email(
+        user_service, patch_redis, "wipe@example.com", "w"
+    )
     await user_service.update_password(
         UpdatePasswordRequest(
             user_token=login.session_token,
@@ -181,13 +207,36 @@ async def test_remove_voter_wipes_password_hash_and_identities(
 
     # Confirm hash exists pre-removal (VoterFE doesn't carry user_id, so
     # look the row up by email)
-    pre = await user_service.identities.resolve(IdentityProvider.EMAIL, "wipe@example.com")
+    pre = await user_service.identities.resolve(
+        IdentityProvider.EMAIL, "wipe@example.com"
+    )
     assert pre is not None
     assert pre.password_hash is not None
     user_id = pre.id
 
+    # Missing or wrong password must be rejected when a password is set
+    with pytest.raises(ValidationError) as exc_missing:
+        await user_service.remove_voter(
+            RemoveVoterRequest(user_token=login.session_token, meta=Meta())
+        )
+    assert exc_missing.value.message == "OLD_PASSWORD_REQUIRED"
+
+    with pytest.raises(ValidationError) as exc_wrong:
+        await user_service.remove_voter(
+            RemoveVoterRequest(
+                user_token=login.session_token,
+                old_password="wrong-password",
+                meta=Meta(),
+            )
+        )
+    assert exc_wrong.value.message == "INCORRECT_PASSWORD"
+
     await user_service.remove_voter(
-        RemoveVoterRequest(user_token=login.session_token, meta=Meta())
+        RemoveVoterRequest(
+            user_token=login.session_token,
+            old_password="willbewiped",
+            meta=Meta(),
+        )
     )
 
     # Inspect the soft-deleted row directly (bypassing UserDAO.get_by_id

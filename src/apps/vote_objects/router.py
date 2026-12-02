@@ -11,7 +11,7 @@ import json
 from typing import Optional
 
 import redis.asyncio as aioredis
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.apps.vote_objects.dao import VoteObjectsDAO
@@ -39,7 +39,7 @@ async def get_vote_objects_service(
 
 @router.get("/characters")
 async def list_characters(
-    vote_year: Optional[int] = None,
+    vote_year: Optional[int] = Query(default=None, ge=1, le=9999),
     service: VoteObjectsService = Depends(get_vote_objects_service),
     settings: Settings = Depends(get_settings),
     redis: aioredis.Redis = Depends(get_redis),
@@ -51,13 +51,14 @@ async def list_characters(
         return _json_response(cached)
     data = await service.characters(year)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    await cache_set_raw(redis, key, payload, VOTE_OBJECTS_CACHE_TTL)
+    if data:
+        await cache_set_raw(redis, key, payload, VOTE_OBJECTS_CACHE_TTL)
     return _json_response(payload)
 
 
 @router.get("/music")
 async def list_music(
-    vote_year: Optional[int] = None,
+    vote_year: Optional[int] = Query(default=None, ge=1, le=9999),
     service: VoteObjectsService = Depends(get_vote_objects_service),
     settings: Settings = Depends(get_settings),
     redis: aioredis.Redis = Depends(get_redis),
@@ -69,14 +70,15 @@ async def list_music(
         return _json_response(cached)
     data = await service.music(year)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    await cache_set_raw(redis, key, payload, VOTE_OBJECTS_CACHE_TTL)
+    if data:
+        await cache_set_raw(redis, key, payload, VOTE_OBJECTS_CACHE_TTL)
     return _json_response(payload)
 
 
 @router.get("/{category}/{candidate_id}")
 async def get_detail(
     category: str,
-    candidate_id: int,
+    candidate_id: int = Path(..., ge=1),
     service: VoteObjectsService = Depends(get_vote_objects_service),
     redis: aioredis.Redis = Depends(get_redis),
 ) -> Response:

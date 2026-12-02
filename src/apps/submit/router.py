@@ -3,7 +3,7 @@
 import uuid
 
 import redis.asyncio as aioredis
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.apps.submit.dao import SubmitDAO
@@ -18,8 +18,10 @@ from src.apps.submit.schemas import (
     SubmitMetadata,
     VotingStatistics,
     VotingStatus,
+    utcnow,
 )
 from src.apps.submit.service import QuestionnaireNotCompletedError, SubmitService
+from src.apps.user.dao import UserDAO
 from src.apps.user.deps import get_client_ip
 from src.common.cache import cache_get_json, cache_set_json
 from src.common.database import get_db_session
@@ -45,33 +47,45 @@ async def get_submit_service(
     return SubmitService(dao)
 
 
-def _verify_vote_token(token: str | None) -> VoteTokenPayload:
-    """Decode and validate a vote_token from request metadata."""
+async def _verify_vote_token(
+    token: str | None, session: AsyncSession
+) -> VoteTokenPayload:
+    """Decode, validate, and check active-user status for a vote_token."""
     if not token:
         raise HTTPException(status_code=401, detail="VOTE_TOKEN_REQUIRED")
     try:
-        return decode_vote_token(token)
+        payload = decode_vote_token(token)
     except JWTValidationError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
+    if not await UserDAO(session).is_active_user(payload.user_id):
+        raise HTTPException(status_code=401, detail="INVALID_TOKEN")
+    return payload
 
 
-def _bind_submit_identity(meta: SubmitMetadata, client_ip: str) -> VoteTokenPayload:
+async def _bind_submit_identity(
+    meta: SubmitMetadata, client_ip: str, session: AsyncSession
+) -> VoteTokenPayload:
     """Verify the vote_token and pin server-controlled metadata fields.
 
     ``vote_id`` is the token subject (user_id), never the client-supplied
     value — otherwise any token holder could write as another voter.  Mirrors
     the old Rust gateway's ``generate_submit_metadata`` and the GraphQL bridge.
-    ``user_ip`` likewise trusts the peer over anything the client sent.
+    ``user_ip``, ``created_at`` and ``attempt`` likewise ignore client input so
+    a caller cannot forge future timestamps to pin a ballot or skew trends.
     """
-    payload = _verify_vote_token(meta.vote_token)
+    payload = await _verify_vote_token(meta.vote_token, session)
     meta.vote_id = payload.user_id
     meta.user_ip = client_ip
+    meta.created_at = utcnow()
+    meta.attempt = None
     return payload
 
 
-def _readback_user_id(body: QuerySubmitRequest) -> str:
+async def _readback_user_id(
+    body: QuerySubmitRequest, session: AsyncSession
+) -> str:
     """Read-back is scoped by the vote_token; a raw ``vote_id`` is ignored."""
-    return _verify_vote_token(body.vote_token).user_id
+    return (await _verify_vote_token(body.vote_token, session)).user_id
 
 
 async def _acquire_vote_lock(user_id: str) -> tuple[str, str]:
@@ -95,9 +109,10 @@ async def _release_vote_lock(lock_key: str, lock_value: str) -> None:
 async def submit_character_v1(
     body: CharacterSubmitRest,
     service: SubmitService = Depends(get_submit_service),
+    session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
-    payload = _bind_submit_identity(body.meta, client_ip)
+    payload = await _bind_submit_identity(body.meta, client_ip, session)
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
     lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
@@ -118,9 +133,10 @@ async def submit_character_v1(
 async def submit_music_v1(
     body: MusicSubmitRest,
     service: SubmitService = Depends(get_submit_service),
+    session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
-    payload = _bind_submit_identity(body.meta, client_ip)
+    payload = await _bind_submit_identity(body.meta, client_ip, session)
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
     lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
@@ -141,9 +157,10 @@ async def submit_music_v1(
 async def submit_cp_v1(
     body: CPSubmitRest,
     service: SubmitService = Depends(get_submit_service),
+    session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
-    payload = _bind_submit_identity(body.meta, client_ip)
+    payload = await _bind_submit_identity(body.meta, client_ip, session)
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
     lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
@@ -164,9 +181,10 @@ async def submit_cp_v1(
 async def submit_paper_v1(
     body: PaperSubmitRest,
     service: SubmitService = Depends(get_submit_service),
+    session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
-    payload = _bind_submit_identity(body.meta, client_ip)
+    payload = await _bind_submit_identity(body.meta, client_ip, session)
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
     lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
@@ -183,9 +201,10 @@ async def submit_paper_v1(
 async def submit_dojin_v1(
     body: DojinSubmitRest,
     service: SubmitService = Depends(get_submit_service),
+    session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
-    payload = _bind_submit_identity(body.meta, client_ip)
+    payload = await _bind_submit_identity(body.meta, client_ip, session)
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
     lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
@@ -202,48 +221,60 @@ async def submit_dojin_v1(
 async def get_submit_character_v1(
     body: QuerySubmitRequest,
     service: SubmitService = Depends(get_submit_service),
+    session: AsyncSession = Depends(get_db_session),
 ) -> CharacterSubmitRest:
-    return await service.get_character_submit(_readback_user_id(body))
+    user_id = await _readback_user_id(body, session)
+    return await service.get_character_submit(user_id)
 
 
 @router.post("/get-music/", response_model=MusicSubmitRest)
 async def get_submit_music_v1(
     body: QuerySubmitRequest,
     service: SubmitService = Depends(get_submit_service),
+    session: AsyncSession = Depends(get_db_session),
 ) -> MusicSubmitRest:
-    return await service.get_music_submit(_readback_user_id(body))
+    user_id = await _readback_user_id(body, session)
+    return await service.get_music_submit(user_id)
 
 
 @router.post("/get-cp/", response_model=CPSubmitRest)
 async def get_submit_cp_v1(
     body: QuerySubmitRequest,
     service: SubmitService = Depends(get_submit_service),
+    session: AsyncSession = Depends(get_db_session),
 ) -> CPSubmitRest:
-    return await service.get_cp_submit(_readback_user_id(body))
+    user_id = await _readback_user_id(body, session)
+    return await service.get_cp_submit(user_id)
 
 
 @router.post("/get-paper/", response_model=PaperSubmitRest)
 async def get_submit_paper_v1(
     body: QuerySubmitRequest,
     service: SubmitService = Depends(get_submit_service),
+    session: AsyncSession = Depends(get_db_session),
 ) -> PaperSubmitRest:
-    return await service.get_paper_submit(_readback_user_id(body))
+    user_id = await _readback_user_id(body, session)
+    return await service.get_paper_submit(user_id)
 
 
 @router.post("/get-dojin/", response_model=DojinSubmitRest)
 async def get_submit_dojin_v1(
     body: QuerySubmitRequest,
     service: SubmitService = Depends(get_submit_service),
+    session: AsyncSession = Depends(get_db_session),
 ) -> DojinSubmitRest:
-    return await service.get_dojin_submit(_readback_user_id(body))
+    user_id = await _readback_user_id(body, session)
+    return await service.get_dojin_submit(user_id)
 
 
 @router.post("/voting-status/", response_model=VotingStatus)
 async def get_voting_status_v1(
     body: QuerySubmitRequest,
     service: SubmitService = Depends(get_submit_service),
+    session: AsyncSession = Depends(get_db_session),
 ) -> VotingStatus:
-    return await service.get_voting_status(_readback_user_id(body))
+    user_id = await _readback_user_id(body, session)
+    return await service.get_voting_status(user_id)
 
 
 @router.post("/voting-statistics/", response_model=VotingStatistics)
@@ -255,8 +286,8 @@ async def get_voting_statistics_v1(
 
 @router.get("/nominations/approved")
 async def list_approved_nominations_v1(
-    page: int = 1,
-    page_size: int = 50,
+    page: int = Query(1, ge=1, le=10000),
+    page_size: int = Query(50, ge=1, le=100),
     session: AsyncSession = Depends(get_db_session),
     redis: aioredis.Redis = Depends(get_redis),
 ) -> dict:
@@ -280,5 +311,6 @@ async def list_approved_nominations_v1(
         for r in rows
     ]
     payload = {"items": items, "page": page}
-    await cache_set_json(redis, key, payload, NOMINATIONS_CACHE_TTL)
+    if items or page == 1:
+        await cache_set_json(redis, key, payload, NOMINATIONS_CACHE_TTL)
     return payload

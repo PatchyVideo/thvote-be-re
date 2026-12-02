@@ -10,6 +10,7 @@ import uuid
 import strawberry
 
 from src.api.graphql.errors import map_app_errors
+from src.api.graphql.resolvers.submit_bridge import ensure_active_voter
 from src.api.graphql.types import JSON
 from src.apps.questionnaire.dao import QuestionnaireDAO
 from src.apps.questionnaire.service import QuestionnaireService
@@ -50,6 +51,7 @@ class PaperV2Mutation:
             try:
                 year = get_settings().vote_year
                 async for db in get_db_session():
+                    await ensure_active_voter(db, user_id)
                     svc = QuestionnaireService(QuestionnaireDAO(db))
                     await svc.submit_answers(user_id, year, answers)
                     return True
@@ -70,6 +72,7 @@ class PaperV2Query:
             user_id = _vote_user_id(vote_token)
             year = get_settings().vote_year
             async for db in get_db_session():
+                await ensure_active_voter(db, user_id)
                 svc = QuestionnaireService(QuestionnaireDAO(db))
                 return await svc.get_answers(user_id, year)
         raise RuntimeError("unreachable")  # pragma: no cover

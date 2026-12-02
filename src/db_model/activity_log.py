@@ -29,17 +29,20 @@ class ActivityLog(Base):
 
     user_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
 
-    target_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # The 5 PII-bearing text columns below are written encrypted under the
+    # shared PII DEK (``enc:v1:<b64>``, see ActivityLogDAO.write) and widened
+    # to TEXT in migration 0024. Legacy plaintext rows remain readable.
+    target_email: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    target_phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    target_phone: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    old_value: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    old_value: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    new_value: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    new_value: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     detail: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    requester_ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    requester_ip: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     additional_fingerprint: Mapped[str | None] = mapped_column(
         String(1024), nullable=True

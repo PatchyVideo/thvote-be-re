@@ -34,6 +34,8 @@ _HUMAN_READABLE_MESSAGES: dict[str, str] = {
     "INVALID_PHONE": "手机号格式不正确",
     "INVALID_EMAIL": "邮箱格式不正确",
     "INVALID_TOKEN": "登录已失效，请重新登录",
+    "USER_REMOVED": "该账号已被封禁或注销",
+    "REREGISTER_COOLDOWN": "该账号刚刚注销，请稍后再试",
     "USER_NOT_FOUND": "用户不存在",
     "SMS_SEND_FAILED": "短信发送失败，请稍后重试",
     "ALIYUN_NOT_CONFIGURED": "服务暂未配置，请联系管理员",
@@ -46,6 +48,7 @@ _HUMAN_READABLE_MESSAGES: dict[str, str] = {
     "INVALID_PAPER_ANSWER": "问卷作答数据无效，请刷新页面后重试",
     "INVALID_CANDIDATE": "提交的作品/角色不在本届可选范围内，请刷新页面后重试",
     "QUESTIONNAIRE_NOT_COMPLETED": "请先提交完成必填问卷，并至少完成一份选填问卷，再参与投票",
+    "TOO_MANY_ITEMS": "查询项数量超出限制",
 }
 
 

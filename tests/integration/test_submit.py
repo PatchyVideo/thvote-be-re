@@ -52,9 +52,26 @@ async def client(monkeypatch):
     from src.apps.questionnaire.dao import QuestionnaireDAO
     from src.apps.questionnaire.service import QuestionnaireService
     from src.common.config import get_settings
+    from src.db_model.user import User
 
     monkeypatch.setattr(get_settings(), "vote_year", 2026)
     async with maker() as session:
+        session.add_all([
+            User(id=uid)
+            for uid in (
+                "user-test-001",
+                "user-paper-001",
+                "user-paper-002",
+                "user-paper-empty",
+                "user-status-001",
+                "user-owner-001",
+                "user-other-001",
+                "user-attacker-001",
+                "user-victim-001",
+                "user-stat-paper-001",
+            )
+        ])
+        await session.commit()
         await QuestionnaireService(QuestionnaireDAO(session)).import_structure({
             "questionnaires": [
                 {"id": qid, "key": key, "category": category, "required": required,
@@ -91,6 +108,7 @@ async def client(monkeypatch):
          patch("src.api.graphql.resolvers.questionnaire_v2.get_redis_client", return_value=fake_redis), \
          patch("src.api.graphql.resolvers.submit_bridge.get_redis_client", return_value=fake_redis):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+            c._session_maker = maker
             yield c
 
     await engine.dispose()
@@ -297,3 +315,99 @@ async def test_statistics_num_finished_paper(client):
     assert resp.status_code == 200
     data = resp.json()
     assert data["num_finished_paper"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_removed_user_vote_token_rejected_across_rest_and_graphql(client):
+    """H-8: a previously issued vote_token must stop working once removed=True."""
+    from src.apps.user.dao import UserDAO
+    from src.db_model.user import User
+
+    user_id = "user-revoked-001"
+    async with client._session_maker() as s:
+        s.add(User(id=user_id))
+        await s.commit()
+
+    token = _make_vote_token(user_id)
+    await _complete_questionnaire(client, token)
+
+    # Ban / soft-delete the user
+    async with client._session_maker() as s:
+        await UserDAO(s).set_removed(user_id, removed=True)
+
+    # REST submit & read-back must reject with 401 INVALID_TOKEN
+    rest_submit = await client.post("/api/v1/character/", json={
+        "characters": [{"id": "博丽灵梦"}],
+        "meta": {"vote_token": token},
+    })
+    assert rest_submit.status_code == 401
+    assert rest_submit.json()["detail"] == "INVALID_TOKEN"
+
+    rest_read = await client.post("/api/v1/get-character/", json={"vote_token": token})
+    assert rest_read.status_code == 401
+    assert rest_read.json()["detail"] == "INVALID_TOKEN"
+
+    # GraphQL vote submit & read-back must reject with INVALID_TOKEN
+    gql_submit = await client.post("/graphql", json={
+        "query": "mutation($c: CharacterSubmitGQL!) { submitCharacterVote(content: $c) }",
+        "variables": {"c": {"voteToken": token, "characters": [{"id": "博丽灵梦"}]}},
+    })
+    assert gql_submit.json()["errors"][0]["extensions"]["error_kind"] == "INVALID_TOKEN"
+
+    gql_read = await client.post("/graphql", json={
+        "query": "query($t: String!) { getSubmitCharacterVote(voteToken: $t) { characters { id } } }",
+        "variables": {"t": token},
+    })
+    assert gql_read.json()["errors"][0]["extensions"]["error_kind"] == "INVALID_TOKEN"
+
+    # GraphQL questionnaire V2 submit & read-back must also reject
+    gql_q2 = await client.post("/graphql", json={
+        "query": "query($t: String!) { getPaperV2(voteToken: $t) }",
+        "variables": {"t": token},
+    })
+    assert gql_q2.json()["errors"][0]["extensions"]["error_kind"] == "INVALID_TOKEN"
+
+
+@pytest.mark.asyncio
+async def test_rest_submit_ignores_client_created_at_and_attempt(client):
+    """H-7: client-supplied meta.created_at/attempt must never pin a ballot."""
+    from src.db_model.user import User
+
+    user_id = "user-forged-time-001"
+    async with client._session_maker() as s:
+        s.add(User(id=user_id))
+        await s.commit()
+
+    token = _make_vote_token(user_id)
+    await _complete_questionnaire(client, token)
+
+    before = datetime.now(timezone.utc) - timedelta(seconds=5)
+    r1 = await client.post("/api/v1/character/", json={
+        "characters": [{"id": "博丽灵梦", "first": True}],
+        "meta": {
+            "vote_token": token,
+            "created_at": "2099-01-01T00:00:00Z",
+            "attempt": 999,
+        },
+    })
+    assert r1.status_code == 200
+    after = datetime.now(timezone.utc) + timedelta(seconds=5)
+
+    read1 = await client.post("/api/v1/get-character/", json={"vote_token": token})
+    assert read1.status_code == 200
+    meta1 = read1.json()["meta"]
+    ts1 = datetime.fromisoformat(meta1["created_at"].replace("Z", "+00:00"))
+    if ts1.tzinfo is None:
+        ts1 = ts1.replace(tzinfo=timezone.utc)
+    assert meta1["attempt"] == 1
+    assert before <= ts1 <= after
+
+    # A normal subsequent edit must supersede the first ballot
+    r2 = await client.post("/api/v1/character/", json={
+        "characters": [{"id": "雾雨魔理沙", "first": True}],
+        "meta": {"vote_token": token},
+    })
+    assert r2.status_code == 200
+    read2 = await client.post("/api/v1/get-character/", json={"vote_token": token})
+    assert [c["id"] for c in read2.json()["characters"]] == ["雾雨魔理沙"]
+    assert read2.json()["meta"]["attempt"] == 2

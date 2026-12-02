@@ -13,7 +13,7 @@
 |---|---|
 | **知道下一步做什么** | [`BACKLOG.md`](./BACKLOG.md) —— 当前源码差异、待决定的行为及发布/运营事项 |
 | **知道最近发生了什么** | [`CHANGELOG.md`](./CHANGELOG.md) —— 当前记录；此前见季度/半年归档 |
-| **接续 v12 生产发布和灾备建设** | [生产部署与灾备交接](operations/v12-deployment/README.md) · [切流与回退手册](operations/v12-deployment/cutover-runbook.md) |
+| **接续 v12 生产发布和灾备建设** | [生产环境必配清单](operations/v12-deployment/production-config-checklist.md) · [生产部署与灾备交接](operations/v12-deployment/README.md) · [切流与回退手册](operations/v12-deployment/cutover-runbook.md) |
 | **了解投票业务本身要什么** | [`requirements/`](./requirements/) —— VoileLabs 官方需求文档，**权威口径来源** |
 | **对接后端接口** | [`api/voteable-api-contract.md`](./api/voteable-api-contract.md) |
 | **下载作品、角色与音乐的业务资料 JSON** | [导出接口及字段](api/voteable-api-contract.md#get-adminexportcatalog)；[实施与验证记录](superpowers/plans/2026-11-10-catalog-json-export.md) |
@@ -79,6 +79,7 @@
 | 文档 | 用途 |
 |---|---|
 | [`operations/nacos-config-center.md`](./operations/nacos-config-center.md) | Nacos 配置中心 + 服务注册接入说明（2026-05-12 替换原 Apollo；含双控制台访问、§八 事故记录） |
+| [v12 生产环境必配清单](operations/v12-deployment/production-config-checklist.md) | 一页总览生产密钥、基础设施隔离、Nacos 安全与业务必配项及上线前 5 步验收 |
 | [v12 生产部署与灾备交接](operations/v12-deployment/README.md) | 阿里云热备池、监控、自动切流、故障演练及三张架构图 |
 | [v12 切流与回退手册](operations/v12-deployment/cutover-runbook.md) | 后端发布与 Compose、前端代理、RDS 恢复、切流与回退 |
 | [`operations/aliyun-onboarding.md`](./operations/aliyun-onboarding.md) | 阿里云 PNVS + DirectMail 从零到上线接入手册（账号/RAM/域名验证/SMTP/smoke + 常见坑） |

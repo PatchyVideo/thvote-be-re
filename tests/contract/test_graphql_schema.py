@@ -14,13 +14,17 @@ except ImportError:
 
 
 @pytest_asyncio.fixture
-async def async_client():
+async def async_client(monkeypatch: pytest.MonkeyPatch):
     """Create an ASGI test client with fakeredis and in-memory SQLite."""
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+    from src.common import config as config_module
     from src.db_model.base import Base
     from src.common.database import get_db_session
     from src.common.redis import get_redis
     from src.main import create_app
+
+    monkeypatch.setenv("EXPOSE_API_DOCS", "true")
+    config_module.reload_settings()
 
     eng = create_async_engine("sqlite+aiosqlite:///:memory:", future=True)
     async with eng.begin() as conn:
@@ -44,6 +48,8 @@ async def async_client():
         yield c
 
     await eng.dispose()
+    monkeypatch.undo()
+    config_module.reload_settings()
 
 
 @pytest.mark.asyncio

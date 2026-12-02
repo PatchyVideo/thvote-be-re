@@ -149,7 +149,8 @@ async def thbwiki_exchange_code(
             id_token,
             client_secret,
             algorithms=["HS256"],
-            options={"verify_aud": False},
+            audience=client_id,
+            options={"require": ["sub", "aud"]},
         )
     except pyjwt.PyJWTError as exc:
         raise ValueError(f"THBWiki id_token decode failed: {exc}") from exc
