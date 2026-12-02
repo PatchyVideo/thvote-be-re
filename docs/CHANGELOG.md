@@ -5,6 +5,12 @@
 > 创建日期：2026-04-27
 > **2026-08-31 整理**：合并 9 组重复条目、按日期倒序重排；**2026-07-01 之前**的条目已迁至 [2026H1](CHANGELOG-archive-2026H1.md)，**2026 年第三季度**已于 2026-11-08 分离至 [2026Q3](CHANGELOG-archive-2026Q3.md)。
 
+## [2026-12-02] 结果统计归档、趋势及快照正确性修复（本地实现，未部署）
+
+- **Fixed**：最终榜单归档保留唯一顺位，新增并列展示名次，补写角色/音乐 `voteable_id`；同届部门完整归档可重复执行。
+- **Fixed**：趋势按 attempt 优先重放，重算清除当届未产出的问卷统计键；主榜和高级搜索复用统一读取截止时刻和快照版本；计票结束仅释放自身持有的锁。
+- **兼容性影响 / 数据迁移 / 配置变更**：需 Alembic 0025，无新增配置；GraphQL 时间轴及统计口径不变，旧缓存可读，旧归档 nullable 展示名次。详见 [归档迁移说明](migration/final-ranking-display-rank.md) 与 [快照时间范围](api/result-timeline.md)。
+
 ## [2026-12-01] SSO state/aud 校验、Scraper 防 SSRF/大包、管理端限速与 CORS 收紧（M-3~M-6，本地实现未部署）
 
 - **Fixed**（M-3）：QQ 与 THBWiki SSO `authorize` 生成一次性 `state` 存 Redis（10 分钟 TTL），`callback` 原子消费校验防 CSRF；THBWiki `id_token` 启用 `aud == client_id` 校验。

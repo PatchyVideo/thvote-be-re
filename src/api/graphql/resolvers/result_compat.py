@@ -536,7 +536,10 @@ class ResultCompatQuery:
             if data is None:
                 return None
             return ResultTimeline(**{
-                key: datetime.fromisoformat(value) for key, value in data.items()
+                key: datetime.fromisoformat(data[key])
+                for key in (
+                    "vote_start", "vote_end", "statistics_end", "generated_at",
+                )
             })
         raise RuntimeError("unreachable")  # pragma: no cover
 

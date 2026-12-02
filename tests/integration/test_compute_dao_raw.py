@@ -320,3 +320,55 @@ async def test_latest_per_vote_prefers_higher_attempt_over_future_created_at(ses
     assert latest is not None
     assert latest["attempt"] == 2
     assert latest["payload"] == [{"id": "real_second", "first": True}]
+
+
+@pytest.mark.asyncio
+async def test_cutoff_applies_before_latest_selection_and_to_all_histories(session):
+    from src.db_model.raw_submit import RawCPSubmit, RawMusicSubmit
+
+    cutoff = datetime(2026, 6, 1, tzinfo=timezone.utc)
+    session.add_all([
+        QuestionnaireDef(id=1, key="main", title="主问卷"),
+        QuestionGroupDef(id=10, questionnaire_id=1, order=1),
+        QuestionDef(id=100, group_id=10, code="100", type="Single"),
+        OptionDef(id=1000, question_id=100, code="1000"),
+    ])
+    for model in (RawCharacterSubmit, RawMusicSubmit, RawCPSubmit):
+        session.add_all([
+            model(vote_id="v", attempt=1, created_at=cutoff,
+                  user_ip="", payload=[{"id": "before"}]),
+            model(vote_id="v", attempt=2, created_at=cutoff + timedelta(seconds=1),
+                  user_ip="", payload=[{"id": "after"}]),
+        ])
+    session.add_all([
+        PaperAnswer(
+            vote_id="v", vote_year=12, attempt=1, created_at=cutoff,
+            questionnaire_id=1, group_id=10, active_question_id=100,
+            selected_option_ids=[1000],
+        ),
+        PaperAnswer(
+            vote_id="v", vote_year=12, attempt=2,
+            created_at=cutoff + timedelta(seconds=1),
+            questionnaire_id=1, group_id=10, active_question_id=100,
+            selected_option_ids=[],
+        ),
+    ])
+    await session.commit()
+    dao = ComputeDAO(session)
+    for load_votes, load_history in (
+        (dao.load_char_votes, dao.load_char_history),
+        (dao.load_music_votes, dao.load_music_history),
+        (dao.load_cp_votes, dao.load_cp_history),
+    ):
+        votes = await load_votes(cutoff_at=cutoff)
+        assert votes[0][2] == [{"id": "before"}]
+        assert [h[2] for h in await load_history(cutoff_at=cutoff)] == [1]
+    assert dict(await dao.load_questionnaire_votes(12, cutoff_at=cutoff))[
+        "v"
+    ][0]["answer"] == ["1000"]
+    assert await dao.load_questionnaire_completion(12, cutoff_at=cutoff) == {
+        "main": {"v"},
+    }
+    assert [
+        h[2] for h in await dao.load_questionnaire_history(12, cutoff_at=cutoff)
+    ] == [1]

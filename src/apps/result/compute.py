@@ -261,6 +261,7 @@ def compute_ranking(
             "rank": rank_snapshots,
             "display_rank": prev_display_rank,
             "id": meta.old_id if meta else None,  # 旧语义：8-hex，可 None
+            "voteable_id": meta.voteable_id if meta else None,
             # 与 rank_snapshots[0]["vote_count"] 同一个局部变量 vc，两处必须同步。
             "vote_count": vc,
             "name": name,
@@ -684,6 +685,7 @@ def compute_paper_results(
             lambda it: False,  # 问卷无本命概念,trend_first 恒空
             vote_start,
             total_hours,
+            count_repeated_keys=True,
         )
         for qid, data in result.items():
             data["trend"] = trends_for(hist_trends, qid)["trend"]

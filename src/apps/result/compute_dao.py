@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.apps.questionnaire.assembler import assemble_structure
 from src.apps.questionnaire.completion import completed_questionnaire_ids
 from src.apps.questionnaire.dao import QuestionnaireDAO, effective_latest_batch
 from src.apps.questionnaire.structure_index import StructureIndex
+from src.apps.result.whitelist import load_whitelist_db
 from src.apps.user.dao import UserDAO
 from src.db_model.candidate import CandidateCharacter, CandidateMusic, FinalRanking
 from src.db_model.questionnaire_def import OptionDef, PaperAnswer, QuestionDef
@@ -85,7 +86,7 @@ class ComputeDAO:
         created_at, id) 判定该 vote_id 的最新行,若最新行被作废或账号已
         removed 则整个 vote_id 的所有行都不返回;否则返回该 vote_id 的全部行——
         包括被单独标记 invalidated 的历史行(作废历史行不影响计票口径,设计稿
-        §四)。返回顺序不做保证,消费方自行排序。
+        §四)。同一 attempt/时间的行按 id 顺序返回，供趋势稳定排序。
         """
         excluded = excluded_ids or set()
         by_vote: dict[str, list] = {}
@@ -99,42 +100,73 @@ class ComputeDAO:
             newest = max(vote_rows, key=ComputeDAO._row_order_key)
             if newest.invalidated:
                 continue  # 最新行被作废 → 丢弃整个 vote_id,与 _latest_per_vote 同口径
-            for r in vote_rows:
+            for r in sorted(vote_rows, key=ComputeDAO._row_order_key):
                 result.append((
                     r.vote_id, r.created_at, r.attempt or 0,
                     _normalize_items(r.payload),
                 ))
         return result
 
-    async def load_char_votes(self) -> list[tuple[str, datetime, list[dict]]]:
+    async def _load_raw_rows(
+        self,
+        model: type[RawCharacterSubmit] | type[RawMusicSubmit] | type[RawCPSubmit],
+        cutoff_at: datetime | None,
+    ) -> list:
+        stmt = select(model)
+        if cutoff_at is not None:
+            stmt = stmt.where(model.created_at <= cutoff_at)
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def load_char_votes(
+        self, cutoff_at: datetime | None = None,
+    ) -> list[tuple[str, datetime, list[dict]]]:
         removed_ids = await self._removed_user_ids()
-        rows = (await self.session.execute(select(RawCharacterSubmit))).scalars().all()
+        rows = await self._load_raw_rows(RawCharacterSubmit, cutoff_at)
         return self._latest_per_vote(rows, excluded_ids=removed_ids)
 
-    async def load_music_votes(self) -> list[tuple[str, datetime, list[dict]]]:
+    async def load_music_votes(
+        self, cutoff_at: datetime | None = None,
+    ) -> list[tuple[str, datetime, list[dict]]]:
         removed_ids = await self._removed_user_ids()
-        rows = (await self.session.execute(select(RawMusicSubmit))).scalars().all()
+        rows = await self._load_raw_rows(RawMusicSubmit, cutoff_at)
         return self._latest_per_vote(rows, excluded_ids=removed_ids)
 
-    async def load_cp_votes(self) -> list[tuple[str, datetime, list[dict]]]:
+    async def load_cp_votes(
+        self, cutoff_at: datetime | None = None,
+    ) -> list[tuple[str, datetime, list[dict]]]:
         removed_ids = await self._removed_user_ids()
-        rows = (await self.session.execute(select(RawCPSubmit))).scalars().all()
+        rows = await self._load_raw_rows(RawCPSubmit, cutoff_at)
         return self._latest_per_vote(rows, excluded_ids=removed_ids)
 
-    async def load_char_history(self) -> list[tuple[str, datetime, int, list[dict]]]:
+    async def load_char_history(
+        self, cutoff_at: datetime | None = None,
+    ) -> list[tuple[str, datetime, int, list[dict]]]:
         removed_ids = await self._removed_user_ids()
-        rows = (await self.session.execute(select(RawCharacterSubmit))).scalars().all()
+        rows = await self._load_raw_rows(RawCharacterSubmit, cutoff_at)
         return self._history_per_vote(rows, excluded_ids=removed_ids)
 
-    async def load_music_history(self) -> list[tuple[str, datetime, int, list[dict]]]:
+    async def load_music_history(
+        self, cutoff_at: datetime | None = None,
+    ) -> list[tuple[str, datetime, int, list[dict]]]:
         removed_ids = await self._removed_user_ids()
-        rows = (await self.session.execute(select(RawMusicSubmit))).scalars().all()
+        rows = await self._load_raw_rows(RawMusicSubmit, cutoff_at)
         return self._history_per_vote(rows, excluded_ids=removed_ids)
 
-    async def load_cp_history(self) -> list[tuple[str, datetime, int, list[dict]]]:
+    async def load_cp_history(
+        self, cutoff_at: datetime | None = None,
+    ) -> list[tuple[str, datetime, int, list[dict]]]:
         removed_ids = await self._removed_user_ids()
-        rows = (await self.session.execute(select(RawCPSubmit))).scalars().all()
+        rows = await self._load_raw_rows(RawCPSubmit, cutoff_at)
         return self._history_per_vote(rows, excluded_ids=removed_ids)
+
+    async def _load_paper_rows(
+        self, vote_year: int, cutoff_at: datetime | None,
+    ) -> list[PaperAnswer]:
+        stmt = select(PaperAnswer).where(PaperAnswer.vote_year == vote_year)
+        if cutoff_at is not None:
+            stmt = stmt.where(PaperAnswer.created_at <= cutoff_at)
+        stmt = stmt.order_by(PaperAnswer.created_at, PaperAnswer.id)
+        return list((await self.session.execute(stmt)).scalars().all())
 
     @staticmethod
     def _answers_to_items(
@@ -172,7 +204,7 @@ class ComputeDAO:
         return items, skipped_questions, skipped_options
 
     async def load_questionnaire_votes(
-        self, vote_year: int
+        self, vote_year: int, cutoff_at: datetime | None = None,
     ) -> list[tuple[str, list[dict]]]:
         """从 paper_answer(B-039 结构化表)读问卷回答,按语义 code 输出。
 
@@ -188,13 +220,7 @@ class ComputeDAO:
         o_codes = dict(
             (await self.session.execute(select(OptionDef.id, OptionDef.code))).all()
         )
-        rows = (
-            await self.session.execute(
-                select(PaperAnswer)
-                .where(PaperAnswer.vote_year == vote_year)
-                .order_by(PaperAnswer.created_at)
-            )
-        ).scalars().all()
+        rows = await self._load_paper_rows(vote_year, cutoff_at)
 
         removed_ids = await self._removed_user_ids()
         rows_by_vote: dict[str, list] = {}
@@ -224,7 +250,7 @@ class ComputeDAO:
         return list(grouped.items())
 
     async def load_questionnaire_completion(
-        self, vote_year: int,
+        self, vote_year: int, cutoff_at: datetime | None = None,
     ) -> dict[str, set[str]]:
         """Complete voters per real questionnaire, independent of semantic codes."""
         structure_rows = await QuestionnaireDAO(self.session).load_structure_rows()
@@ -237,9 +263,7 @@ class ComputeDAO:
             if any(g.get("questions") for g in qn["questionGroups"])
         }
         removed_ids = await self._removed_user_ids()
-        answers = (await self.session.execute(
-            select(PaperAnswer).where(PaperAnswer.vote_year == vote_year)
-        )).scalars().all()
+        answers = await self._load_paper_rows(vote_year, cutoff_at)
         by_vote: dict[str, list] = {}
         for answer in answers:
             if answer.vote_id in removed_ids:
@@ -262,7 +286,7 @@ class ComputeDAO:
         }
 
     async def load_questionnaire_history(
-        self, vote_year: int
+        self, vote_year: int, cutoff_at: datetime | None = None,
     ) -> list[tuple[str, datetime, int, list[dict]]]:
         """问卷回答按批次(attempt)输出全历史,每个批次一个元组。
 
@@ -278,13 +302,7 @@ class ComputeDAO:
         o_codes = dict(
             (await self.session.execute(select(OptionDef.id, OptionDef.code))).all()
         )
-        rows = (
-            await self.session.execute(
-                select(PaperAnswer)
-                .where(PaperAnswer.vote_year == vote_year)
-                .order_by(PaperAnswer.created_at)
-            )
-        ).scalars().all()
+        rows = await self._load_paper_rows(vote_year, cutoff_at)
 
         removed_ids = await self._removed_user_ids()
         rows_by_batch: dict[tuple[str, int], list] = {}
@@ -357,42 +375,46 @@ class ComputeDAO:
     async def save_final_ranking(
         self, vote_year: int, category: str, entries: list[dict]
     ) -> int:
-        """Archive final ranking for historical comparison."""
-        count = 0
-        for entry in entries:
-            rank_list = entry.get("rank", [{}])
-            rank = entry.get("display_rank") or (
-                rank_list[0].get("rank", 0) if rank_list else 0
-            )
-            vc = rank_list[0].get("vote_count", 0) if rank_list else 0
-            fc = rank_list[0].get("favorite_vote_count", 0) if rank_list else 0
-            existing = (
-                await self.session.execute(
-                    select(FinalRanking).where(
-                        FinalRanking.vote_year == vote_year,
-                        FinalRanking.category == category,
-                        FinalRanking.name == entry["name"],
-                    )
-                )
-            ).scalar_one_or_none()
-            if existing:
-                existing.rank = rank  # update rank if character moved
-                existing.vote_count = vc
-                existing.first_vote_count = fc
-            else:
-                self.session.add(
-                    FinalRanking(
-                        vote_year=vote_year,
-                        category=category,
-                        rank=rank,
-                        name=entry["name"],
-                        vote_count=vc,
-                        first_vote_count=fc,
-                    )
-                )
-            count += 1
+        """Replace this category's complete archive, preserving tied display ranks."""
+        whitelist = None
+        if category in ("character", "music"):
+            whitelist = await load_whitelist_db(self.session, category, vote_year)
+        names: dict[str, set[int]] = {}
+        if whitelist is not None:
+            for item in whitelist.entries:
+                names.setdefault(item.name, set()).add(item.voteable_id)
+
+        # A snapshot is a complete list. Replace it in one transaction rather than
+        # updating ranks by name, which can collide when two objects swap ranks.
+        await self.session.execute(delete(FinalRanking).where(
+            FinalRanking.vote_year == vote_year,
+            FinalRanking.category == category,
+        ))
+        for ordinal, entry in enumerate(entries, start=1):
+            rank_data = (entry.get("rank") or [{}])[0]
+            voteable_id = entry.get("voteable_id") if whitelist is not None else None
+            if voteable_id is None and whitelist is not None:
+                # Old cached entries may provide only old_id or a name.
+                meta = whitelist.get(str(entry.get("id") or ""))
+                candidates = names.get(entry["name"], set())
+                if meta is not None:
+                    voteable_id = meta.voteable_id
+                elif len(candidates) == 1:
+                    voteable_id = next(iter(candidates))
+            self.session.add(FinalRanking(
+                vote_year=vote_year,
+                category=category,
+                rank=ordinal,
+                display_rank=(
+                    entry.get("display_rank") or rank_data.get("rank") or ordinal
+                ),
+                name=entry["name"],
+                vote_count=rank_data.get("vote_count", 0),
+                first_vote_count=rank_data.get("favorite_vote_count", 0),
+                voteable_id=voteable_id,
+            ))
         await self.session.commit()
-        return count
+        return len(entries)
 
     async def list_candidates(
         self,

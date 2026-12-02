@@ -50,7 +50,8 @@ class FinalRanking(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     vote_year = Column(Integer, nullable=False, index=True)
     category = Column(String(16), nullable=False)
-    rank = Column(Integer, nullable=False)
+    rank = Column(Integer, nullable=False)  # Unique ordinal within category/year.
+    display_rank = Column(Integer, nullable=True)  # Ties; NULL for legacy archives.
     name = Column(String(255), nullable=False)
     vote_count = Column(Integer, nullable=False)
     first_vote_count = Column(Integer, nullable=False)

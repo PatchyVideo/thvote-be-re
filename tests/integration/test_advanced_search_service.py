@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 import pytest_asyncio
@@ -25,6 +25,7 @@ from src.apps.result.advanced_search.service import (
 )
 from src.apps.result.compute_dao import ComputeDAO
 from src.apps.result.compute_service import ComputeService
+from src.apps.result.dao import ResultDAO
 from src.apps.result.whitelist import load_whitelist_db
 from src.common.config import Settings
 from src.common.exceptions import ValidationError
@@ -347,3 +348,54 @@ async def test_per_ip_budget_isolated(seeded, fake_redis, settings, monkeypatch)
         )  # B 不受 A 影响:成功
     finally:
         client_ip_var.reset(token)
+
+
+@pytest.mark.asyncio
+async def test_filtered_cache_miss_excludes_submissions_after_main_cutoff(
+    seeded, session, fake_redis, settings,
+):
+    name1, name2 = seeded
+    timeline = await ResultDAO(fake_redis, settings).get_timeline(2026)
+    cutoff = datetime.fromisoformat(timeline["cutoff_at"])
+    wl = await load_whitelist_db(session, "character", 2026)
+    id2 = next(cid for cid in wl.ids if wl.name_of(cid) == name2)
+
+    session.add(RawCharacterSubmit(
+        vote_id="u1", attempt=2, created_at=cutoff + timedelta(seconds=1),
+        user_ip="", payload=[{"id": id2}],
+    ))
+    await session.commit()
+    infix = await ensure_filtered_results(
+        fake_redis, settings, 2026, f'chars: ["{name1}"]'
+    )
+    ranking = json.loads(await fake_redis.get(f"result:2026:{infix}:chars:ranking"))
+    assert ranking[0]["rank"][0]["vote_count"] == 2
+    assert sum(t["cnt"] for t in ranking[0]["trend"]) == 2
+
+    # The same bound applies to the full pipeline, even if a future-timestamped
+    # row is already visible in the source table.
+    from freezegun import freeze_time
+    with freeze_time(cutoff):
+        await ComputeService(ComputeDAO(session), fake_redis, settings).compute_all(2026)
+    main, _ = await ResultDAO(fake_redis, settings).get_ranking("character", [], 2026)
+    assert next(e for e in main if e["name"] == name1)["vote_count"] == 2
+    new_infix = await ensure_filtered_results(
+        fake_redis, settings, 2026, f'chars: ["{name1}"]'
+    )
+    assert new_infix != infix
+
+
+@pytest.mark.asyncio
+async def test_legacy_timeline_without_cutoff_keeps_old_read_behavior(
+    seeded, fake_redis, settings,
+):
+    name1, _ = seeded
+    key = "result:2026:timeline"
+    timeline = json.loads(await fake_redis.get(key))
+    timeline.pop("cutoff_at")
+    await fake_redis.set(key, json.dumps(timeline))
+    infix = await ensure_filtered_results(
+        fake_redis, settings, 2026, f'chars: ["{name1}"]'
+    )
+    ranking = json.loads(await fake_redis.get(f"result:2026:{infix}:chars:ranking"))
+    assert ranking[0]["vote_count"] == 2
