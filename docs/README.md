@@ -16,7 +16,7 @@
 | **接续 v12 生产发布和灾备建设** | [生产环境必配清单](operations/v12-deployment/production-config-checklist.md) · [生产部署与灾备交接](operations/v12-deployment/README.md) · [切流与回退手册](operations/v12-deployment/cutover-runbook.md) |
 | **了解投票业务本身要什么** | [`requirements/`](./requirements/) —— VoileLabs 官方需求文档，**权威口径来源** |
 | **对接后端接口** | [`api/voteable-api-contract.md`](./api/voteable-api-contract.md) |
-| **下载作品、角色与音乐的业务资料 JSON** | [导出接口及字段](api/voteable-api-contract.md#get-adminexportcatalog)；[实施与验证记录](superpowers/plans/2026-11-10-catalog-json-export.md) |
+| **复用作品、角色与音乐的标准资料** | [真实云端目录归档及恢复方式](catalog/README.md)；[导出接口及字段](api/voteable-api-contract.md#get-adminexportcatalog) |
 | **批量恢复作品资料** | [作品导入契约](api/voteable-api-contract.md#post-adminworksimport)；[实施与验证记录](superpowers/plans/2026-11-10-work-bulk-import.md) |
 | **查看测试数据清理、接续旧问卷退出** | [Actions核查与授权清理记录](operations/test-data-cleanup-preflight-2026-11-10.md)：24行答卷和47个旧结果键已备份删除，基础资料保留，raw_paper代码退出待做 |
 | **管理本届候选与新版答卷** | [候选导入契约](api/voteable-api-contract.md#94-candidate-管理2026-11-10-本地实现未部署)、[答卷接口与0023迁移](api/questionnaire-submissions.md)；[实施记录](superpowers/plans/2026-11-10-candidate-import-and-answer-admin.md) |

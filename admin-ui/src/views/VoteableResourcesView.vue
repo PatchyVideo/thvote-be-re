@@ -9,6 +9,7 @@ import { useToast } from '@/composables/useToast'
 import DataTable from '@/components/DataTable.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import Modal from '@/components/Modal.vue'
+import VoteableImportDialog from '@/components/VoteableImportDialog.vue'
 import type { Column } from '@/components/types'
 
 const CATEGORIES: Array<{ value: string; label: string }> = [
@@ -40,6 +41,7 @@ const { page, size, total, pageCount, hasPrev, hasNext, setTotal, next, prev, re
   usePagination(50)
 const { toast } = useToast()
 const exporting = ref(false)
+const importOpen = ref(false)
 
 async function exportJson(): Promise<void> {
   exporting.value = true
@@ -149,6 +151,7 @@ async function save(): Promise<void> {
     </div>
     <template #actions>
       <button class="btn" @click="search">搜索</button>
+      <button class="btn" @click="importOpen = true">批量导入</button>
       <button class="btn" :disabled="exporting" @click="exportJson">
         {{ exporting ? '导出中…' : filters.category === 'character'
           ? '导出全部角色 JSON' : '导出全部音乐 JSON' }}
@@ -208,6 +211,13 @@ async function save(): Promise<void> {
       <button class="icobtn" @click="openEdit(row)">编辑</button>
     </template>
   </DataTable>
+
+  <VoteableImportDialog
+    v-if="importOpen"
+    :category="filters.category"
+    @close="importOpen = false"
+    @imported="importOpen = false; search()"
+  />
 
   <Modal
     v-if="editOpen"

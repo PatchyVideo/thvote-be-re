@@ -651,6 +651,8 @@ Query: category=character|music（必填）, q?, page?, page_size?
 批量维护角色或音乐基本资料，支持 JSON 对象数组与带表头的 CSV。
 请求包含 `category=character|music`、`format=json|csv`、文本 `content`、
 `dry_run`（默认 true）与可选 `vote_year`。只维护基础资料时不传届次或传 null。
+管理台「投票对象资源」的批量导入入口固定使用 null，支持选择 JSON/CSV 或粘贴，
+预览新增、差异、未变化、待新增关联作品及冲突，冲突未清除前禁止确认。
 
 除名称、日文名、分类、首次登场日期、别名和旧 ID 外，导入支持：
 
@@ -686,6 +688,7 @@ Query: category=character|music（必填）, q?, page?, page_size?
 每个对象为一条记录，按名称及内部 ID 排序；列表保留为数组，空值为 null。
 `work` 为首次登场作品名称，`work_type` 为作品分类；没有作品归属时两者为 null。
 资源保留 URL，不下载文件本体；不包含自增 ID、created_at 或 candidate 数据。
+真实云端标准资料快照及全量恢复验证见[基础资料目录](../catalog/README.md)。
 
 管理台作品页、投票对象资源页提供“导出全部… JSON”按钮。
 角色/音乐清单适配 `POST /admin/voteables/import` 的 content：选择对应 category、
