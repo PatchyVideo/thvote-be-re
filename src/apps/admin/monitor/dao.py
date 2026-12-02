@@ -286,7 +286,7 @@ class MonitorDAO:
         sizes = [r.n for r in (await self.session.execute(stmt)).all()]
         return max(sizes) if sizes else 0
 
-    # ── 处置动作(仅记录;影响排名属 B-050)──────────────────────────────────
+    # ── 处置动作（更新标记，不触发重新计票）──────────────────────────────────
     async def set_invalidated(
         self, category: str, row_id: int, value: bool
     ) -> bool:
