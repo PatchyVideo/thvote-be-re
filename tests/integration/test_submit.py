@@ -3,7 +3,6 @@
 import json
 import os
 from datetime import datetime, timedelta, timezone
-from unittest.mock import AsyncMock, patch
 
 import pytest
 import pytest_asyncio
@@ -16,6 +15,7 @@ os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key-do-not-use-in-prod")
 os.environ.setdefault("VOTE_START_ISO", "2020-01-01T00:00:00+00:00")
 os.environ.setdefault("VOTE_END_ISO", "2099-12-31T23:59:59+00:00")
 
+from src.common.redis import get_redis as redis_dependency
 from src.common.security.jwt import create_vote_token
 from src.db_model.base import Base
 from src.main import create_app
@@ -40,7 +40,7 @@ def _make_vote_token(user_id: str = "user-test-001") -> str:
 
 
 @pytest_asyncio.fixture
-async def client(monkeypatch):
+async def client(monkeypatch, patch_redis):
     app = create_app()
 
     # Use in-memory SQLite
@@ -95,24 +95,22 @@ async def client(monkeypatch):
     monkeypatch.setattr(q2, "get_db_session", _override_db)
     monkeypatch.setattr(bridge, "get_db_session", _override_db)
 
-    # Patch Redis with fakeredis
-    try:
-        import fakeredis.aioredis as fakeredis
-        fake_redis = fakeredis.FakeRedis(decode_responses=True)
-    except ImportError:
-        import fakeredis
-        fake_redis = fakeredis.FakeRedis(decode_responses=True)
+    async def _override_redis():
+        return patch_redis
 
-    from src.common.redis import get_redis
+    # Depends captured the original callable before the autouse Redis fixture ran.
+    app.dependency_overrides[redis_dependency] = _override_redis
+    for module in (
+        "src.common.middleware.rate_limit",
+        "src.apps.submit.router",
+        "src.api.graphql.resolvers.questionnaire_v2",
+        "src.api.graphql.resolvers.submit_bridge",
+    ):
+        monkeypatch.setattr(f"{module}.get_redis_client", _override_redis)
 
-    app.dependency_overrides[get_redis] = lambda: fake_redis
-    with patch("src.common.middleware.rate_limit.get_redis_client", return_value=fake_redis), \
-         patch("src.apps.submit.router.get_redis_client", return_value=fake_redis), \
-         patch("src.api.graphql.resolvers.questionnaire_v2.get_redis_client", return_value=fake_redis), \
-         patch("src.api.graphql.resolvers.submit_bridge.get_redis_client", return_value=fake_redis):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
-            c._session_maker = maker
-            yield c
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        c._session_maker = maker
+        yield c
 
     await engine.dispose()
 
@@ -495,7 +493,9 @@ async def test_public_counts_exclude_removed_account(client):
 
 
 @pytest.mark.asyncio
-async def test_nomination_routes_share_slots_and_remove_withdrawn_approvals(client, monkeypatch):
+async def test_nomination_routes_share_slots_and_remove_withdrawn_approvals(
+    client, monkeypatch, patch_redis,
+):
     from types import SimpleNamespace
 
     from src.apps.scraper.service import ScraperService
@@ -535,6 +535,9 @@ async def test_nomination_routes_share_slots_and_remove_withdrawn_approvals(clie
     public = "/api/v1/nominations/approved"
     assert {row["title"] for row in (await client.get(public)).json()["items"]} == {"A", "B"}
 
+    cache_key = f"nominations:approved:{settings.vote_year}:1:50"
+    assert await patch_redis.exists(cache_key)
+
     new_items = [{**item(name), "dojinType": "MUSIC"} for name in ("A", "C")]
     for entry in new_items:
         del entry["dojin_type"]
@@ -543,6 +546,7 @@ async def test_nomination_routes_share_slots_and_remove_withdrawn_approvals(clie
         "variables": {"c": {"voteToken": token, "dojins": new_items}},
     })
     assert edited.json() == {"data": {"submitDojin": {"accepted": 1, "skipped": [{"index": 0}]}}}
+    assert not await patch_redis.exists(cache_key)
     assert [row["title"] for row in (await client.get(public)).json()["items"]] == ["A"]
 
     bad = {**item("D"), "url": "https://out-of-scope.example/D"}
