@@ -229,6 +229,10 @@ interface SubmitMeta {
 }
 ```
 
+**提交权限（REST 与 GraphQL）**。每次选民提交都校验当届投票凭据、当前投票窗口和运营暂停状态。这覆盖角色、音乐、组合、作品提名以及两版问卷。临时停写返回 `VOTE_SUBMISSIONS_PAUSED`，超出有效窗口返回 `VOTE_WINDOW_CLOSED`（REST 均为 403）。窗口配置无效时拒绝写入（`VOTE_WINDOW_INVALID`，503）。缺少届次的旧凭据或届次不匹配时返回 `INVALID_TOKEN`（401），用户重新登录后可领取本届凭据。提名原有的业务限制继续生效。
+
+**账号绑定**。正式投票窗口内，已有账号通过 `updateEmail`、`updatePhone` 或对应 REST 入口补绑、换绑均返回 `VOTE_CONTACT_LOCKED`（403）。临时停写期间同样适用。首次验证码登录可照常创建账号。自助注销释放身份后，沿用现有重新注册冷却期。主榜重算排除注销账号。
+
 ### 3.3 读取已提交的投票
 
 需要 **voteToken** 鉴权（2026-09-13 起）：请求体带 `vote_token`，服务端解出 user_id 后只返回该用户自己的提交。缺失或无效 token 一律 `401`（`detail` = `VOTE_TOKEN_REQUIRED` 或校验错误码）。旧字段 `vote_id` 仍可传但被忽略，兼容期结束后移除。

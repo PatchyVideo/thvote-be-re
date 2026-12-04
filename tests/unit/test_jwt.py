@@ -34,6 +34,8 @@ def test_vote_token_subject_is_user_id() -> None:
         token = create_vote_token("user-7", start, end)
         payload = decode_vote_token(token)
     assert payload.user_id == "user-7"
+    from src.common.config import get_settings
+    assert payload.vote_year == get_settings().vote_year
 
 
 def test_vote_token_rejected_before_window() -> None:
@@ -91,3 +93,15 @@ def test_session_token_expiry_is_configurable(monkeypatch) -> None:
         token = create_session_token("u")
         # 2026-06-01 + 5d = 2026-06-06
         assert _read_exp(token) == int(datetime(2026, 6, 6, tzinfo=UTC).timestamp())
+
+
+def test_previous_release_vote_token_needs_renewal_to_write(monkeypatch):
+    from src.common.security import jwt as vote_jwt
+    from src.common.voting import ensure_vote_write_allowed
+
+    # Older, already authenticated claims have no edition. Read-back keeps its contract.
+    monkeypatch.setattr(vote_jwt, "_decode", lambda *_: {"sub": "voter"})
+    payload = decode_vote_token("legacy")
+    assert payload.user_id == "voter"
+    with pytest.raises(JWTValidationError, match="INVALID_TOKEN"):
+        ensure_vote_write_allowed(payload)

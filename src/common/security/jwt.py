@@ -47,6 +47,7 @@ class VoteTokenPayload:
     """
 
     user_id: str
+    vote_year: int | None = None
 
 
 def _read_key(path: str | None) -> str | None:
@@ -150,6 +151,7 @@ def create_vote_token(
     payload = {
         "sub": user_id,
         "aud": VOTE_AUDIENCE,
+        "vote_year": get_settings().vote_year,
         "user_id": user_id,
         "iat": int(datetime.now(UTC).timestamp()),
         "nbf": int(vote_start.timestamp()),
@@ -164,4 +166,7 @@ def decode_vote_token(token: str) -> VoteTokenPayload:
     user_id = payload.get("user_id") or payload.get("sub")
     if not user_id:
         raise JWTValidationError("TOKEN_MISSING_USER_ID")
-    return VoteTokenPayload(user_id=str(user_id))
+    year = payload.get("vote_year")
+    if year is not None and type(year) is not int:
+        raise JWTValidationError("INVALID_TOKEN")
+    return VoteTokenPayload(user_id=str(user_id), vote_year=year)

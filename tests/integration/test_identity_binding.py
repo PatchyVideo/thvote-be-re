@@ -91,6 +91,7 @@ async def test_email_subject_is_case_insensitive(user_service, patch_redis):
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("after_voting")
 async def test_rebind_phone_replaces_row_with_new_meta(user_service, patch_redis, session):
     login = await _login_phone(user_service, "13800000001")
     new_meta = Meta(user_ip="198.51.100.9", additional_fingureprint="device-B")
@@ -110,6 +111,7 @@ async def test_rebind_phone_replaces_row_with_new_meta(user_service, patch_redis
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("after_voting")
 async def test_bind_email_to_phone_account_adds_second_identity(user_service, patch_redis):
     login = await _login_phone(user_service, "13800000003")
     await patch_redis.set("email-verify-add@example.com", "123456", ex=3600)
@@ -126,6 +128,7 @@ async def test_bind_email_to_phone_account_adds_second_identity(user_service, pa
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("after_voting")
 async def test_rebind_to_taken_email_is_409(user_service, patch_redis):
     await _login_email(user_service, patch_redis, "taken@example.com")
     other = await _login_phone(user_service, "13800000004")
@@ -219,3 +222,26 @@ async def test_vote_token_respects_eligible_provider_config(
     )
     assert user_service._maybe_sign_vote_token(email_user) == ""
     assert user_service._maybe_sign_vote_token(phone_user) != ""
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("paused", [False, True])
+async def test_voting_locks_contact_addition_and_replacement(
+    user_service, patch_redis, fake_pnvs, monkeypatch, paused,
+):
+    from src.common.config import get_settings
+    from src.common.exceptions import VoteWindowError
+
+    monkeypatch.setattr(get_settings(), "vote_submissions_paused", paused)
+    login = await _login_email(user_service, patch_redis, "voter@example.com")
+    with pytest.raises(VoteWindowError, match="VOTE_CONTACT_LOCKED"):
+        await user_service.update_email(UpdateEmailRequest(
+            user_token=login.session_token, email="changed@example.com",
+            verify_code="123456", meta=META,
+        ))
+    with pytest.raises(VoteWindowError, match="VOTE_CONTACT_LOCKED"):
+        await user_service.update_phone(UpdatePhoneRequest(
+            user_token=login.session_token, phone="13800000003",
+            verify_code="123456", meta=META,
+        ))
+    fake_pnvs.check_sms_verify_code.assert_not_awaited()

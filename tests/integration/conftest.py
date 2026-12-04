@@ -72,6 +72,15 @@ def fake_smtp():
     return mock
 
 
+@pytest.fixture
+def after_voting(monkeypatch):
+    from src.common.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "vote_start_iso", "2020-01-01T00:00:00Z")
+    monkeypatch.setattr(settings, "vote_end_iso", "2021-01-01T00:00:00Z")
+
+
 @pytest_asyncio.fixture
 async def user_service(session, session_maker, fake_pnvs, fake_smtp):
     """Wire a UserService with fake external services + isolated DAOs."""

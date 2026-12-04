@@ -25,6 +25,7 @@ from src.apps.user.dao import UserDAO
 from src.apps.user.deps import get_client_ip
 from src.common.cache import cache_get_json, cache_set_json
 from src.common.database import get_db_session
+from src.common.exceptions import AppException
 from src.common.middleware.rate_limit import get_redis_client, rate_limit
 from src.common.redis import get_redis
 from src.common.security.jwt import (
@@ -32,6 +33,8 @@ from src.common.security.jwt import (
     VoteTokenPayload,
     decode_vote_token,
 )
+
+from src.common.voting import ensure_vote_write_allowed
 
 router = APIRouter(prefix="", tags=["submit-handler"])
 
@@ -74,6 +77,10 @@ async def _bind_submit_identity(
     a caller cannot forge future timestamps to pin a ballot or skew trends.
     """
     payload = await _verify_vote_token(meta.vote_token, session)
+    try:
+        ensure_vote_write_allowed(payload)
+    except AppException as exc:
+        raise HTTPException(status_code=exc.details, detail=exc.message) from exc
     meta.vote_id = payload.user_id
     meta.user_ip = client_ip
     meta.created_at = utcnow()

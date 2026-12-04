@@ -51,8 +51,10 @@ from src.common.exceptions import (
     RateLimitError,
     UnauthorizedError,
     ValidationError,
+    VoteWindowError,
 )
 from src.common.middleware.rate_limit import rate_limit
+from src.common.voting import ensure_contact_changes_allowed, vote_window
 from src.common import redis as common_redis
 from src.common.verification import (
     CaptchaService,
@@ -261,6 +263,7 @@ class UserService:
 
     async def update_email(self, request: UpdateEmailRequest) -> None:
         user = await self._authenticate(request.user_token)
+        ensure_contact_changes_allowed()
         await self.email_code_service.consume(request.email, request.verify_code)
         await self._rebind_contact(
             user, IdentityProvider.EMAIL, request.email, request.meta, "update_email"
@@ -268,6 +271,7 @@ class UserService:
 
     async def update_phone(self, request: UpdatePhoneRequest) -> None:
         user = await self._authenticate(request.user_token)
+        ensure_contact_changes_allowed()
         await self.sms_code_service.consume(request.phone, request.verify_code)
         await self._rebind_contact(
             user, IdentityProvider.PHONE, request.phone, request.meta, "update_phone"
@@ -477,11 +481,8 @@ class UserService:
 
         settings = get_settings()
         try:
-            start = datetime.fromisoformat(
-                settings.vote_start_iso.replace("Z", "+00:00")
-            )
-            end = datetime.fromisoformat(settings.vote_end_iso.replace("Z", "+00:00"))
-        except ValueError:
+            start, end = vote_window(settings)
+        except VoteWindowError:
             # Misconfigured vote window must be loud, not silent — otherwise
             # every login succeeds with vote_token="" and submit silently
             # fails for every user with no operator-visible signal.
@@ -494,7 +495,7 @@ class UserService:
             return ""
 
         now = datetime.now(UTC)
-        if now < start or now > end:
+        if not start <= now < end:
             return ""
         return self.auth.create_vote_token(user.id, start, end)
 

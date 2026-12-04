@@ -411,3 +411,53 @@ async def test_rest_submit_ignores_client_created_at_and_attempt(client):
     read2 = await client.post("/api/v1/get-character/", json={"vote_token": token})
     assert [c["id"] for c in read2.json()["characters"]] == ["雾雨魔理沙"]
     assert read2.json()["meta"]["attempt"] == 2
+
+
+@pytest.mark.asyncio
+async def test_pause_and_resume_with_existing_vote_token(client, monkeypatch):
+    from src.common.config import get_settings
+
+    token = _make_vote_token()
+    settings = get_settings()
+    monkeypatch.setattr(settings, "vote_submissions_paused", True)
+    for path, body in (
+        ("character", {"characters": []}), ("music", {"music": []}),
+        ("cp", {"cps": []}), ("paper", {"papers_json": "{}"}), ("dojin", {"dojins": []}),
+    ):
+        response = await client.post(f"/api/v1/{path}/", json={
+            **body, "meta": {"vote_token": token},
+        })
+        assert (response.status_code, response.json()["detail"]) == (403, "VOTE_SUBMISSIONS_PAUSED")
+
+    for query in (
+        "mutation($t:String!){submitCharacterVote(content:{characters:[],voteToken:$t})}",
+        "mutation($t:String!){submitMusicVote(content:{musics:[],voteToken:$t})}",
+        "mutation($t:String!){submitCPVote(content:{cps:[],voteToken:$t})}",
+        'mutation($t:String!){submitPaperVote(content:{paperJson:"{}",voteToken:$t})}',
+        "mutation($t:String!){submitDojin(content:{dojins:[],voteToken:$t}){accepted}}",
+        "mutation($t:String!){submitPaperV2(voteToken:$t,answers:[])}",
+    ):
+        response = await client.post("/graphql", json={"query": query, "variables": {"t": token}})
+        assert response.json()["errors"][0]["extensions"]["error_kind"] == "VOTE_SUBMISSIONS_PAUSED"
+
+    response = await client.post("/api/v1/voting-status/", json={"vote_token": token})
+    assert response.status_code == 200
+    monkeypatch.setattr(settings, "vote_submissions_paused", False)
+    await _complete_questionnaire(client, token)
+
+
+@pytest.mark.asyncio
+async def test_existing_jwt_respects_updated_window_and_edition(client, monkeypatch):
+    from src.common.config import get_settings
+
+    settings = get_settings()
+    token = _make_vote_token()
+    body = {"characters": [], "meta": {"vote_token": token}}
+    monkeypatch.setattr(settings, "vote_start_iso", "2020-01-01T00:00:00Z")
+    monkeypatch.setattr(settings, "vote_end_iso", "2021-01-01T00:00:00Z")
+    response = await client.post("/api/v1/character/", json=body)
+    assert response.status_code == 403
+    assert response.json()["detail"] == "VOTE_WINDOW_CLOSED"
+    monkeypatch.setattr(settings, "vote_year", settings.vote_year + 1)
+    response = await client.post("/api/v1/character/", json=body)
+    assert response.status_code == 401

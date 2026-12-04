@@ -194,7 +194,7 @@ class NacosConfigListener:
             logger.error("Failed to initialize Nacos SDK client: %s", e)
             raise
 
-    def _on_sdk_config_change(
+    async def _on_sdk_config_change(
         self, tenant: str, group: str, data_id: str, content: str
     ) -> None:
         """SDK 配置变更回调。"""
