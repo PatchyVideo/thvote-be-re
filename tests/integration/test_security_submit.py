@@ -4,6 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.common.config import get_settings
+from src.db_model.user import User
 from src.apps.submit.schemas import (
     CharacterSubmit,
     CharacterSubmitRest,
@@ -119,6 +121,7 @@ async def test_empty_paper_does_not_unlock_gate(session):
 
 def _settings(allowlist_raw=None):
     return SimpleNamespace(
+        vote_year=get_settings().vote_year,
         nomination_start_iso="2026-01-01T00:00:00+00:00",
         nomination_end_iso="2026-12-31T23:59:59+00:00",
         work_eligible_start_iso=None,
@@ -137,6 +140,8 @@ def _dojin(url, title="t"):
 
 @pytest.mark.asyncio
 async def test_nomination_all_accepted(session):
+    session.add(User(id="n1"))
+    await session.commit()
     from src.apps.submit.dao import SubmitDAO
     from src.apps.submit.service import SubmitService
 
@@ -155,6 +160,8 @@ async def test_nomination_all_accepted(session):
 
 @pytest.mark.asyncio
 async def test_nomination_domain_rejected(session):
+    session.add(User(id="n2"))
+    await session.commit()
     from src.apps.submit.dao import SubmitDAO
     from src.apps.submit.service import SubmitService
 
@@ -175,6 +182,8 @@ async def test_nomination_domain_rejected(session):
 
 @pytest.mark.asyncio
 async def test_nomination_duplicate_skipped(session):
+    session.add(User(id="n3"))
+    await session.commit()
     from src.apps.submit.dao import SubmitDAO
     from src.apps.submit.service import SubmitService
 
@@ -196,6 +205,8 @@ async def test_nomination_duplicate_skipped(session):
 
 @pytest.mark.asyncio
 async def test_nomination_scraper_failure_still_pending(session):
+    session.add(User(id="n4"))
+    await session.commit()
     from src.apps.submit.dao import SubmitDAO
     from src.apps.submit.service import SubmitService
 

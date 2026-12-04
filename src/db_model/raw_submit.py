@@ -131,6 +131,7 @@ class RawPaperSubmit(Base):
 
 class RawDojinSubmit(Base):
     __tablename__ = "raw_dojin"
+    vote_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     vote_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     attempt: Mapped[int | None] = mapped_column(Integer, nullable=True)

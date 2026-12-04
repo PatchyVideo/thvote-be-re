@@ -245,6 +245,8 @@ class CandidateUpdateRequest(BaseModel):
 class NominationItem(BaseModel):
     id: int
     vote_id: str
+    vote_year: Optional[int] = None
+    slot: Optional[int] = None
     udid: Optional[str] = None
     url: str
     title: str = ""
@@ -252,6 +254,7 @@ class NominationItem(BaseModel):
     dojin_type: str = ""
     publish_date: Optional[str] = None
     status: str
+    reason: Optional[str] = None
     reject_reason: Optional[str] = None
     created_at: str
 
@@ -259,6 +262,7 @@ class NominationItem(BaseModel):
 class NominationListResponse(BaseModel):
     items: list[NominationItem]
     total: int
+    current_vote_year: int
 
 
 class NominationRejectRequest(BaseModel):

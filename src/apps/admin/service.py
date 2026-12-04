@@ -197,23 +197,28 @@ class AdminService:
     # ── nomination review ───────────────────────────────────────────────────
 
     async def list_nominations(
-        self, status: str | None, page: int, page_size: int
+        self, status: str | None, page: int, page_size: int,
+        *, vote_year: int, scope: str
     ) -> dict:
         from src.apps.submit.dao import SubmitDAO
 
         dao = SubmitDAO(self._session)
-        rows, total = await dao.list_nominations(status, page, page_size)
+        rows, total = await dao.list_nominations(
+            status, page, page_size, vote_year=vote_year, scope=scope
+        )
         return {"items": rows, "total": total}
 
     async def review_nomination(
-        self, nom_id: int, approve: bool, reason: str, reviewed_by: str = "admin"
+        self, nom_id: int, approve: bool, reason: str, reviewed_by: str = "admin",
+        *, vote_year: int,
     ) -> bool:
         from src.apps.submit.dao import SubmitDAO
 
         dao = SubmitDAO(self._session)
         status = "approved" if approve else "rejected"
         return await dao.set_nomination_status(
-            nom_id, status, reviewed_by, None if approve else reason
+            nom_id, status, reviewed_by, None if approve else reason,
+            vote_year=vote_year,
         )
 
     # ── candidate merge (B-040) ─────────────────────────────────────────────

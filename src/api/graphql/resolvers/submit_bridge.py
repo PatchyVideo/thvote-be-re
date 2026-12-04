@@ -53,6 +53,7 @@ from src.apps.submit.service import (
 )
 from src.apps.scraper.service import ScraperService
 from src.apps.user.dao import UserDAO
+from src.common.cache import invalidate_prefix
 from src.common.config import get_settings
 from src.common.database import get_db_session
 from src.common.exceptions import (
@@ -325,6 +326,8 @@ async def _run_dojin_nominations(body) -> "DojinSubmitResultGQL":
             raise ValidationError(
                 "INVALID_CONTENT", details=422, human_readable_message=str(exc)
             ) from exc
+        if result.approved_list_changed:
+            await invalidate_prefix(await get_redis_client(), "nominations:approved:")
         return DojinSubmitResultGQL(
             accepted=result.accepted,
             rejected=[

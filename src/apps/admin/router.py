@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import secrets
-from typing import Optional
+from typing import Literal, Optional
 
 import redis.asyncio as aioredis
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
@@ -399,6 +399,8 @@ def _nomination_to_item(n) -> dict:
     return {
         "id": n.id,
         "vote_id": n.vote_id,
+        "vote_year": n.vote_year,
+        "slot": n.slot,
         "udid": n.udid,
         "url": n.url,
         "title": n.title,
@@ -406,6 +408,7 @@ def _nomination_to_item(n) -> dict:
         "dojin_type": n.dojin_type,
         "publish_date": n.publish_date.isoformat() if n.publish_date else None,
         "status": n.status,
+        "reason": n.reason,
         "reject_reason": n.reject_reason,
         "created_at": n.created_at.isoformat(),
     }
@@ -414,6 +417,7 @@ def _nomination_to_item(n) -> dict:
 @router.get("/nominations", response_model=NominationListResponse)
 async def list_nominations(
     status: str = "pending",
+    scope: Literal["current", "history", "legacy"] = "current",
     page: int = 1,
     page_size: int = 50,
     x_admin_secret: Optional[str] = Header(None),
@@ -421,9 +425,13 @@ async def list_nominations(
     settings: Settings = Depends(get_settings),
 ) -> NominationListResponse:
     _check_admin_secret(settings, x_admin_secret)
-    data = await service.list_nominations(status, page, page_size)
+    data = await service.list_nominations(
+        status, page, page_size, vote_year=settings.vote_year, scope=scope
+    )
     items = [_nomination_to_item(n) for n in data["items"]]
-    return NominationListResponse(items=items, total=data["total"])
+    return NominationListResponse(
+        items=items, total=data["total"], current_vote_year=settings.vote_year
+    )
 
 
 @router.patch("/nominations/{nomination_id}/approve")
@@ -435,7 +443,9 @@ async def approve_nomination(
     redis: aioredis.Redis = Depends(get_redis),
 ) -> dict:
     _check_admin_secret(settings, x_admin_secret)
-    ok = await service.review_nomination(nomination_id, approve=True, reason="")
+    ok = await service.review_nomination(
+        nomination_id, approve=True, reason="", vote_year=settings.vote_year
+    )
     if not ok:
         raise HTTPException(status_code=404, detail="NOMINATION_NOT_FOUND")
     await _clear_nominations_cache(redis)
@@ -453,7 +463,7 @@ async def reject_nomination(
 ) -> dict:
     _check_admin_secret(settings, x_admin_secret)
     ok = await service.review_nomination(
-        nomination_id, approve=False, reason=body.reason
+        nomination_id, approve=False, reason=body.reason, vote_year=settings.vote_year
     )
     if not ok:
         raise HTTPException(status_code=404, detail="NOMINATION_NOT_FOUND")
