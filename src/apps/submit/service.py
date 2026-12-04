@@ -9,6 +9,7 @@ from src.apps.submit.nomination_service import (
     publish_date_eligible,
     within_window,
 )
+from src.apps.submit.nomination_slots import nomination_item, reconcile_slots
 from src.apps.submit.schemas import (
     CharacterSubmitRest,
     CPSubmitRest,
@@ -22,6 +23,10 @@ from src.apps.submit.schemas import (
     VotingStatus,
     scrub_metadata,
 )
+
+from src.apps.scraper.service import ScraperService
+from src.common.config import Settings, get_settings
+from src.db_model.dojin_nomination import DojinNomination
 
 
 class QuestionnaireNotCompletedError(Exception):
@@ -201,7 +206,7 @@ class SubmitValidator:
 
     def validate_dojin(self, data: DojinSubmitRest) -> DojinSubmitRest:
         """Validate dojin submit data (PRD 2.6: 5 nomination slots + lengths)."""
-        if len(data.dojins) > self.DOJIN_MAX_ITEMS:
+        if not 1 <= len(data.dojins) <= self.DOJIN_MAX_ITEMS:
             raise ValueError(
                 f"数量{len(data.dojins)}不在范围内[1,{self.DOJIN_MAX_ITEMS}]"
             )
@@ -233,7 +238,6 @@ class SubmitService:
         """Require current-year saved V2 answers to meet the completion policy."""
         from src.apps.questionnaire.dao import QuestionnaireDAO
         from src.apps.questionnaire.service import QuestionnaireService
-        from src.common.config import get_settings
 
         year = get_settings().vote_year
         qsvc = QuestionnaireService(QuestionnaireDAO(self.submit_dao.session))
@@ -254,7 +258,6 @@ class SubmitService:
         tally anything anyway.  A partially imported year still validates.
         """
         from src.apps.result.whitelist import load_whitelist_db
-        from src.common.config import get_settings
 
         whitelist = await load_whitelist_db(
             self.submit_dao.session, category, get_settings().vote_year
@@ -415,101 +418,60 @@ class SubmitService:
             ),
         )
 
-    async def submit_dojin(self, data: DojinSubmitRest) -> int:
-        """Submit dojin votes (raw archival store, no review)."""
-        validated = self.validator.validate_dojin(data)
-        row_data = {
-            "vote_id": validated.meta.vote_id,
-            "attempt": validated.meta.attempt,
-            "created_at": validated.meta.created_at,
-            "user_ip": validated.meta.user_ip,
-            "additional_fingreprint": validated.meta.additional_fingreprint,
-            "fill_duration_ms": validated.meta.fill_duration_ms,
-            "client_env": validated.meta.client_env,
-            "payload": [x.model_dump() for x in validated.dojins],
-        }
-        return await self.submit_dao.create_dojin_submit(row_data)
-
     async def submit_dojin_nominations(
-        self,
-        data: DojinSubmitRest,
-        settings,
-        scraper,
+        self, data: DojinSubmitRest, settings: Settings, scraper: ScraperService,
         now: datetime | None = None,
     ) -> NominationSubmitResult:
-        """Validate + store dojin nominations for review.
-
-        Per-item flow: domain allowlist → scraper (udid + publish date) →
-        publish-time eligibility → dedup by (vote_id, udid) → store pending.
-        Also writes a raw_dojin archival record (existing behaviour).
-
-        ``validate_dojin`` runs first: the GraphQL path used to skip it, so a
-        single mutation could store unlimited nominations with arbitrarily long
-        fields (R-06).  The per-item scraper calls stay serial in this batch —
-        making them concurrent is a separate performance change.
-        """
+        """Replace the current ballot, retaining prior review decisions."""
         now = now or datetime.now(timezone.utc)
         self.validator.validate_dojin(data)
-
         if not settings.nomination_start_iso and not settings.nomination_end_iso:
             raise NominationNotConfiguredError()
         if not within_window(
-            now, settings.nomination_start_iso, settings.nomination_end_iso
+            now, settings.nomination_start_iso, settings.nomination_end_iso,
         ):
             raise NominationClosedError()
 
-        # archival raw store (best-effort, mirrors old behaviour)
-        await self.submit_dao.create_dojin_submit({
-            "vote_id": data.meta.vote_id,
-            "attempt": data.meta.attempt,
-            "created_at": data.meta.created_at,
-            "user_ip": data.meta.user_ip,
-            "additional_fingreprint": data.meta.additional_fingreprint,
-            "payload": [x.model_dump() for x in data.dojins],
-        })
-
+        year = settings.vote_year
+        voter = data.meta.vote_id
         result = NominationSubmitResult()
-        allow = settings.dojin_domain_allowlist
-        for idx, item in enumerate(data.dojins):
-            if not domain_allowed(item.url, allow):
+        submitted: list[DojinNomination | None] = []
+        # Resolve external metadata before acquiring database locks.
+        for index, item in enumerate(data.dojins):
+            if not domain_allowed(item.url, settings.dojin_domain_allowlist):
                 result.rejected.append(
-                    NominationItemResult(index=idx, reason="域名不允许")
+                    NominationItemResult(index=index, reason="域名不允许")
                 )
+                submitted.append(None)
                 continue
-
-            udid, publish_date = await self._scrape_meta(scraper, item.url)
-
+            udid, published = await self._scrape_meta(scraper, item.url)
             if not publish_date_eligible(
-                publish_date,
-                settings.work_eligible_start_iso,
+                published, settings.work_eligible_start_iso,
                 settings.work_eligible_end_iso,
             ):
                 result.rejected.append(
-                    NominationItemResult(index=idx, reason="作品发布时间不符")
+                    NominationItemResult(index=index, reason="作品发布时间不符")
                 )
+                submitted.append(None)
                 continue
+            submitted.append(DojinNomination(
+                vote_year=year, vote_id=voter, status="pending",
+                udid=udid or None, publish_date=published, **item.model_dump(),
+            ))
 
-            if udid and await self.submit_dao.nomination_exists(
-                data.meta.vote_id, udid
-            ):
-                result.skipped.append(
-                    NominationItemResult(index=idx, reason="重复提名")
-                )
-                continue
-
-            await self.submit_dao.create_nomination({
-                "vote_id": data.meta.vote_id,
-                "udid": udid,
-                "url": item.url,
-                "title": item.title,
-                "author": item.author,
-                "dojin_type": item.dojin_type,
-                "image_url": item.image_url,
-                "reason": item.reason,
-                "publish_date": publish_date,
-                "status": "pending",
-            })
-            result.accepted += 1
+        current = await self.submit_dao.current_nominations(
+            voter, year, for_update=True,
+        )
+        desired = reconcile_slots(current, submitted, result)
+        result.approved_list_changed = any(
+            row.status == "approved" and row not in desired for row in current
+        )
+        archive = {
+            **data.meta.model_dump(exclude={"vote_token"}),
+            "vote_year": year,
+            "payload": [item.model_dump() for item in data.dojins],
+        }
+        await self.submit_dao.save_nomination_ballot(current, desired, archive)
         return result
 
     @staticmethod
@@ -539,21 +501,12 @@ class SubmitService:
         return udid, publish_date
 
     async def get_dojin_submit(self, vote_id: str) -> DojinSubmitRest:
-        """Get dojin submit for a vote ID."""
-        row = await self.submit_dao.get_dojin_submit(vote_id)
-        if row is None:
-            return DojinSubmitRest(dojins=[], meta=SubmitMetadata())
+        year = get_settings().vote_year
+        rows = await self.submit_dao.current_nominations(vote_id, year)
+        metadata = await self.submit_dao.latest_dojin_metadata(vote_id, year)
         return DojinSubmitRest(
-            dojins=row["payload"],
-            meta=scrub_metadata(
-                SubmitMetadata(
-                    vote_id=row["vote_id"],
-                    attempt=row["attempt"],
-                    created_at=row["created_at"],
-                    user_ip=row["user_ip"],
-                    additional_fingreprint=row["additional_fingreprint"],
-                )
-            ),
+            dojins=[nomination_item(row) for row in rows],
+            meta=scrub_metadata(SubmitMetadata(**(metadata or {}))),
         )
 
     async def get_voting_status(self, vote_id: str) -> VotingStatus:

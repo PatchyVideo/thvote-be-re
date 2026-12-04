@@ -188,9 +188,12 @@ export interface SyncStartResult {
 }
 
 // ── nominations ─────────────────────────────────────────────────────────────
+export type NominationScope = 'current' | 'history' | 'legacy'
 export interface NominationItem {
   id: number
   vote_id: string
+  vote_year: number | null
+  slot: number | null
   udid: string | null
   url: string
   title: string
@@ -198,8 +201,13 @@ export interface NominationItem {
   dojin_type: string
   publish_date: string | null
   status: string
+  reason: string | null
   reject_reason: string | null
   created_at: string
+}
+
+export interface NominationListResponse extends Paged<NominationItem> {
+  current_vote_year: number
 }
 
 // ── questionnaire (nested tree) ──────────────────────────────────────────────

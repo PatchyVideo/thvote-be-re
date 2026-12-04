@@ -40,7 +40,8 @@
 - [ ] `DATABASE_URL` —— 如 `postgresql+asyncpg://USER:PASS@RDS_HOST:5432/thvote`
 - [ ] `REDIS_URL` —— 邮箱验证码存 Redis + 限流,如 `redis://:PASS@HOST:6379/0`
 - [ ] `CORS_ALLOWED_ORIGINS` —— 前端域名 JSON 数组,如 `["https://vote.thwiki.cc"]`
-- [ ] `VOTE_YEAR` / `VOTE_START_ISO` / `VOTE_END_ISO` —— 决定 vote_token 签发窗口(建议填)
+- [ ] `VOTE_YEAR` / `VOTE_START_ISO` / `VOTE_END_ISO` —— 正式届次和投票时间，起止值均须带时区。签发和提交均按开始（含）至结束（不含）判断。
+- [ ] `VOTE_SUBMISSIONS_PAUSED` —— 默认 `false`。临时停写设为 `true`，恢复时显式设回 `false`。启用 Nacos 监听时，每个 worker 收到配置后按新值受理请求，起止时间也随监听更新。确认所有实例均收到更新，已受理的请求可能仍会完成。仅使用环境变量的部署需更新所有实例并重启。
 - [ ] `TRUSTED_PROXY_IPS` —— 代理后取真实 IP(影响限流准确),如 `["<nginx内网IP>"]`(建议填)
 
 ### B. 短信登录(阿里云 PNVS)

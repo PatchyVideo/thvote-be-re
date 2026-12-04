@@ -216,6 +216,10 @@ interface DojinSlot {
 }
 ```
 
+二创提名的 `POST /dojin/` 与 GraphQL `submitDojin` 接收本人本届**完整的有序名单**，每次提交 1～5 项。例：已有 A、B，提交 A、C 后当前名单为 A、C。A 及其审核结论保留，B 撤下但保留审核历史，C 待审。修改作品链接、标题、作者、理由、种类或封面均视为新审核版本。仅重排不会触发复审，重复提交相同名单也不会增加在审或公开条目。
+
+逐项返回 `accepted`（新增或修改后送审的数量）、`skipped`（重复作品或已有未改动条目）、`rejected`（校验失败的条目及原因）；数组索引从 0 开始。REST 保留 `ok: true` 并附上上述结果。域名、作品发布时间及独立提名窗口检查适用于两个入口。相同 UDID 或相同 URL 的作品在名单内只保留一项。某一项校验失败时尽可能保留该显示位置原有作品；如所有项均被拒，原名单完整保留。不同作品可以同名。
+
 ### 3.2 公共 Metadata
 
 ```typescript
@@ -229,6 +233,10 @@ interface SubmitMeta {
 }
 ```
 
+**提交权限（REST 与 GraphQL）**。每次选民提交都校验当届投票凭据、当前投票窗口和运营暂停状态。这覆盖角色、音乐、组合、作品提名以及两版问卷。临时停写返回 `VOTE_SUBMISSIONS_PAUSED`，超出有效窗口返回 `VOTE_WINDOW_CLOSED`（REST 均为 403）。窗口配置无效时拒绝写入（`VOTE_WINDOW_INVALID`，503）。缺少届次的旧凭据或届次不匹配时返回 `INVALID_TOKEN`（401），用户重新登录后可领取本届凭据。提名原有的业务限制继续生效。
+
+**账号绑定**。正式投票窗口内，已有账号通过 `updateEmail`、`updatePhone` 或对应 REST 入口补绑、换绑均返回 `VOTE_CONTACT_LOCKED`（403）。临时停写期间同样适用。首次验证码登录可照常创建账号。自助注销释放身份后，沿用现有重新注册冷却期。主榜重算、公开参与人数与提名数排除注销账号，旧榜单按原发布周期刷新。
+
 ### 3.3 读取已提交的投票
 
 需要 **voteToken** 鉴权（2026-09-13 起）：请求体带 `vote_token`，服务端解出 user_id 后只返回该用户自己的提交。缺失或无效 token 一律 `401`（`detail` = `VOTE_TOKEN_REQUIRED` 或校验错误码）。旧字段 `vote_id` 仍可传但被忽略，兼容期结束后移除。
@@ -240,6 +248,8 @@ interface SubmitMeta {
 | `POST /get-cp/` | `{ "vote_token": "..." }` | `CPSubmitRequest` 或空 |
 | `POST /get-paper/` | `{ "vote_token": "..." }` | `PaperSubmitRequest` 或空 |
 | `POST /get-dojin/` | `{ "vote_token": "..." }` | `DojinSubmitRequest` 或空 |
+
+`getSubmitDojinVote` 与 REST `get-dojin` 均按槽位顺序返回本人的当届名单，空名单返回 `dojins: []`。
 
 ### 3.4 投票状态
 
@@ -806,9 +816,11 @@ Query: category?, vote_year?
 
 | 接口 | 说明 |
 |---|---|
-| `GET /admin/nominations` | 同人提名审核列表 |
+| `GET /admin/nominations` | 同人提名审核列表；`scope=current/history/legacy`，默认 current、pending；返回 `current_vote_year` 及每项的届次、槽位、提名理由和审核状态 |
 | `PATCH /admin/nominations/{id}/approve` | 通过提名 |
 | `PATCH /admin/nominations/{id}/reject` | 拒绝提名 |
+
+管理端默认审核本届仍占槽位的作品。历史范围包含撤下记录和往届记录；待核对范围包含无法归届的旧记录，二者只读。对已经撤下、跨届或未归届的记录调用审核接口返回 404。公开列表按本届已通过的有效槽位统计提名人数，未解析出 UDID 的作品按链接分别汇总。
 | `GET /admin/activity-logs` | 活动日志 |
 | `GET /admin/export/votes` | 导出投票 CSV |
 | `POST /admin/sync/start` | 触发 MongoDB 同步 |
@@ -828,7 +840,7 @@ Query: category?, vote_year?
 | 投票对象列表/详情 | `vote_objects:{year}:{category}[:{id}]` | 600s | work CRUD、voteable 导入/改归属/改资源、候选导入/改/删/合并 |
 | 问卷结构 | `questionnaire:structure:{year}` | 1800s | 问卷/题组/问题/选项 CRUD、整树导入 |
 | 拼音候选语料／结果 | `autocomplete:pinyin:v1:{year}:{category}:corpus` / `...:q:{sha256(query)}` | 各 60s | 与自动补全共用失效前缀 |
-| 已通过提名 | `nominations:approved:{page}:{size}` | 60s | 提名 approve/reject |
+| 已通过提名 | `nominations:approved:{year}:{page}:{size}` | 60s | 提名 approve/reject、选民更改或撤下已批准作品 |
 
 - 失效用 `SCAN` 前缀删除（非 `KEYS`）；管理台可用 `POST /admin/cache/flush` 手动强刷。
 - **不缓存**：带 `vote_token`/用户身份的读接口（`/submit/get-*`、`/voting-status/`、`/user/me` 等）。

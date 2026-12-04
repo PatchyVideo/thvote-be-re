@@ -6,6 +6,7 @@ import redis.asyncio as aioredis
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.apps.scraper.service import ScraperService
 from src.apps.submit.dao import SubmitDAO
 from src.apps.submit.schemas import (
     CharacterSubmitRest,
@@ -13,6 +14,7 @@ from src.apps.submit.schemas import (
     DojinSubmitRest,
     EmptyJSON,
     MusicSubmitRest,
+    NominationSubmitResult,
     PaperSubmitRest,
     QuerySubmitRequest,
     SubmitMetadata,
@@ -20,11 +22,16 @@ from src.apps.submit.schemas import (
     VotingStatus,
     utcnow,
 )
-from src.apps.submit.service import QuestionnaireNotCompletedError, SubmitService
+from src.apps.submit.service import (
+    NominationClosedError, NominationNotConfiguredError,
+    QuestionnaireNotCompletedError, SubmitService,
+)
 from src.apps.user.dao import UserDAO
 from src.apps.user.deps import get_client_ip
-from src.common.cache import cache_get_json, cache_set_json
+from src.common.cache import cache_get_json, cache_set_json, invalidate_prefix
+from src.common.config import get_settings
 from src.common.database import get_db_session
+from src.common.exceptions import AppException
 from src.common.middleware.rate_limit import get_redis_client, rate_limit
 from src.common.redis import get_redis
 from src.common.security.jwt import (
@@ -32,6 +39,7 @@ from src.common.security.jwt import (
     VoteTokenPayload,
     decode_vote_token,
 )
+from src.common.voting import ensure_vote_write_allowed
 
 router = APIRouter(prefix="", tags=["submit-handler"])
 
@@ -74,6 +82,10 @@ async def _bind_submit_identity(
     a caller cannot forge future timestamps to pin a ballot or skew trends.
     """
     payload = await _verify_vote_token(meta.vote_token, session)
+    try:
+        ensure_vote_write_allowed(payload)
+    except AppException as exc:
+        raise HTTPException(status_code=exc.details, detail=exc.message) from exc
     meta.vote_id = payload.user_id
     meta.user_ip = client_ip
     meta.created_at = utcnow()
@@ -197,24 +209,36 @@ async def submit_paper_v1(
     return EmptyJSON()
 
 
-@router.post("/dojin/", response_model=EmptyJSON)
+@router.post("/dojin/", response_model=NominationSubmitResult)
 async def submit_dojin_v1(
     body: DojinSubmitRest,
     service: SubmitService = Depends(get_submit_service),
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
-) -> EmptyJSON:
+) -> NominationSubmitResult:
     payload = await _bind_submit_identity(body.meta, client_ip, session)
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
     lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
     try:
-        await service.submit_dojin(body)
+        result = await service.submit_dojin_nominations(
+            body, get_settings(), ScraperService(),
+        )
+        if result.approved_list_changed:
+            await invalidate_prefix(redis_client, "nominations:approved:")
+    except NominationClosedError as exc:
+        raise HTTPException(status_code=422, detail="NOMINATION_CLOSED") from exc
+    except NominationNotConfiguredError as exc:
+        raise HTTPException(
+            status_code=503, detail="NOMINATION_NOT_CONFIGURED"
+        ) from exc
+    except AppException as exc:
+        raise HTTPException(status_code=exc.details, detail=exc.message) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     finally:
         await _release_vote_lock(lock_key, lock_value)
-    return EmptyJSON()
+    return result
 
 
 @router.post("/get-character/", response_model=CharacterSubmitRest)
@@ -295,11 +319,14 @@ async def list_approved_nominations_v1(
 
     Redis 缓存 60s；管理员审核动作会按 ``nominations:`` 前缀失效。
     """
-    key = f"nominations:approved:{page}:{page_size}"
+    year = get_settings().vote_year
+    key = f"nominations:approved:{year}:{page}:{page_size}"
     cached = await cache_get_json(redis, key)
     if cached is not None:
         return cached
-    rows = await SubmitDAO(session).list_approved_nominations(page, page_size)
+    rows = await SubmitDAO(session).list_approved_nominations(
+        page, page_size, vote_year=year,
+    )
     items = [
         {
             "udid": r.udid,
