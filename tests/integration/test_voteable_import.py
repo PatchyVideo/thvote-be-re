@@ -255,12 +255,15 @@ async def test_import_resources_preview_save_and_partial_update(
     row = {
         "name": "资源导入示例",
         "image_url": "https://example.com/image.png",
+        "representative_color": "#b83d42",
         "music_url": "https://example.com/music.mp3",
         "include": ["专辑甲", "专辑乙"],
     }
     expected = {"name": row["name"], "image_url": row["image_url"]}
     if category == "music":
         expected.update(music_url=row["music_url"], include=row["include"])
+    else:
+        expected["representative_color"] = "#B83D42"
     content = json.dumps([row], ensure_ascii=False)
     if fmt == "csv":
         output = io.StringIO()
@@ -288,6 +291,12 @@ async def test_import_resources_preview_save_and_partial_update(
     await service.run(category, None, "json", content, False)
     await db_session.refresh(saved)
     assert saved.image_url == "https://example.com/new.png"
+    if category == "character":
+        assert saved.representative_color == "#B83D42"
+        invalid = await service.run(category, None, "json", json.dumps([{
+            "name": row["name"], "representative_color": "not-a-color",
+        }]), True)
+        assert "parse_error" in invalid
     if category == "music":
         assert saved.include == []
         assert saved.music_url == "https://example.com/music.mp3"

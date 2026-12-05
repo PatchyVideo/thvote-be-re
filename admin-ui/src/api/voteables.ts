@@ -11,6 +11,7 @@ export interface VoteableRow {
   workType: string | null
   /** 资源类字段（0019 后端下发 / 本页编辑） */
   imageUrl: string | null
+  representativeColor?: string | null
   aliases: string[]
   /** 仅 category=music */
   musicUrl?: string | null
@@ -25,6 +26,7 @@ export interface VoteableListResponse {
 export interface ResourceUpdatePayload {
   category: string
   image_url?: string | null
+  representative_color?: string | null
   aliases?: string[]
   music_url?: string | null
   include?: string[]

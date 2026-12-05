@@ -38,6 +38,7 @@ async def _seed(db_session) -> dict:
         type="new",
         work_id=work.id,
         image_url="https://cdn.example.com/sanae.png",
+        representative_color="#679253",
         aliases=["早苗", "sanae"],
     )
     reimu = VoteableCharacter(name="博丽灵梦", work_id=None)
@@ -86,10 +87,12 @@ async def test_export_catalog_business_facts_and_reimport(
                 "type": "new", "aliases": ["早苗", "sanae"],
                 "work": "东方风神录", "work_type": "old",
                 "image_url": "https://cdn.example.com/sanae.png",
+                "representative_color": "#679253",
             },
             {
                 **common, "name": "博丽灵梦", "work": None,
                 "work_type": None, "image_url": None,
+                "representative_color": None,
             },
         ],
         "music": [{
@@ -372,6 +375,24 @@ async def test_update_voteable_work(app, db_session, admin_secret):
             headers=headers,
         )
         assert resp.status_code == 409
+        resp = await ac.put(
+            f"/api/v1/admin/voteables/{ids['reimu_id']}/resources",
+            json={"category": "character", "representative_color": "red"},
+            headers=headers,
+        )
+        assert resp.status_code == 422
+        assert resp.json()["detail"] == "INVALID_REPRESENTATIVE_COLOR"
+        resp = await ac.put(
+            f"/api/v1/admin/voteables/{ids['sanae_id']}/resources",
+            json={"category": "character", "representative_color": None},
+            headers=headers,
+        )
+        assert resp.status_code == 200
+        rows = (await ac.get(
+            "/api/v1/admin/voteables?category=character", headers=headers
+        )).json()
+        sanae = next(row for row in rows["items"] if row["id"] == ids["sanae_id"])
+        assert sanae["representativeColor"] is None
         # 不存在的 voteable → 404
         resp = await ac.post(
             "/api/v1/admin/voteables/99999",
@@ -423,7 +444,8 @@ async def test_update_voteable_resources_character(app, db_session, admin_secret
             f"/api/v1/admin/voteables/{ids['reimu_id']}/resources",
             json={"category": "character",
                   "image_url": "https://cdn.example.com/reimu.png",
-                  "aliases": ["灵梦", "红白"]},
+                  "aliases": ["灵梦", "红白"],
+                  "representative_color": "#b83d42"},
             headers=headers,
         )
         assert resp.status_code == 200 and resp.json()["ok"] is True
@@ -442,11 +464,13 @@ async def test_update_voteable_resources_character(app, db_session, admin_secret
     )).scalar_one()
     assert reimu.image_url == "https://cdn.example.com/reimu.png"
     assert reimu.aliases == ["灵梦", "红白"]
+    assert reimu.representative_color == "#B83D42"
     sanae = (await db_session.execute(
         select(VoteableCharacter).where(VoteableCharacter.id == ids["sanae_id"])
     )).scalar_one()
     assert sanae.image_url is None  # 清空
     assert sanae.aliases == ["青蛙子"]  # 管理端语义=整体替换
+    assert sanae.representative_color == "#679253"  # 未提供色值，保留
 
 
 @pytest.mark.asyncio

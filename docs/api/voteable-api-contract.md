@@ -300,6 +300,7 @@ interface CharacterItem {
   workIds: number[];
   workTypes: string[];
   imageUrl: string | null;       // 🆕 0019：立绘；null → 前端占位图
+  representativeColor: string | null; // 0028：角色本体代表色 #RRGGBB；null → 默认色
   aliases: string[];             // 🆕 0019：别名（前端搜索语料）
 }
 
@@ -371,7 +372,7 @@ GET /vote-objects/{category}/{candidateId}
 | `category` | enum | `"character"` 或 `"music"` |
 | `candidateId` | int | 列表里的 `candidateId` |
 
-返回该 item 全部字段 + `voteYear`（`imageUrl/aliases`，音乐含 `musicUrl/include`）。不存在 → `404 NOT_FOUND`。
+返回该 item 全部字段 + `voteYear`（`imageUrl/aliases`，角色含 `representativeColor`，音乐含 `musicUrl/include`）。不存在 → `404 NOT_FOUND`。
 
 ### 4.4 资源配置（管理端）
 
@@ -761,13 +762,14 @@ errors 项为 `{row, reason}`，row 是从1开始的记录序号，文件级错�
 #### `PUT /admin/voteables/{id}/resources` 🆕
 
 部分更新：**只改请求里显式出现的字段**；空串 → 清空为 `NULL` / `[]`；
-URL 仅允许 `http(s)` 且 ≤ 2048；character 忽略 `music_url` / `include`。
+URL 仅允许 `http(s)` 且 ≤ 2048；character 忽略 `music_url` / `include`。角色可提供 `representative_color`（#RRGGBB，自动转大写；null 或空串清空；非法值返回 422 INVALID_REPRESENTATIVE_COLOR），音乐忽略该字段。角色目录导入/导出也支持 `representative_color`；批量导入沿用空列不覆盖原值的约定。
 
 ```typescript
 // Request:
 {
   "category": "character" | "music",
   "image_url"?: "https://..." | "",       // 角色立绘 / 曲目封面
+  "representative_color"?: "#B83D42" | null, // character 专属
   "music_url"?: "https://..." | "",       // music 专属：试听
   "include"?: ["专辑A", "专辑B"],          // music 专属：收录专辑（整体替换）
   "aliases"?: ["别名1", "别名2"]           // 整体替换（管理台编辑全量列表）

@@ -44,7 +44,10 @@ from src.apps.admin.schemas import (
 )
 from src.apps.admin.service import AdminService, SyncService
 from src.apps.admin.sync.progress import set_current_run
-from src.apps.admin.voteable_import_service import VoteableImportService
+from src.apps.admin.voteable_import_service import (
+    VoteableImportService,
+    normalize_representative_color,
+)
 from src.apps.admin.work_service import WorkService, clean_work_image_url
 from src.common.cache import invalidate_prefix
 from src.apps.result.compute_dao import ComputeDAO
@@ -929,6 +932,8 @@ async def list_voteables(
             "imageUrl": v.image_url,
             "aliases": v.aliases or [],
         }
+        if category == "character":
+            item["representativeColor"] = v.representative_color
         if category == "music":
             item["musicUrl"] = v.music_url
             item["include"] = v.include or []
@@ -1010,7 +1015,7 @@ async def update_voteable_resources(
     session: AsyncSession = Depends(get_db_session),
     redis: aioredis.Redis = Depends(get_redis),
 ) -> dict:
-    """编辑 voteable 的资源类字段（image / music / include / aliases）。
+    """编辑 voteable 的资源类字段及角色代表色。
 
     部分更新：只改请求里显式出现的字段；空串 → 清空为 NULL/[]。
     character 忽略 music_url / include。写后清 vote-objects 缓存。
@@ -1029,6 +1034,13 @@ async def update_voteable_resources(
         row.image_url = _clean_optional_url(provided["image_url"], "image_url")
     if "aliases" in provided:
         row.aliases = _clean_str_list(provided["aliases"])
+    if body.category == "character" and "representative_color" in provided:
+        try:
+            row.representative_color = normalize_representative_color(
+                provided["representative_color"]
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     if body.category == "music":
         if "music_url" in provided:
             row.music_url = _clean_optional_url(

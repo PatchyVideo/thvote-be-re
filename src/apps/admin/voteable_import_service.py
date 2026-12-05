@@ -12,6 +12,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -26,9 +27,19 @@ from src.db_model.work import Work
 # 走各自的专属处理，不在这份列表里）。
 _VOTEABLE_FIELDS = (
     "name", "name_jp", "type", "first_appearance", "aliases", "old_id",
-    "image_url", "music_url", "include",
+    "image_url", "music_url", "include", "representative_color",
 )
 _INT_FIELDS = ("voteable_id", "sort_order")
+
+
+def normalize_representative_color(value: Any) -> str | None:
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if not isinstance(value, str) or re.fullmatch(
+        r"#[0-9a-fA-F]{6}", value.strip()
+    ) is None:
+        raise ValueError("INVALID_REPRESENTATIVE_COLOR")
+    return value.strip().upper()
 
 
 def _normalize_string_list(value: Any) -> list[str]:
@@ -128,6 +139,16 @@ class VoteableImportService:
             for row in rows:
                 row.pop("music_url", None)
                 row.pop("include", None)
+                if "representative_color" in row:
+                    try:
+                        row["representative_color"] = normalize_representative_color(
+                            row["representative_color"]
+                        )
+                    except ValueError:
+                        return {"parse_error": "representative_color 必须为 #RRGGBB"}
+        else:
+            for row in rows:
+                row.pop("representative_color", None)
 
         by_id, by_old_id, by_name = await self._load_voteable_index(v_model)
         work_by_name = await self._load_work_index()
