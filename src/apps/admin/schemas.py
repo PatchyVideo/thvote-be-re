@@ -276,10 +276,12 @@ class VoteableResourceUpdate(BaseModel):
 
     只处理显式提供的字段（``exclude_unset``），未提供的保持不变。
     ``category`` 决定 music_url/include 是否可用（character 会忽略这两个字段）。
+    representative_color 仅用于 character，显式 null 可清空。
     """
 
     category: Literal["character", "music"]
     image_url: Optional[str] = None
+    representative_color: Optional[str] = None
     music_url: Optional[str] = None
     include: Optional[list[str]] = None
     aliases: Optional[list[str]] = None

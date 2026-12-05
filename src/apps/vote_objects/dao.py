@@ -65,6 +65,7 @@ class VoteObjectsDAO:
                         VoteableCharacter.first_appearance,
                         VoteableCharacter.aliases,
                         VoteableCharacter.image_url,
+                        VoteableCharacter.representative_color,
                         Work.id,
                         Work.name,
                         Work.type,
@@ -93,6 +94,7 @@ class VoteObjectsDAO:
                 first_app,
                 aliases,
                 image_url,
+                representative_color,
                 wid,
                 wname,
                 wtype,
@@ -111,6 +113,7 @@ class VoteObjectsDAO:
                     "workTypes": work_types,
                     # 资源类 URL 与别名（前端统一加载 / 搜索语料）
                     "imageUrl": image_url or None,
+                    "representativeColor": representative_color,
                     "aliases": aliases or [],
                     "_workNames": {wid: wname} if wid else {},
                     "_workImageUrls": {wid: work_image_url} if wid else {},
@@ -245,6 +248,7 @@ class VoteObjectsDAO:
                         VoteableCharacter.first_appearance,
                         VoteableCharacter.aliases,
                         VoteableCharacter.image_url,
+                        VoteableCharacter.representative_color,
                         Work.id,
                         Work.name,
                         Work.type,
@@ -268,6 +272,7 @@ class VoteObjectsDAO:
                 first_app,
                 aliases,
                 image_url,
+                representative_color,
                 wid,
                 wname,
                 wtype,
@@ -282,6 +287,7 @@ class VoteObjectsDAO:
                 "workIds": [wid] if wid is not None else [],
                 "workTypes": [wtype] if wtype else [],
                 "imageUrl": image_url or None,
+                "representativeColor": representative_color,
                 "aliases": aliases or [],
             }
         else:
