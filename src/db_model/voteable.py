@@ -23,6 +23,7 @@ class VoteableCharacter(Base):
     old_id = Column(String(64), nullable=True)
     # 资源类 URL：立绘/头像（由管理台维护，公共 vote-objects 接口下发）
     image_url = Column(Text, nullable=True)
+    representative_color = Column(String(7), nullable=True)
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

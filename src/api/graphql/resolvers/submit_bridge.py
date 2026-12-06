@@ -53,6 +53,7 @@ from src.apps.submit.service import (
 )
 from src.apps.scraper.service import ScraperService
 from src.apps.user.dao import UserDAO
+from src.common.cache import invalidate_prefix
 from src.common.config import get_settings
 from src.common.database import get_db_session
 from src.common.exceptions import (
@@ -63,6 +64,7 @@ from src.common.exceptions import (
 )
 from src.common.middleware.rate_limit import get_redis_client, rate_limit
 from src.common.security import JWTValidationError, decode_vote_token
+from src.common.voting import ensure_vote_write_allowed
 
 _SERVICE = "submit-handler"  # extensions.service,对齐旧 Rust 服务名
 
@@ -184,12 +186,15 @@ def _utcnow() -> datetime:
     return datetime.now(tz=timezone.utc)
 
 
-def _vote_user_id(vote_token: str) -> str:
+def vote_user_id(vote_token: str, *, writing: bool = False) -> str:
     """voteToken → user_id(即 vote_id)。缺失/伪造/过期(含窗口外)统一 INVALID_TOKEN。"""
     if not vote_token:
         raise UnauthorizedError("INVALID_TOKEN", details=401)
     try:
-        return decode_vote_token(vote_token).user_id
+        payload = decode_vote_token(vote_token)
+        if writing:
+            ensure_vote_write_allowed(payload)
+        return payload.user_id
     except JWTValidationError as exc:
         raise UnauthorizedError("INVALID_TOKEN", details=401) from exc
 
@@ -321,6 +326,8 @@ async def _run_dojin_nominations(body) -> "DojinSubmitResultGQL":
             raise ValidationError(
                 "INVALID_CONTENT", details=422, human_readable_message=str(exc)
             ) from exc
+        if result.approved_list_changed:
+            await invalidate_prefix(await get_redis_client(), "nominations:approved:")
         return DojinSubmitResultGQL(
             accepted=result.accepted,
             rejected=[
@@ -345,7 +352,7 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: CharacterSubmitGQL
     ) -> bool:
         async with map_app_errors(service=_SERVICE):
-            user_id = _vote_user_id(content.vote_token)
+            user_id = vote_user_id(content.vote_token, writing=True)
             await rate_limit(user_id, await get_redis_client())
             async with _submit_lock(user_id):
                 body = CharacterSubmitRest(
@@ -366,7 +373,7 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: MusicSubmitGQL
     ) -> bool:
         async with map_app_errors(service=_SERVICE):
-            user_id = _vote_user_id(content.vote_token)
+            user_id = vote_user_id(content.vote_token, writing=True)
             await rate_limit(user_id, await get_redis_client())
             async with _submit_lock(user_id):
                 body = MusicSubmitRest(
@@ -387,7 +394,7 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: CPSubmitGQL
     ) -> bool:
         async with map_app_errors(service=_SERVICE):
-            user_id = _vote_user_id(content.vote_token)
+            user_id = vote_user_id(content.vote_token, writing=True)
             await rate_limit(user_id, await get_redis_client())
             async with _submit_lock(user_id):
                 body = CPSubmitRest(
@@ -411,7 +418,7 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: PaperSubmitGQL
     ) -> bool:
         async with map_app_errors(service=_SERVICE):
-            user_id = _vote_user_id(content.vote_token)
+            user_id = vote_user_id(content.vote_token, writing=True)
             await rate_limit(user_id, await get_redis_client())
             async with _submit_lock(user_id):
                 body = PaperSubmitRest(
@@ -429,7 +436,7 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: DojinSubmitGQL
     ) -> DojinSubmitResultGQL:
         async with map_app_errors(service=_SERVICE):
-            user_id = _vote_user_id(content.vote_token)
+            user_id = vote_user_id(content.vote_token, writing=True)
             await rate_limit(user_id, await get_redis_client())
             async with _submit_lock(user_id):
                 body = DojinSubmitRest(
@@ -460,7 +467,7 @@ class SubmitBridgeQuery:
         self, info: strawberry.Info, vote_token: str
     ) -> CharacterSubmitRestQuery:
         async with map_app_errors(service=_SERVICE):
-            user_id = _vote_user_id(vote_token)
+            user_id = vote_user_id(vote_token)
             async for db in get_db_session():
                 await ensure_active_voter(db, user_id)
                 data = await SubmitService(SubmitDAO(db)).get_character_submit(user_id)
@@ -474,7 +481,7 @@ class SubmitBridgeQuery:
         self, info: strawberry.Info, vote_token: str
     ) -> MusicSubmitRestQuery:
         async with map_app_errors(service=_SERVICE):
-            user_id = _vote_user_id(vote_token)
+            user_id = vote_user_id(vote_token)
             async for db in get_db_session():
                 await ensure_active_voter(db, user_id)
                 data = await SubmitService(SubmitDAO(db)).get_music_submit(user_id)
@@ -488,7 +495,7 @@ class SubmitBridgeQuery:
         self, info: strawberry.Info, vote_token: str
     ) -> CPSubmitRestQuery:
         async with map_app_errors(service=_SERVICE):
-            user_id = _vote_user_id(vote_token)
+            user_id = vote_user_id(vote_token)
             async for db in get_db_session():
                 await ensure_active_voter(db, user_id)
                 data = await SubmitService(SubmitDAO(db)).get_cp_submit(user_id)
@@ -500,7 +507,7 @@ class SubmitBridgeQuery:
         self, info: strawberry.Info, vote_token: str
     ) -> DojinSubmitRestQuery:
         async with map_app_errors(service=_SERVICE):
-            user_id = _vote_user_id(vote_token)
+            user_id = vote_user_id(vote_token)
             async for db in get_db_session():
                 await ensure_active_voter(db, user_id)
                 data = await SubmitService(SubmitDAO(db)).get_dojin_submit(user_id)
@@ -514,7 +521,7 @@ class SubmitBridgeQuery:
         self, info: strawberry.Info, vote_token: str
     ) -> PaperSubmitRestQuery:
         async with map_app_errors(service=_SERVICE):
-            user_id = _vote_user_id(vote_token)
+            user_id = vote_user_id(vote_token)
             async for db in get_db_session():
                 await ensure_active_voter(db, user_id)
                 data = await SubmitService(SubmitDAO(db)).get_paper_submit(user_id)

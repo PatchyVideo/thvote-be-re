@@ -90,10 +90,12 @@ class WorkImportRequest(BaseModel):
 class WorkImportItem(BaseModel):
     name: str
     type: str
+    image_url: str | None = None
 
 
 class WorkImportUpdate(WorkImportItem):
     previous_type: str
+    previous_image_url: str | None = None
 
 
 class WorkImportError(BaseModel):
@@ -243,6 +245,8 @@ class CandidateUpdateRequest(BaseModel):
 class NominationItem(BaseModel):
     id: int
     vote_id: str
+    vote_year: Optional[int] = None
+    slot: Optional[int] = None
     udid: Optional[str] = None
     url: str
     title: str = ""
@@ -250,6 +254,7 @@ class NominationItem(BaseModel):
     dojin_type: str = ""
     publish_date: Optional[str] = None
     status: str
+    reason: Optional[str] = None
     reject_reason: Optional[str] = None
     created_at: str
 
@@ -257,6 +262,7 @@ class NominationItem(BaseModel):
 class NominationListResponse(BaseModel):
     items: list[NominationItem]
     total: int
+    current_vote_year: int
 
 
 class NominationRejectRequest(BaseModel):
@@ -270,10 +276,12 @@ class VoteableResourceUpdate(BaseModel):
 
     只处理显式提供的字段（``exclude_unset``），未提供的保持不变。
     ``category`` 决定 music_url/include 是否可用（character 会忽略这两个字段）。
+    representative_color 仅用于 character，显式 null 可清空。
     """
 
     category: Literal["character", "music"]
     image_url: Optional[str] = None
+    representative_color: Optional[str] = None
     music_url: Optional[str] = None
     include: Optional[list[str]] = None
     aliases: Optional[list[str]] = None

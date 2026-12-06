@@ -19,7 +19,9 @@ class CatalogExportService:
 
     async def export(self, category: CatalogCategory) -> list[dict[str, Any]]:
         if category == "work":
-            statement = select(Work.name, Work.type).order_by(Work.name, Work.id)
+            statement = select(Work.name, Work.type, Work.image_url).order_by(
+                Work.name, Work.id,
+            )
         else:
             model = {
                 "character": VoteableCharacter,
@@ -32,6 +34,8 @@ class CatalogExportService:
             ]
             if category == "music":
                 columns.extend([model.music_url, model.include])
+            else:
+                columns.append(VoteableCharacter.representative_color)
             statement = (
                 select(*columns)
                 .outerjoin(Work, model.work_id == Work.id)

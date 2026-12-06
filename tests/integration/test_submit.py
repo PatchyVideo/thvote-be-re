@@ -3,7 +3,6 @@
 import json
 import os
 from datetime import datetime, timedelta, timezone
-from unittest.mock import AsyncMock, patch
 
 import pytest
 import pytest_asyncio
@@ -16,6 +15,7 @@ os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key-do-not-use-in-prod")
 os.environ.setdefault("VOTE_START_ISO", "2020-01-01T00:00:00+00:00")
 os.environ.setdefault("VOTE_END_ISO", "2099-12-31T23:59:59+00:00")
 
+from src.common.redis import get_redis as redis_dependency
 from src.common.security.jwt import create_vote_token
 from src.db_model.base import Base
 from src.main import create_app
@@ -40,7 +40,7 @@ def _make_vote_token(user_id: str = "user-test-001") -> str:
 
 
 @pytest_asyncio.fixture
-async def client(monkeypatch):
+async def client(monkeypatch, patch_redis):
     app = create_app()
 
     # Use in-memory SQLite
@@ -95,21 +95,22 @@ async def client(monkeypatch):
     monkeypatch.setattr(q2, "get_db_session", _override_db)
     monkeypatch.setattr(bridge, "get_db_session", _override_db)
 
-    # Patch Redis with fakeredis
-    try:
-        import fakeredis.aioredis as fakeredis
-        fake_redis = fakeredis.FakeRedis(decode_responses=True)
-    except ImportError:
-        import fakeredis
-        fake_redis = fakeredis.FakeRedis(decode_responses=True)
+    async def _override_redis():
+        return patch_redis
 
-    with patch("src.common.middleware.rate_limit.get_redis_client", return_value=fake_redis), \
-         patch("src.apps.submit.router.get_redis_client", return_value=fake_redis), \
-         patch("src.api.graphql.resolvers.questionnaire_v2.get_redis_client", return_value=fake_redis), \
-         patch("src.api.graphql.resolvers.submit_bridge.get_redis_client", return_value=fake_redis):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
-            c._session_maker = maker
-            yield c
+    # Depends captured the original callable before the autouse Redis fixture ran.
+    app.dependency_overrides[redis_dependency] = _override_redis
+    for module in (
+        "src.common.middleware.rate_limit",
+        "src.apps.submit.router",
+        "src.api.graphql.resolvers.questionnaire_v2",
+        "src.api.graphql.resolvers.submit_bridge",
+    ):
+        monkeypatch.setattr(f"{module}.get_redis_client", _override_redis)
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        c._session_maker = maker
+        yield c
 
     await engine.dispose()
 
@@ -411,3 +412,152 @@ async def test_rest_submit_ignores_client_created_at_and_attempt(client):
     read2 = await client.post("/api/v1/get-character/", json={"vote_token": token})
     assert [c["id"] for c in read2.json()["characters"]] == ["雾雨魔理沙"]
     assert read2.json()["meta"]["attempt"] == 2
+
+
+@pytest.mark.asyncio
+async def test_pause_and_resume_with_existing_vote_token(client, monkeypatch):
+    from src.common.config import get_settings
+
+    token = _make_vote_token()
+    settings = get_settings()
+    monkeypatch.setattr(settings, "vote_submissions_paused", True)
+    for path, body in (
+        ("character", {"characters": []}), ("music", {"music": []}),
+        ("cp", {"cps": []}), ("paper", {"papers_json": "{}"}), ("dojin", {"dojins": []}),
+    ):
+        response = await client.post(f"/api/v1/{path}/", json={
+            **body, "meta": {"vote_token": token},
+        })
+        assert (response.status_code, response.json()["detail"]) == (403, "VOTE_SUBMISSIONS_PAUSED")
+
+    for query in (
+        "mutation($t:String!){submitCharacterVote(content:{characters:[],voteToken:$t})}",
+        "mutation($t:String!){submitMusicVote(content:{musics:[],voteToken:$t})}",
+        "mutation($t:String!){submitCPVote(content:{cps:[],voteToken:$t})}",
+        'mutation($t:String!){submitPaperVote(content:{paperJson:"{}",voteToken:$t})}',
+        "mutation($t:String!){submitDojin(content:{dojins:[],voteToken:$t}){accepted}}",
+        "mutation($t:String!){submitPaperV2(voteToken:$t,answers:[])}",
+    ):
+        response = await client.post("/graphql", json={"query": query, "variables": {"t": token}})
+        assert response.json()["errors"][0]["extensions"]["error_kind"] == "VOTE_SUBMISSIONS_PAUSED"
+
+    response = await client.post("/api/v1/voting-status/", json={"vote_token": token})
+    assert response.status_code == 200
+    monkeypatch.setattr(settings, "vote_submissions_paused", False)
+    await _complete_questionnaire(client, token)
+
+
+@pytest.mark.asyncio
+async def test_existing_jwt_respects_updated_window_and_edition(client, monkeypatch):
+    from src.common.config import get_settings
+
+    settings = get_settings()
+    token = _make_vote_token()
+    body = {"characters": [], "meta": {"vote_token": token}}
+    monkeypatch.setattr(settings, "vote_start_iso", "2020-01-01T00:00:00Z")
+    monkeypatch.setattr(settings, "vote_end_iso", "2021-01-01T00:00:00Z")
+    response = await client.post("/api/v1/character/", json=body)
+    assert response.status_code == 403
+    assert response.json()["detail"] == "VOTE_WINDOW_CLOSED"
+    monkeypatch.setattr(settings, "vote_year", settings.vote_year + 1)
+    response = await client.post("/api/v1/character/", json=body)
+    assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_public_counts_exclude_removed_account(client):
+    from src.apps.submit.dao import SubmitDAO
+    from src.db_model.dojin_nomination import DojinNomination
+    from src.db_model.user import User
+
+    old_id, new_id = "user-owner-001", "user-other-001"
+    for uid in (old_id, new_id):
+        token = _make_vote_token(uid)
+        await _complete_questionnaire(client, token)
+        response = await client.post("/api/v1/character/", json={
+            "characters": [{"id": "博丽灵梦", "first": True}], "meta": {"vote_token": token},
+        })
+        assert response.status_code == 200
+
+    async with client._session_maker() as session:
+        user = await session.get(User, old_id)
+        user.removed = True
+        for uid in (old_id, new_id):
+            session.add(DojinNomination(vote_year=2026, slot=1, vote_id=uid, udid="work-1", url="https://example.com",
+                                        status="approved"))
+        await session.commit()
+        counts = await SubmitDAO(session).get_statistics()
+        assert counts["num_user"] == counts["num_finished_voting"] == counts["num_character"] == 1
+        approved = await SubmitDAO(session).list_approved_nominations(1, 10, vote_year=2026)
+        assert [(row.udid, row.cnt) for row in approved] == [("work-1", 1)]
+
+
+@pytest.mark.asyncio
+async def test_nomination_routes_share_slots_and_remove_withdrawn_approvals(
+    client, monkeypatch, patch_redis,
+):
+    from types import SimpleNamespace
+
+    from src.apps.scraper.service import ScraperService
+    from src.apps.submit.dao import SubmitDAO
+    from src.common.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "nomination_start_iso", "2020-01-01T00:00:00Z")
+    monkeypatch.setattr(settings, "nomination_end_iso", "2099-12-31T23:59:59Z")
+    monkeypatch.setattr(settings, "dojin_domain_allowlist_raw", "works.example")
+    voter = "user-owner-001"
+    token = _make_vote_token(voter)
+
+    async def scrape(self, url):
+        return SimpleNamespace(data=SimpleNamespace(udid=url.rsplit("/", 1)[1], ptime=None))
+
+    monkeypatch.setattr(ScraperService, "scrape_url", scrape)
+
+    def item(title):
+        return dict(url=f"https://works.example/{title}", title=title, dojin_type="MUSIC",
+                    author="author", reason="recommend")
+
+    async def submit_rest(items):
+        response = await client.post("/api/v1/dojin/", json={
+            "meta": {"vote_token": token}, "dojins": items,
+        })
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    assert (await submit_rest([item("A"), item("B")]))["accepted"] == 2
+    async with client._session_maker() as db:
+        dao = SubmitDAO(db)
+        for row in await dao.current_nominations(voter, settings.vote_year):
+            assert await dao.set_nomination_status(
+                row.id, "approved", "moderator", None, vote_year=settings.vote_year,
+            )
+    public = "/api/v1/nominations/approved"
+    assert {row["title"] for row in (await client.get(public)).json()["items"]} == {"A", "B"}
+
+    cache_key = f"nominations:approved:{settings.vote_year}:1:50"
+    assert await patch_redis.exists(cache_key)
+
+    new_items = [{**item(name), "dojinType": "MUSIC"} for name in ("A", "C")]
+    for entry in new_items:
+        del entry["dojin_type"]
+    edited = await client.post("/graphql", json={
+        "query": """mutation($c:DojinSubmitGQL!){submitDojin(content:$c){accepted skipped{index}}}""",
+        "variables": {"c": {"voteToken": token, "dojins": new_items}},
+    })
+    assert edited.json() == {"data": {"submitDojin": {"accepted": 1, "skipped": [{"index": 0}]}}}
+    assert not await patch_redis.exists(cache_key)
+    assert [row["title"] for row in (await client.get(public)).json()["items"]] == ["A"]
+
+    bad = {**item("D"), "url": "https://out-of-scope.example/D"}
+    partial = await submit_rest([item("E"), bad])
+    assert partial["accepted"] == 1 and partial["rejected"][0]["index"] == 1
+    assert (await submit_rest([bad]))["accepted"] == 0
+
+    query = "query($t:String!){getSubmitDojinVote(voteToken:$t){dojins{title}}}"
+    for read_token, expected in ((token, ["E", "C"]), (_make_vote_token("user-other-001"), [])):
+        result = await client.post("/graphql", json={"query": query, "variables": {"t": read_token}})
+        assert [r["title"] for r in result.json()["data"]["getSubmitDojinVote"]["dojins"]] == expected
+    monkeypatch.setattr(settings, "vote_year", settings.vote_year + 1)
+    result = await client.post("/api/v1/get-dojin/", json={"vote_token": _make_vote_token(voter)})
+    assert result.json()["dojins"] == []

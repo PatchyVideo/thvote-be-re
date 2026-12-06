@@ -29,7 +29,7 @@ class RawCharacterSubmit(Base):
     # 客户端环境指纹 {ua(服务端从请求头取), tz, screen, lang};反刷票取证,
     # 仅记录不拦截。JSON 便于以后加信号不改表(B-046)。
     client_env: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-    # 管理端作废软标记(B-049):可逆,仅记录。让它影响排名属 B-050 计票重写。
+    # 管理端作废软标记(B-049)：可逆，不触发重新计票。
     invalidated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
@@ -59,7 +59,7 @@ class RawMusicSubmit(Base):
     # 客户端环境指纹 {ua(服务端从请求头取), tz, screen, lang};反刷票取证,
     # 仅记录不拦截。JSON 便于以后加信号不改表(B-046)。
     client_env: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-    # 管理端作废软标记(B-049):可逆,仅记录。让它影响排名属 B-050 计票重写。
+    # 管理端作废软标记(B-049)：可逆，不触发重新计票。
     invalidated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
@@ -89,7 +89,7 @@ class RawCPSubmit(Base):
     # 客户端环境指纹 {ua(服务端从请求头取), tz, screen, lang};反刷票取证,
     # 仅记录不拦截。JSON 便于以后加信号不改表(B-046)。
     client_env: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-    # 管理端作废软标记(B-049):可逆,仅记录。让它影响排名属 B-050 计票重写。
+    # 管理端作废软标记(B-049)：可逆，不触发重新计票。
     invalidated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
@@ -119,7 +119,7 @@ class RawPaperSubmit(Base):
     # 客户端环境指纹 {ua(服务端从请求头取), tz, screen, lang};反刷票取证,
     # 仅记录不拦截。JSON 便于以后加信号不改表(B-046)。
     client_env: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-    # 管理端作废软标记(B-049):可逆,仅记录。让它影响排名属 B-050 计票重写。
+    # 管理端作废软标记(B-049)：可逆，不触发重新计票。
     invalidated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
@@ -131,6 +131,7 @@ class RawPaperSubmit(Base):
 
 class RawDojinSubmit(Base):
     __tablename__ = "raw_dojin"
+    vote_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     vote_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     attempt: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -149,7 +150,7 @@ class RawDojinSubmit(Base):
     # 客户端环境指纹 {ua(服务端从请求头取), tz, screen, lang};反刷票取证,
     # 仅记录不拦截。JSON 便于以后加信号不改表(B-046)。
     client_env: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-    # 管理端作废软标记(B-049):可逆,仅记录。让它影响排名属 B-050 计票重写。
+    # 管理端作废软标记(B-049)：可逆，不触发重新计票。
     invalidated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
@@ -208,7 +209,7 @@ class RawWorkSubmit(Base):
     # 客户端环境指纹 {ua(服务端从请求头取), tz, screen, lang};反刷票取证,
     # 仅记录不拦截。JSON 便于以后加信号不改表(B-046)。
     client_env: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-    # 管理端作废软标记(B-049):可逆,仅记录。让它影响排名属 B-050 计票重写。
+    # 管理端作废软标记(B-049)：可逆，不触发重新计票。
     invalidated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )

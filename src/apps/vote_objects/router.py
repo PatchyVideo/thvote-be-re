@@ -12,6 +12,7 @@ from typing import Optional
 
 import redis.asyncio as aioredis
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.apps.vote_objects.dao import VoteObjectsDAO
@@ -45,7 +46,7 @@ async def list_characters(
     redis: aioredis.Redis = Depends(get_redis),
 ) -> Response:
     year = vote_year or settings.vote_year
-    key = f"vote_objects:{year}:characters"
+    key = f"vote_objects:{year}:characters:v3"
     cached = await cache_get_raw(redis, key)
     if cached is not None:
         return _json_response(cached)
@@ -64,7 +65,7 @@ async def list_music(
     redis: aioredis.Redis = Depends(get_redis),
 ) -> Response:
     year = vote_year or settings.vote_year
-    key = f"vote_objects:{year}:music"
+    key = f"vote_objects:{year}:music:v2"
     cached = await cache_get_raw(redis, key)
     if cached is not None:
         return _json_response(cached)
@@ -73,6 +74,21 @@ async def list_music(
     if data:
         await cache_set_raw(redis, key, payload, VOTE_OBJECTS_CACHE_TTL)
     return _json_response(payload)
+
+
+class WorkPublicItem(BaseModel):
+    workId: int
+    name: str
+    type: str
+    imageUrl: str | None = None
+
+
+@router.get("/works", response_model=list[WorkPublicItem])
+async def list_works(
+    service: VoteObjectsService = Depends(get_vote_objects_service),
+) -> list[dict]:
+    """Complete work catalog, including works without current candidates."""
+    return await service.works()
 
 
 @router.get("/{category}/{candidate_id}")
@@ -85,6 +101,8 @@ async def get_detail(
     if category not in ("character", "music"):
         raise HTTPException(status_code=404, detail="UNKNOWN_CATEGORY")
     key = f"vote_objects:detail:{category}:{candidate_id}"
+    if category == "character":
+        key += ":v2"
     cached = await cache_get_raw(redis, key)
     if cached is not None:
         return _json_response(cached)

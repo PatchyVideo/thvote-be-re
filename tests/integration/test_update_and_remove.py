@@ -138,6 +138,7 @@ async def test_update_password_requires_old_when_set(user_service, patch_redis):
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("after_voting")
 async def test_update_email_uniqueness_check(user_service, patch_redis):
     a = await _make_user_via_email(user_service, patch_redis, "a@example.com", "a")
     b = await _make_user_via_email(user_service, patch_redis, "b@example.com", "b")

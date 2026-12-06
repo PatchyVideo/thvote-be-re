@@ -73,9 +73,10 @@ async def _seed_work_and_voteable(session):
     """Helper: create work + voteable_character + candidate in new schema."""
     await session.execute(text("INSERT INTO work (id, name, type) VALUES (1, '红魔乡', 'new')"))
     await session.execute(text(
-        "INSERT INTO voteable_character (id, name, work_id, image_url, aliases) "
+        "INSERT INTO voteable_character "
+        "(id, name, work_id, image_url, aliases, representative_color) "
         "VALUES (10, '灵梦', 1, 'https://cdn.example.com/reimu.png', "
-        "'[\"reimu\", \"红白\"]')"
+        "'[\"reimu\", \"红白\"]', '#B83D42')"
     ))
     await session.execute(text(
         "INSERT INTO voteable_character (id, name, work_id) VALUES (11, '魔理沙', 1)"
@@ -87,6 +88,9 @@ async def _seed_work_and_voteable(session):
         "INSERT INTO voteable_music (id, name, work_id, image_url, music_url, \"include\") "
         "VALUES (20, '曲A', 1, 'https://cdn.example.com/a.jpg', "
         "'https://cdn.example.com/a.mp3', '[\"专辑X\"]')"
+    ))
+    await session.execute(text(
+        "UPDATE work SET image_url='https://cdn.example.com/work.jpg' WHERE id=1"
     ))
     await session.commit()
 
@@ -161,6 +165,7 @@ async def test_characters_grouped_by_work(app):
     assert "filterMeta" in data
     assert len(data["filterMeta"]["kinds"]) > 0
     assert len(data["filterMeta"]["works"]) > 0
+    assert data["filterMeta"]["works"][0]["imageUrl"] == "https://cdn.example.com/work.jpg"
 
     # Check workIds in items
     for g in data["groups"]:
@@ -186,6 +191,8 @@ async def test_music_grouped_by_work(app):
     data = resp.json()
     names = [i["name"] for g in data["groups"] for i in g["items"]]
     assert "曲A" in names
+    assert data["filterMeta"]["works"][0]["imageUrl"] == "https://cdn.example.com/work.jpg"
+    assert data["groups"][0]["items"][0]["imageUrl"] == "https://cdn.example.com/a.jpg"
 
 
 @pytest.mark.asyncio
@@ -237,12 +244,14 @@ async def test_vote_objects_expose_resources_and_aliases(app):
     char = [i for g in chars["groups"] for i in g["items"] if i["name"] == "灵梦"][0]
     assert char["imageUrl"] == "https://cdn.example.com/reimu.png"
     assert char["aliases"] == ["reimu", "红白"]
+    assert char["representativeColor"] == "#B83D42"
     assert "musicUrl" not in char  # 角色不带曲目字段
 
     song = [i for g in music["groups"] for i in g["items"] if i["name"] == "曲A"][0]
     assert song["imageUrl"] == "https://cdn.example.com/a.jpg"
     assert song["musicUrl"] == "https://cdn.example.com/a.mp3"
     assert song["include"] == ["专辑X"]
+    assert "representativeColor" not in song
 
     # 详情端点同样下发
     async with AsyncClient(transport=ASGITransport(app=a), base_url="http://test") as ac:
@@ -253,10 +262,12 @@ async def test_vote_objects_expose_resources_and_aliases(app):
         detail = (await ac.get(f"/api/v1/vote-objects/character/{cid}")).json()
     assert detail["imageUrl"] == "https://cdn.example.com/reimu.png"
     assert detail["aliases"] == ["reimu", "红白"]
+    assert detail["representativeColor"] == "#B83D42"
 
     # 无资源时不报错、返回 null/[]
     empty = [i for g in chars["groups"] for i in g["items"] if i["name"] == "魔理沙"][0]
     assert empty["imageUrl"] is None and empty["aliases"] == []
+    assert empty["representativeColor"] is None
 
 
 @pytest.mark.asyncio
@@ -275,7 +286,7 @@ async def test_vote_objects_response_is_cached(app, patch_redis):
         assert r1.status_code == 200
 
     keys = [k async for k in patch_redis.scan_iter(match="vote_objects:*")]
-    assert "vote_objects:2026:characters" in keys
+    assert "vote_objects:2026:characters:v3" in keys
 
     async with AsyncClient(transport=ASGITransport(app=a), base_url="http://test") as ac:
         r2 = await ac.get("/api/v1/vote-objects/characters?vote_year=2026")

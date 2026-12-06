@@ -5,7 +5,7 @@ import concurrent.futures
 import logging
 from typing import Annotated, Optional, Set
 
-from pydantic import Field, field_validator
+from pydantic import Field, TypeAdapter, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -190,6 +190,7 @@ class Settings(BaseSettings):
 
     # 投票配置
     vote_year: int = Field(2026)
+    vote_submissions_paused: bool = False
     vote_start_iso: str = Field("2026-01-01T00:00:00Z")
     vote_end_iso: str = Field("2026-12-31T23:59:59Z")
     # 哪些认证来源的已验证身份能拿投票 token(spec 2026-09-06 §4/§11)。
@@ -518,12 +519,31 @@ def _on_nacos_config_change(config: dict[str, str]) -> None:
 
     重新加载从 Nacos 获取的配置。
     """
+    global _settings_instance
     logger.info(
         "Nacos config changed, %d keys reloaded. "
         "Note: Some configs require application restart to take effect.",
         len(config),
     )
     _mark_reloadable_keys(set(config.keys()))
+    if _settings_instance is None:
+        return
+    # The watcher receives the full Nacos document. Publish one coherent window
+    # to new requests without reconfiguring unrelated clients.
+    updates: dict[str, str | bool] = {
+        key.lower(): config[key] for key in ("VOTE_START_ISO", "VOTE_END_ISO")
+        if key in config
+    }
+    if "VOTE_SUBMISSIONS_PAUSED" in config:
+        try:
+            updates["vote_submissions_paused"] = TypeAdapter(bool).validate_python(
+                config["VOTE_SUBMISSIONS_PAUSED"]
+            )
+        except ValueError:
+            logger.error("Invalid VOTE_SUBMISSIONS_PAUSED; pausing submissions")
+            updates["vote_submissions_paused"] = True
+    if updates:
+        _settings_instance = _settings_instance.model_copy(update=updates)
 
 
 # 导出回调供外部注册

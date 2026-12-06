@@ -1,0 +1,387 @@
+[
+  {
+    "name": "8BIT MUSIC POWER FINAL",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a514b3f6a9.jpg"
+  },
+  {
+    "name": "Cradle - 东方幻乐祀典",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa8a3ca2.jpg"
+  },
+  {
+    "name": "INDIE Live Expo",
+    "type": "others",
+    "image_url": null
+  },
+  {
+    "name": "The Grimoire of Marisa",
+    "type": "book",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5143c20d1.jpg"
+  },
+  {
+    "name": "Torte Le Magic",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa48bd1f.jpg"
+  },
+  {
+    "name": "七夕坂梦幻能",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a513ea184c.png"
+  },
+  {
+    "name": "东方三月精",
+    "type": "book",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a51402ab3f.jpg"
+  },
+  {
+    "name": "东方儚月抄",
+    "type": "book",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa5826fa.jpg"
+  },
+  {
+    "name": "东方兽王园",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a51309c44c.png"
+  },
+  {
+    "name": "东方凭依华",
+    "type": "new",
+    "image_url": null
+  },
+  {
+    "name": "东方刚欲异闻",
+    "type": "new",
+    "image_url": null
+  },
+  {
+    "name": "东方地灵殿",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a511b6b6f5.png"
+  },
+  {
+    "name": "东方外来韦编",
+    "type": "book",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a514541a93.jpg"
+  },
+  {
+    "name": "东方天空璋",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a9e28786.png"
+  },
+  {
+    "name": "东方妖妖梦",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5117b3291.png"
+  },
+  {
+    "name": "东方封魔录",
+    "type": "old",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa24f0c9.jpg"
+  },
+  {
+    "name": "东方幻想乡",
+    "type": "old",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5112b8c60.jpg"
+  },
+  {
+    "name": "东方幻想麻将",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5149d0d43.jpg"
+  },
+  {
+    "name": "东方心绮楼",
+    "type": "new",
+    "image_url": null
+  },
+  {
+    "name": "东方怪绮谈",
+    "type": "old",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa7ef3b6.jpg"
+  },
+  {
+    "name": "东方文花帖",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a92235b7.png"
+  },
+  {
+    "name": "东方文花帖DS",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a92b95c9.png"
+  },
+  {
+    "name": "东方文花帖（书籍）",
+    "type": "book",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa0b64c0.jpg"
+  },
+  {
+    "name": "东方星莲船",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a511d28777.png"
+  },
+  {
+    "name": "东方智灵奇传",
+    "type": "book",
+    "image_url": null
+  },
+  {
+    "name": "东方梦时空",
+    "type": "old",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa91859b.jpg"
+  },
+  {
+    "name": "东方永夜抄",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a9faa983.png"
+  },
+  {
+    "name": "东方求闻史纪",
+    "type": "book",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa4e404a.jpg"
+  },
+  {
+    "name": "东方深秘录",
+    "type": "new",
+    "image_url": null
+  },
+  {
+    "name": "东方灵异传",
+    "type": "old",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a50d4e27fc.jpg"
+  },
+  {
+    "name": "东方神灵庙",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a9ccbefc.png"
+  },
+  {
+    "name": "东方紫香花",
+    "type": "book",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa2bf9a9.jpg"
+  },
+  {
+    "name": "东方红魔乡",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a511594598.png"
+  },
+  {
+    "name": "东方绀珠传",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa0eb535.png"
+  },
+  {
+    "name": "东方绯想天",
+    "type": "new",
+    "image_url": null
+  },
+  {
+    "name": "东方花映塚",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a8c52b6f.png"
+  },
+  {
+    "name": "东方茨歌仙",
+    "type": "book",
+    "image_url": null
+  },
+  {
+    "name": "东方萃梦想",
+    "type": "new",
+    "image_url": null
+  },
+  {
+    "name": "东方虹龙洞",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a512cd5ee9.png"
+  },
+  {
+    "name": "东方辉针城",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a9c680ce.png"
+  },
+  {
+    "name": "东方醉蝶华",
+    "type": "book",
+    "image_url": null
+  },
+  {
+    "name": "东方铃奈庵",
+    "type": "book",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a514258d4a.jpg"
+  },
+  {
+    "name": "东方锦上京",
+    "type": "new",
+    "image_url": null
+  },
+  {
+    "name": "东方非想天则",
+    "type": "new",
+    "image_url": null
+  },
+  {
+    "name": "东方音焰火",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa65ea92.jpg"
+  },
+  {
+    "name": "东方风神录",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a8c88527.png"
+  },
+  {
+    "name": "东方香霖堂",
+    "type": "book",
+    "image_url": null
+  },
+  {
+    "name": "东方鬼形兽",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5128c773d.png"
+  },
+  {
+    "name": "伊奘诺物质",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a970c2f1.png"
+  },
+  {
+    "name": "全人类的天乐录",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a8c3c5fc.png"
+  },
+  {
+    "name": "其他",
+    "type": "others",
+    "image_url": null
+  },
+  {
+    "name": "卯酉东海道",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5132e737f.png"
+  },
+  {
+    "name": "大空魔术",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5136bd08e.png"
+  },
+  {
+    "name": "妖精大战争",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a9a5830b.png"
+  },
+  {
+    "name": "完全凭依唱片名录",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5126d063b.png"
+  },
+  {
+    "name": "幺乐团的历史",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5134eb3c9.png"
+  },
+  {
+    "name": "幻想曲拔萃",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5119ae45f.png"
+  },
+  {
+    "name": "弹幕天邪鬼",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a51231f7e0.png"
+  },
+  {
+    "name": "弹幕狂们的黑市",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a512e9899a.png"
+  },
+  {
+    "name": "旧约酒馆",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a9687d07.png"
+  },
+  {
+    "name": "暗黑能乐集心绮楼",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5120a96ff.png"
+  },
+  {
+    "name": "未知之花 魅知之旅",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa129c9c.png"
+  },
+  {
+    "name": "核热造神非想天则",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a511ee4d2e.png"
+  },
+  {
+    "name": "梦违科学世纪",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a9eb3e2b.png"
+  },
+  {
+    "name": "深秘乐曲集",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5124d3631.png"
+  },
+  {
+    "name": "深秘乐曲集·补",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa5dd9d4.jpg"
+  },
+  {
+    "name": "燕石博物志",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a513ac3c1e.png"
+  },
+  {
+    "name": "神魔讨绮传",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa3288f5.jpg"
+  },
+  {
+    "name": "秋霜玉",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5146af284.jpg"
+  },
+  {
+    "name": "秘封噩梦日记",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a95f12be.png"
+  },
+  {
+    "name": "稀翁玉",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4aa1d8039.jpg"
+  },
+  {
+    "name": "莲台野夜行",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a9c1872c.png"
+  },
+  {
+    "name": "蓬莱人形",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a4a8e7e2d5.png"
+  },
+  {
+    "name": "虹色的北斗七星",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a513cca841.png"
+  },
+  {
+    "name": "贪欲之兽的音乐",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a512ada53e.png"
+  },
+  {
+    "name": "鸟船遗迹",
+    "type": "CD",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a5138c2ddf.png"
+  },
+  {
+    "name": "黄昏酒场",
+    "type": "new",
+    "image_url": "https://image.touhou.ai/i/2026/11/28/6b0a514860728.png"
+  }
+]

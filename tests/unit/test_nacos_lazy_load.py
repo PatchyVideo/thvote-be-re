@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+import pytest
+
 
 def test_get_settings_calls_nacos_exactly_once():
     """get_settings() must call _load_nacos_sync exactly once across multiple calls."""
@@ -36,3 +38,21 @@ def test_accessing_module_does_not_call_nacos():
 
     cfg._settings_instance = None
     cfg._nacos_loaded = False
+
+
+@pytest.mark.asyncio
+async def test_listener_updates_running_vote_controls(monkeypatch):
+    import src.common.config as cfg
+    from src.common.nacos import NacosConfigListener
+
+    monkeypatch.setattr(cfg, "_settings_instance", cfg.get_settings().model_copy())
+    monkeypatch.setattr(cfg, "_hot_reloadable_keys", set())
+    monkeypatch.setenv("VOTE_SUBMISSIONS_PAUSED", "false")
+    monkeypatch.setenv("VOTE_END_ISO", cfg.get_settings().vote_end_iso)
+    listener = NacosConfigListener("", "", "test", "test", on_change=cfg.nacos_config_change_callback)
+    await listener._on_sdk_config_change("", "test", "test",
+        '{"VOTE_SUBMISSIONS_PAUSED":true,"VOTE_END_ISO":"2027-01-01T00:00:00Z"}')
+    assert cfg.get_settings().vote_submissions_paused is True
+    assert cfg.get_settings().vote_end_iso == "2027-01-01T00:00:00Z"
+    await listener._on_sdk_config_change("", "test", "test", '{"VOTE_SUBMISSIONS_PAUSED":false}')
+    assert cfg.get_settings().vote_submissions_paused is False

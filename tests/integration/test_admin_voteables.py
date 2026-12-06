@@ -26,7 +26,10 @@ __all__ = ["engine", "app", "db_session", "admin_secret"]
 
 async def _seed(db_session) -> dict:
     """一个 work + 两个角色(一个挂 work 一个不挂)+ 一个音乐。"""
-    work = Work(name="东方风神录", type="old")
+    work = Work(
+        name="东方风神录", type="old",
+        image_url="https://cdn.example.com/work.jpg",
+    )
     db_session.add(work)
     await db_session.flush()
     sanae = VoteableCharacter(
@@ -35,6 +38,7 @@ async def _seed(db_session) -> dict:
         type="new",
         work_id=work.id,
         image_url="https://cdn.example.com/sanae.png",
+        representative_color="#679253",
         aliases=["早苗", "sanae"],
     )
     reimu = VoteableCharacter(name="博丽灵梦", work_id=None)
@@ -73,8 +77,9 @@ async def test_export_catalog_business_facts_and_reimport(
     }
     expected = {
         "work": [
-            {"name": "东方风神录", "type": "old"},
-            {"name": "未关联作品", "type": "book"},
+            {"name": "东方风神录", "type": "old",
+             "image_url": "https://cdn.example.com/work.jpg"},
+            {"name": "未关联作品", "type": "book", "image_url": None},
         ],
         "character": [
             {
@@ -82,10 +87,12 @@ async def test_export_catalog_business_facts_and_reimport(
                 "type": "new", "aliases": ["早苗", "sanae"],
                 "work": "东方风神录", "work_type": "old",
                 "image_url": "https://cdn.example.com/sanae.png",
+                "representative_color": "#679253",
             },
             {
                 **common, "name": "博丽灵梦", "work": None,
                 "work_type": None, "image_url": None,
+                "representative_color": None,
             },
         ],
         "music": [{
@@ -158,11 +165,13 @@ async def test_import_works_preview_apply_and_preserve_links(
         )
         assert preview.status_code == 200
         assert preview.json() == {
-            "create": [{"name": "新增作品", "type": "book"}],
+            "create": [{"name": "新增作品", "type": "book", "image_url": None}],
             "update": [{
                 "name": "东方风神录", "type": "new", "previous_type": "old",
+                "image_url": "https://cdn.example.com/work.jpg",
+                "previous_image_url": "https://cdn.example.com/work.jpg",
             }],
-            "unchanged": [{"name": "不变作品", "type": "CD"}],
+            "unchanged": [{"name": "不变作品", "type": "CD", "image_url": None}],
             "errors": [], "applied": False,
         }
         before = (await db_session.execute(select(Work))).scalars().all()
@@ -366,6 +375,24 @@ async def test_update_voteable_work(app, db_session, admin_secret):
             headers=headers,
         )
         assert resp.status_code == 409
+        resp = await ac.put(
+            f"/api/v1/admin/voteables/{ids['reimu_id']}/resources",
+            json={"category": "character", "representative_color": "red"},
+            headers=headers,
+        )
+        assert resp.status_code == 422
+        assert resp.json()["detail"] == "INVALID_REPRESENTATIVE_COLOR"
+        resp = await ac.put(
+            f"/api/v1/admin/voteables/{ids['sanae_id']}/resources",
+            json={"category": "character", "representative_color": None},
+            headers=headers,
+        )
+        assert resp.status_code == 200
+        rows = (await ac.get(
+            "/api/v1/admin/voteables?category=character", headers=headers
+        )).json()
+        sanae = next(row for row in rows["items"] if row["id"] == ids["sanae_id"])
+        assert sanae["representativeColor"] is None
         # 不存在的 voteable → 404
         resp = await ac.post(
             "/api/v1/admin/voteables/99999",
@@ -417,7 +444,8 @@ async def test_update_voteable_resources_character(app, db_session, admin_secret
             f"/api/v1/admin/voteables/{ids['reimu_id']}/resources",
             json={"category": "character",
                   "image_url": "https://cdn.example.com/reimu.png",
-                  "aliases": ["灵梦", "红白"]},
+                  "aliases": ["灵梦", "红白"],
+                  "representative_color": "#b83d42"},
             headers=headers,
         )
         assert resp.status_code == 200 and resp.json()["ok"] is True
@@ -436,11 +464,13 @@ async def test_update_voteable_resources_character(app, db_session, admin_secret
     )).scalar_one()
     assert reimu.image_url == "https://cdn.example.com/reimu.png"
     assert reimu.aliases == ["灵梦", "红白"]
+    assert reimu.representative_color == "#B83D42"
     sanae = (await db_session.execute(
         select(VoteableCharacter).where(VoteableCharacter.id == ids["sanae_id"])
     )).scalar_one()
     assert sanae.image_url is None  # 清空
     assert sanae.aliases == ["青蛙子"]  # 管理端语义=整体替换
+    assert sanae.representative_color == "#679253"  # 未提供色值，保留
 
 
 @pytest.mark.asyncio
@@ -541,3 +571,52 @@ async def test_cache_stats_and_flush(app, db_session, admin_secret):
             "/api/v1/admin/cache/flush", json={"scope": "all"}
         )
         assert noauth.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_work_cover_crud_and_import(app, db_session, admin_secret):
+    headers = {"X-Admin-Secret": admin_secret}
+    first = "https://cdn.example.com/cover.jpg"
+    second = "https://cdn.example.com/cover2.png"
+    async with _client(app) as ac:
+        created = await ac.post(
+            "/api/v1/admin/works", headers=headers,
+            json={"name": "作品封面", "type": "CD", "image_url": first},
+        )
+        assert created.status_code == 200
+        wid = created.json()["workId"]
+        listed = await ac.get("/api/v1/admin/works", headers=headers)
+        assert listed.json()["items"][0]["imageUrl"] == first
+        same = await ac.post(
+            f"/api/v1/admin/works/{wid}", headers=headers, json={"type": "book"},
+        )
+        assert same.status_code == 200
+        public = await ac.get("/api/v1/vote-objects/works")
+        assert public.json() == [{
+            "workId": wid, "name": "作品封面", "type": "book", "imageUrl": first,
+        }]
+        bad = await ac.post(
+            f"/api/v1/admin/works/{wid}", headers=headers,
+            json={"image_url": "javascript:alert(1)"},
+        )
+        assert bad.status_code == 422
+        body = {"content": json.dumps([
+            {"name": "作品封面", "type": "book", "image_url": second},
+        ])}
+        preview = await ac.post(
+            "/api/v1/admin/works/import", headers=headers, json=body,
+        )
+        assert preview.json()["update"][0]["previous_image_url"] == first
+        assert preview.json()["update"][0]["image_url"] == second
+        assert (await ac.get("/api/v1/vote-objects/works")).json()[0]["imageUrl"] == first
+        applied = await ac.post(
+            "/api/v1/admin/works/import", headers=headers,
+            json={**body, "dry_run": False},
+        )
+        assert applied.json()["applied"] is True
+        assert (await ac.get("/api/v1/vote-objects/works")).json()[0]["imageUrl"] == second
+        clear = await ac.post(
+            f"/api/v1/admin/works/{wid}", headers=headers, json={"image_url": None},
+        )
+        assert clear.status_code == 200
+        assert (await ac.get("/api/v1/vote-objects/works")).json()[0]["imageUrl"] is None

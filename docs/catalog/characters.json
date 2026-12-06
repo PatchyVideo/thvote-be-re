@@ -1,0 +1,3725 @@
+[
+  {
+    "name": "Flower～战车",
+    "name_jp": "ふらわ～戦車",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4be69c0.png",
+    "work": "东方封魔录",
+    "work_type": "old"
+  },
+  {
+    "name": "Label子",
+    "name_jp": "レーベルイラストの娘",
+    "type": "CD",
+    "first_appearance": "20020811",
+    "aliases": [
+      "蓬莱人形C62版碟面少女",
+      "蓬莱人形レーベルイラストの娘",
+      "ほうらいにんぎょうれえべるいらすとのむすめ",
+      "DiPP label girl"
+    ],
+    "old_id": null,
+    "image_url": null,
+    "work": "蓬莱人形",
+    "work_type": "CD"
+  },
+  {
+    "name": "Reisen",
+    "name_jp": "レイセン",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [
+      "二号",
+      "泠仙"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc1ace3d.png",
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "UFO",
+    "name_jp": "UFO",
+    "type": "others",
+    "first_appearance": "20990101",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "其他",
+    "work_type": "others"
+  },
+  {
+    "name": "丁礼田舞",
+    "name_jp": "丁礼田　舞",
+    "type": "new",
+    "first_appearance": "20170811",
+    "aliases": [
+      "ていれいだまい",
+      "Teireida Mai"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f83eab66b.png",
+    "work": "东方天空璋",
+    "work_type": "new"
+  },
+  {
+    "name": "万岁乐",
+    "name_jp": "万歳楽",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "三头慧之子",
+    "name_jp": "三頭 慧ノ子",
+    "type": "new",
+    "first_appearance": "20230817",
+    "aliases": [
+      "三頭慧ノ子",
+      "みつがしらえのこ",
+      "Mitsugashira Enoko"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f796c7263.png",
+    "work": "东方兽王园",
+    "work_type": "new"
+  },
+  {
+    "name": "上白泽慧音",
+    "name_jp": "上白沢　慧音",
+    "type": "new",
+    "first_appearance": "20040815",
+    "aliases": [
+      "上白沢慧音",
+      "かみしらさわけいね",
+      "kamishirasawa keine",
+      "Keine Kamishirasawa",
+      "老师"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f8726a0.png",
+    "work": "东方永夜抄",
+    "work_type": "new"
+  },
+  {
+    "name": "东风谷早苗",
+    "name_jp": "東風谷　早苗",
+    "type": "new",
+    "first_appearance": "20070817",
+    "aliases": [
+      "東風谷早苗",
+      "こちやさなえ",
+      "Kochiya Sanae",
+      "早喵"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c7c9f3f.png",
+    "work": "东方风神录",
+    "work_type": "new"
+  },
+  {
+    "name": "丰聪耳神子",
+    "name_jp": "豊聡耳　神子",
+    "type": "new",
+    "first_appearance": "20110813",
+    "aliases": [
+      "豊聡耳神子",
+      "とよさとみみのみこ",
+      "Toyosatomimi no Miko",
+      "二婶子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1e4c11d.png",
+    "work": "东方神灵庙",
+    "work_type": "new"
+  },
+  {
+    "name": "久米 / 竿打",
+    "name_jp": "久米 / 竿打",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "九十九八桥",
+    "name_jp": "九十九　八橋",
+    "type": "new",
+    "first_appearance": "20130812",
+    "aliases": [
+      "九十九八橋",
+      "つくもやつはし",
+      "Tsukumo Yatsuhashi",
+      "998"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c75882a.png",
+    "work": "东方辉针城",
+    "work_type": "new"
+  },
+  {
+    "name": "九十九弁弁",
+    "name_jp": "九十九　弁々",
+    "type": "new",
+    "first_appearance": "20130812",
+    "aliases": [
+      "九十九弁々",
+      "つくもべんべん",
+      "Tsukumo Benben",
+      "998"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c2f0a9a.png",
+    "work": "东方辉针城",
+    "work_type": "new"
+  },
+  {
+    "name": "二岩猯藏",
+    "name_jp": "二ッ岩　マミゾウ",
+    "type": "new",
+    "first_appearance": "20110813",
+    "aliases": [
+      "二ッ岩マミゾウ",
+      "ふたついわまみぞう",
+      "futatsuiwa mamizou",
+      "Hutatsuiwa Mamizou",
+      "大狸子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f680415.png",
+    "work": "东方神灵庙",
+    "work_type": "new"
+  },
+  {
+    "name": "云居一轮",
+    "name_jp": "雲居　一輪",
+    "type": "new",
+    "first_appearance": "20090815",
+    "aliases": [
+      "雲居一輪",
+      "くもいいちりん",
+      "Kumoi Ichirin"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f849b9a07.png",
+    "work": "东方星莲船",
+    "work_type": "new"
+  },
+  {
+    "name": "云山",
+    "name_jp": "雲山",
+    "type": "new",
+    "first_appearance": "20090815",
+    "aliases": [
+      "雲山",
+      "うんざん",
+      "Unzan"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84676a3c.png",
+    "work": "东方星莲船",
+    "work_type": "new"
+  },
+  {
+    "name": "人偶（含上海人偶、哥利亚人偶）",
+    "name_jp": "人形",
+    "type": "others",
+    "first_appearance": "20990101",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "其他",
+    "work_type": "others"
+  },
+  {
+    "name": "今泉影狼",
+    "name_jp": "今泉　影狼",
+    "type": "new",
+    "first_appearance": "20130812",
+    "aliases": [
+      "いまいずみかげろう",
+      "Imaizumi Kagerou"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f789ea2f3.png",
+    "work": "东方辉针城",
+    "work_type": "new"
+  },
+  {
+    "name": "伊吹萃香",
+    "name_jp": "伊吹　萃香",
+    "type": "new",
+    "first_appearance": "20041230",
+    "aliases": [
+      "いぶきすいか",
+      "Ibuki Suika",
+      "西瓜"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a151bdc8.png",
+    "work": "东方萃梦想",
+    "work_type": "new"
+  },
+  {
+    "name": "伊豆能卖",
+    "name_jp": "伊豆能売",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "依神女苑",
+    "name_jp": "依神 女苑",
+    "type": "new",
+    "first_appearance": "20171229",
+    "aliases": [
+      "よりがみじょおん",
+      "Yorigami Jyoon"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f843e8b32.png",
+    "work": "东方凭依华",
+    "work_type": "new"
+  },
+  {
+    "name": "依神紫苑",
+    "name_jp": "依神 紫苑",
+    "type": "new",
+    "first_appearance": "20171229",
+    "aliases": [
+      "よりがみしおん",
+      "Yorigami Shion"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f752e4a05.png",
+    "work": "东方凭依华",
+    "work_type": "new"
+  },
+  {
+    "name": "依莉斯",
+    "name_jp": "エリス",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [
+      "エリス",
+      "えりす",
+      "elis",
+      "Elis"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a92a5793.png",
+    "work": "东方灵异传",
+    "work_type": "old"
+  },
+  {
+    "name": "假扮魔理沙的妖狐",
+    "name_jp": "",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "克劳恩皮丝",
+    "name_jp": "クラウンピース",
+    "type": "new",
+    "first_appearance": "20150814",
+    "aliases": [
+      "クラウンピース",
+      "kuraunpiisu",
+      "Clownpiece",
+      "美国妖精"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a20859c7.png",
+    "work": "东方绀珠传",
+    "work_type": "new"
+  },
+  {
+    "name": "兜风四人组",
+    "name_jp": "四人の若者",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "八云紫",
+    "name_jp": "八雲　紫",
+    "type": "new",
+    "first_appearance": "20030817",
+    "aliases": [
+      "八雲紫",
+      "やくもゆかり",
+      "yakumo yukari",
+      "Yukari Yakumo",
+      "紫妈",
+      "8",
+      "BBA",
+      "老太婆"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4827fce.png",
+    "work": "东方妖妖梦",
+    "work_type": "new"
+  },
+  {
+    "name": "八云蓝",
+    "name_jp": "八雲　藍",
+    "type": "new",
+    "first_appearance": "20030817",
+    "aliases": [
+      "八雲藍",
+      "やくもらん",
+      "Yakumo Ran",
+      "素裸天狐",
+      "8",
+      "素果天狐",
+      "蓝妈",
+      "九尾策士"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8bec2af.png",
+    "work": "东方妖妖梦",
+    "work_type": "new"
+  },
+  {
+    "name": "八坂神奈子",
+    "name_jp": "八坂　神奈子",
+    "type": "new",
+    "first_appearance": "20070817",
+    "aliases": [
+      "やさかかなこ",
+      "Yasaka Kanako",
+      "钢加农"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74a25ef9.png",
+    "work": "东方风神录",
+    "work_type": "new"
+  },
+  {
+    "name": "八尺大人",
+    "name_jp": "八尺さま",
+    "type": "new",
+    "first_appearance": "20150510",
+    "aliases": [
+      "八尺さま",
+      "はっしゃくさま",
+      "Hasshaku-sama"
+    ],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方深秘录",
+    "work_type": "new"
+  },
+  {
+    "name": "八意永琳",
+    "name_jp": "八意　永琳",
+    "type": "new",
+    "first_appearance": "20040815",
+    "aliases": [
+      "やごころえいりん",
+      "yagokoro eirin",
+      "Eirin Yagokoro",
+      "师匠"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7ec67d85.png",
+    "work": "东方永夜抄",
+    "work_type": "new"
+  },
+  {
+    "name": "冈崎梦美",
+    "name_jp": "岡崎　夢美",
+    "type": "old",
+    "first_appearance": "19971229",
+    "aliases": [
+      "岡崎夢美",
+      "おかざきゆめみ",
+      "okazaki yumemi",
+      "Yumemi Okazaki",
+      "教授",
+      "草莓"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74de9613.png",
+    "work": "东方梦时空",
+    "work_type": "old"
+  },
+  {
+    "name": "冴月麟",
+    "name_jp": "冴月　麟",
+    "type": "new",
+    "first_appearance": "20020811",
+    "aliases": [
+      "さつきりん",
+      "さえつきりん",
+      "さえづきりん",
+      "satsukirin",
+      "saetsukirin",
+      "saezukirin",
+      "阿卡鳞"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6ba20bac.png",
+    "work": "东方红魔乡",
+    "work_type": "new"
+  },
+  {
+    "name": "北白河千百合",
+    "name_jp": "北白河　ちゆり",
+    "type": "old",
+    "first_appearance": "19971229",
+    "aliases": [
+      "北白河ちゆり",
+      "きたしらかわちゆり",
+      "kitashirakawa chiyuri",
+      "Chiyuri Kitashirakawa",
+      "折凳"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7eb60724.png",
+    "work": "东方梦时空",
+    "work_type": "old"
+  },
+  {
+    "name": "十六夜咲夜",
+    "name_jp": "十六夜　咲夜",
+    "type": "new",
+    "first_appearance": "20020811",
+    "aliases": [
+      "いざよいさくや",
+      "Izayoi Sakuya",
+      "PAD长",
+      "16"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c42b76ef.png",
+    "work": "东方红魔乡",
+    "work_type": "new"
+  },
+  {
+    "name": "卓柏卡布拉",
+    "name_jp": "チュパカブラ",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "卖脚婆",
+    "name_jp": "足売り婆さん",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "博丽灵梦",
+    "name_jp": "博麗　霊夢",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [
+      "博麗霊夢",
+      "はくれいれいむ",
+      "Hakurei Reimu",
+      "红白",
+      "博丽霊梦",
+      "城管"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74cc8146.png",
+    "work": "东方灵异传",
+    "work_type": "old"
+  },
+  {
+    "name": "占卜师（易者）",
+    "name_jp": "易者",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "卡娜·安娜贝拉尔",
+    "name_jp": "カナ・アナベラル",
+    "type": "old",
+    "first_appearance": "19971229",
+    "aliases": [
+      "卡娜 · 安娜贝拉尔",
+      "カナ · アナベラル",
+      "kana anaberaru",
+      "Kana Anaberal",
+      "梦消失"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a9236334.png",
+    "work": "东方梦时空",
+    "work_type": "old"
+  },
+  {
+    "name": "古明地恋",
+    "name_jp": "古明地　こいし",
+    "type": "new",
+    "first_appearance": "20080816",
+    "aliases": [
+      "古明地こいし",
+      "こめいじこいし",
+      "Komeiji Koishi",
+      "恋恋",
+      "小石",
+      "514"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84b36bf9.png",
+    "work": "东方地灵殿",
+    "work_type": "new"
+  },
+  {
+    "name": "古明地觉",
+    "name_jp": "古明地　さとり",
+    "type": "new",
+    "first_appearance": "20080816",
+    "aliases": [
+      "古明地悟",
+      "古明地さとり",
+      "こめいじさとり",
+      "Komeiji Satori",
+      "觉觉",
+      "小五",
+      "5"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7facab64.png",
+    "work": "东方地灵殿",
+    "work_type": "new"
+  },
+  {
+    "name": "吉吊八千慧",
+    "name_jp": "吉弔　八千慧",
+    "type": "new",
+    "first_appearance": "20190812",
+    "aliases": [
+      "吉弔八千慧",
+      "Kitcho Yachie",
+      "きっちょうやちえ"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c41c16b1.png",
+    "work": "东方鬼形兽",
+    "work_type": "new"
+  },
+  {
+    "name": "命莲",
+    "name_jp": "命蓮",
+    "type": "new",
+    "first_appearance": "20090815",
+    "aliases": [
+      "命蓮",
+      "みょうれん",
+      "Myouren"
+    ],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方星莲船",
+    "work_type": "new"
+  },
+  {
+    "name": "咪咪号",
+    "name_jp": "ミミちゃん",
+    "type": "old",
+    "first_appearance": "19971229",
+    "aliases": [
+      "ミミちゃん",
+      "みみｄちゃん",
+      "Mimi-chan"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a871be43.png",
+    "work": "东方梦时空",
+    "work_type": "old"
+  },
+  {
+    "name": "哆来咪·苏伊特",
+    "name_jp": "ドレミー・スイート",
+    "type": "new",
+    "first_appearance": "20150814",
+    "aliases": [
+      "哆来咪 · 苏伊特",
+      "ドレミー · スイート",
+      "doremii suiito",
+      "Doremy Sweet",
+      "123"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c6ca330.png",
+    "work": "东方绀珠传",
+    "work_type": "new"
+  },
+  {
+    "name": "四季映姬·夜摩仙那度",
+    "name_jp": "四季映姫・ヤマザナドゥ",
+    "type": "new",
+    "first_appearance": "20050814",
+    "aliases": [
+      "四季映姬 · 亚玛萨那度",
+      "四季映姫 · ヤマザナドゥ",
+      "しきえいき · やまざなどぅ",
+      "shikieiki yamazanadu",
+      "Shikieiki Yamaxanadu",
+      "阎魔",
+      "阎萝王",
+      "四季映姬·亚玛萨那度",
+      "四季映姫 · 亚玛萨那度",
+      "四季映姬 · 夜摩仙那度"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74397a30.png",
+    "work": "东方花映塚",
+    "work_type": "new"
+  },
+  {
+    "name": "因幡天为（因幡帝）",
+    "name_jp": "因幡　てゐ",
+    "type": "new",
+    "first_appearance": "20040815",
+    "aliases": [
+      "黑兔子",
+      "帝帝",
+      "腹黑兔"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f741b12bc.png",
+    "work": "东方永夜抄",
+    "work_type": "new"
+  },
+  {
+    "name": "圣白莲",
+    "name_jp": "聖　白蓮",
+    "type": "new",
+    "first_appearance": "20090815",
+    "aliases": [
+      "聖白蓮",
+      "ひじりびゃくれん",
+      "hijiri byakuren",
+      "Hiziri Byakuren",
+      "莲妈",
+      "摩托车"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7976a8dd.png",
+    "work": "东方星莲船",
+    "work_type": "new"
+  },
+  {
+    "name": "地精",
+    "name_jp": "ホフゴブリン",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "坂田合欢",
+    "name_jp": "坂田　ネムノ",
+    "type": "new",
+    "first_appearance": "20170811",
+    "aliases": [
+      "坂田ネムノ",
+      "さかたねむの",
+      "Sakata Nemuno",
+      "坂田合欢野",
+      "坂田合欢乃"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f73fa881d.png",
+    "work": "东方天空璋",
+    "work_type": "new"
+  },
+  {
+    "name": "埴安神袿姬",
+    "name_jp": "埴安神　袿姫",
+    "type": "new",
+    "first_appearance": "20190812",
+    "aliases": [
+      "埴安神袿姫",
+      "はにやすしんけいき",
+      "Haniyasushin Keiki"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc57ebc9.png",
+    "work": "东方鬼形兽",
+    "work_type": "new"
+  },
+  {
+    "name": "堀川雷鼓",
+    "name_jp": "堀川　雷鼓",
+    "type": "new",
+    "first_appearance": "20130812",
+    "aliases": [
+      "ほりかわらいこ",
+      "Horikawa Raiko"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f4709ef.png",
+    "work": "东方辉针城",
+    "work_type": "new"
+  },
+  {
+    "name": "多多良小伞",
+    "name_jp": "多々良　小傘",
+    "type": "new",
+    "first_appearance": "20090815",
+    "aliases": [
+      "多々良小傘",
+      "たたらこがさ",
+      "Tatara Kogasa",
+      "小伞"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f790c474e.png",
+    "work": "东方星莲船",
+    "work_type": "new"
+  },
+  {
+    "name": "大妖精",
+    "name_jp": "大妖精",
+    "type": "new",
+    "first_appearance": "20020811",
+    "aliases": [
+      "だいようせい",
+      "Daiyousei",
+      "大酱"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f8410912e.png",
+    "work": "东方红魔乡",
+    "work_type": "new"
+  },
+  {
+    "name": "大老爷",
+    "name_jp": "大旦那",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "大鲶鱼",
+    "name_jp": "大ナマズ",
+    "type": "new",
+    "first_appearance": "20090815",
+    "aliases": [],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74d70590.png",
+    "work": "东方非想天则",
+    "work_type": "new"
+  },
+  {
+    "name": "大鹫灵",
+    "name_jp": "オオワシ霊",
+    "type": "new",
+    "first_appearance": "20190812",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方鬼形兽",
+    "work_type": "new"
+  },
+  {
+    "name": "天宇受卖命",
+    "name_jp": "天宇受売命",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "天弓千亦",
+    "name_jp": "天弓　千亦",
+    "type": "new",
+    "first_appearance": "20210504",
+    "aliases": [
+      "てんきゅうちまた",
+      "Tenkyu Chimata"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7483ffc5.png",
+    "work": "东方虹龙洞",
+    "work_type": "new"
+  },
+  {
+    "name": "天火人血枪",
+    "name_jp": "天火人 ちやり",
+    "type": "new",
+    "first_appearance": "20230817",
+    "aliases": [
+      "天火人ちやり",
+      "テンカジンちやり",
+      "Tenkajin Chiyari"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8c885c2.png",
+    "work": "东方兽王园",
+    "work_type": "new"
+  },
+  {
+    "name": "天照大御神",
+    "name_jp": "天照大御神",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "夹克子",
+    "name_jp": "ジャケットイラストの娘",
+    "type": "CD",
+    "first_appearance": "20021230",
+    "aliases": [
+      "蓬莱人形C63版碟面少女",
+      "蓬莱人形ジャケットイラストの娘",
+      "ほうらいにんぎょうじゃけっといらすとのむすめ",
+      "DiPP jacket girl"
+    ],
+    "old_id": null,
+    "image_url": null,
+    "work": "蓬莱人形",
+    "work_type": "CD"
+  },
+  {
+    "name": "奥莲姬",
+    "name_jp": "オレンジ",
+    "type": "old",
+    "first_appearance": "19980814",
+    "aliases": [
+      "オレンジ",
+      "orenji",
+      "Orange",
+      "橘子",
+      "橙子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7e999755.png",
+    "work": "东方幻想乡",
+    "work_type": "old"
+  },
+  {
+    "name": "奥野田美宵",
+    "name_jp": "奥野田　美宵",
+    "type": "book",
+    "first_appearance": "20200826",
+    "aliases": [
+      "おくのだみよい",
+      "Okunoda Miyoi",
+      "鲸鱼"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7fa6159c.png",
+    "work": "东方醉蝶华",
+    "work_type": "book"
+  },
+  {
+    "name": "妖怪兔",
+    "name_jp": "妖怪兎",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "妖精（含持花妖精，僵尸妖精）",
+    "name_jp": "妖精",
+    "type": "others",
+    "first_appearance": "20990101",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "其他",
+    "work_type": "others"
+  },
+  {
+    "name": "姬海棠果",
+    "name_jp": "姫海棠　はたて",
+    "type": "new",
+    "first_appearance": "20100314",
+    "aliases": [
+      "姫海棠はたて",
+      "ひめかいどうはたて",
+      "Himekaidou Hatate",
+      "姬海棠羽立",
+      "姬海棠极",
+      "羽立"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a18c8210.png",
+    "work": "东方文花帖DS",
+    "work_type": "new"
+  },
+  {
+    "name": "姬虫百百世",
+    "name_jp": "姫虫　百々世",
+    "type": "new",
+    "first_appearance": "20210504",
+    "aliases": [
+      "姫虫百々世",
+      "ひめむしももよ",
+      "Himemushi Momoyo",
+      "大蜈蚣",
+      "蜈蚣"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a910813d.png",
+    "work": "东方虹龙洞",
+    "work_type": "new"
+  },
+  {
+    "name": "娜兹玲",
+    "name_jp": "ナズーリン",
+    "type": "new",
+    "first_appearance": "20090815",
+    "aliases": [
+      "ナズーリン",
+      "nazuurin",
+      "Nazrin",
+      "老鼠",
+      "纳兹琳",
+      "娜兹琳"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a84997bd.png",
+    "work": "东方星莲船",
+    "work_type": "new"
+  },
+  {
+    "name": "嫦娥",
+    "name_jp": "嫦娥",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a9603114.png",
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "孙美天",
+    "name_jp": "孫　美天",
+    "type": "new",
+    "first_appearance": "20230817",
+    "aliases": [
+      "孫美天",
+      "そんびてん",
+      "Son Biten",
+      "猿神",
+      "大圣"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78c3586b.png",
+    "work": "东方兽王园",
+    "work_type": "new"
+  },
+  {
+    "name": "宇佐见堇子",
+    "name_jp": "宇佐見　菫子",
+    "type": "new",
+    "first_appearance": "20150510",
+    "aliases": [
+      "宇佐見菫子",
+      "うさみすみれこ",
+      "Usami Sumireko",
+      "会长",
+      "宇佐美堇子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f847c28d1.png",
+    "work": "东方深秘录",
+    "work_type": "new"
+  },
+  {
+    "name": "宇佐见莲子",
+    "name_jp": "宇佐見　蓮子",
+    "type": "CD",
+    "first_appearance": "20031230",
+    "aliases": [
+      "宇佐見蓮子",
+      "うさみれんこ",
+      "Usami Renko",
+      "秘封",
+      "密封",
+      "hifuu"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74321973.png",
+    "work": "莲台野夜行",
+    "work_type": "CD"
+  },
+  {
+    "name": "宫出口瑞灵",
+    "name_jp": "宮出口　瑞霊",
+    "type": "book",
+    "first_appearance": "20200826",
+    "aliases": [
+      "反狱王"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78fcb850.png",
+    "work": "东方智灵奇传",
+    "work_type": "book"
+  },
+  {
+    "name": "宫古芳香",
+    "name_jp": "宮古　芳香",
+    "type": "new",
+    "first_appearance": "20110813",
+    "aliases": [
+      "宮古芳香",
+      "みやこよしか",
+      "Miyako Yoshika",
+      "僵尸"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f3df949.png",
+    "work": "东方神灵庙",
+    "work_type": "new"
+  },
+  {
+    "name": "寅丸星",
+    "name_jp": "寅丸　星",
+    "type": "new",
+    "first_appearance": "20090815",
+    "aliases": [
+      "とらまるしょう",
+      "Toramaru Shou",
+      "老虎",
+      "大师兄"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1f517c4.png",
+    "work": "东方星莲船",
+    "work_type": "new"
+  },
+  {
+    "name": "导航",
+    "name_jp": "カーナビ",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "封兽魑魅",
+    "name_jp": "封獣　チミ",
+    "type": "new",
+    "first_appearance": "20250817",
+    "aliases": [],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc74648b.png",
+    "work": "东方锦上京",
+    "work_type": "new"
+  },
+  {
+    "name": "封兽鵺",
+    "name_jp": "封獣　ぬえ",
+    "type": "new",
+    "first_appearance": "20090815",
+    "aliases": [
+      "封獣ぬえ",
+      "ほうじゅうぬえ",
+      "Houjuu Nue"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7ebdc8b4.png",
+    "work": "东方星莲船",
+    "work_type": "new"
+  },
+  {
+    "name": "射命丸文",
+    "name_jp": "射命丸　文",
+    "type": "new",
+    "first_appearance": "20050814",
+    "aliases": [
+      "しゃめいまるあや",
+      "shameimaru aya",
+      "Syameimaru Aya",
+      "文文",
+      "Ayaya",
+      "aya",
+      "狗仔文"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f754832fe.png",
+    "work": "东方花映塚",
+    "work_type": "new"
+  },
+  {
+    "name": "小丑",
+    "name_jp": "ピエロ",
+    "type": "CD",
+    "first_appearance": "20020811",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "蓬莱人形",
+    "work_type": "CD"
+  },
+  {
+    "name": "小兔姬",
+    "name_jp": "小兎姫",
+    "type": "old",
+    "first_appearance": "19971229",
+    "aliases": [
+      "小兎姫",
+      "ことひめ",
+      "Kotohime",
+      "警察"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6ca6f76f.png",
+    "work": "东方梦时空",
+    "work_type": "old"
+  },
+  {
+    "name": "小恶魔",
+    "name_jp": "小悪魔",
+    "type": "new",
+    "first_appearance": "20020811",
+    "aliases": [
+      "小悪魔",
+      "リートルデビッル",
+      "こあくま",
+      "riitoru debirru",
+      "Little Devil",
+      "Koakuma"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f1308f8.png",
+    "work": "东方红魔乡",
+    "work_type": "new"
+  },
+  {
+    "name": "小野塚小町",
+    "name_jp": "小野塚　小町",
+    "type": "new",
+    "first_appearance": "20050814",
+    "aliases": [
+      "おのづかこまち",
+      "Onozuka Komachi",
+      "乳町",
+      "死神"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6be7d61f.png",
+    "work": "东方花映塚",
+    "work_type": "new"
+  },
+  {
+    "name": "少名针妙丸",
+    "name_jp": "少名　針妙丸",
+    "type": "new",
+    "first_appearance": "20130812",
+    "aliases": [
+      "少名針妙丸",
+      "すくなしんみょうまる",
+      "Sukuna Shinmyoumaru",
+      "小碗"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c256715.png",
+    "work": "东方辉针城",
+    "work_type": "new"
+  },
+  {
+    "name": "尔子田里乃",
+    "name_jp": "爾子田　里乃",
+    "type": "new",
+    "first_appearance": "20170811",
+    "aliases": [
+      "爾子田里乃",
+      "にしださとの",
+      "Nishida Satono"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c3b28fb.png",
+    "work": "东方天空璋",
+    "work_type": "new"
+  },
+  {
+    "name": "尘塚姥芽",
+    "name_jp": "塵塚　ウバメ",
+    "type": "new",
+    "first_appearance": "20250817",
+    "aliases": [],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc6e02c8.png",
+    "work": "东方锦上京",
+    "work_type": "new"
+  },
+  {
+    "name": "尼西号",
+    "name_jp": "ネッシー号",
+    "type": "new",
+    "first_appearance": "20150510",
+    "aliases": [
+      "ネッシー",
+      "ねっしー",
+      "Nessie"
+    ],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方深秘录",
+    "work_type": "new"
+  },
+  {
+    "name": "山城高岭",
+    "name_jp": "山城　たかね",
+    "type": "new",
+    "first_appearance": "20210504",
+    "aliases": [
+      "山城たかね",
+      "やましろたかね",
+      "Yamashiro Takane"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f793a2aff.png",
+    "work": "东方虹龙洞",
+    "work_type": "new"
+  },
+  {
+    "name": "岩笠",
+    "name_jp": "岩笠",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "帕秋莉·诺蕾姬",
+    "name_jp": "パチュリー・ノーレッジ",
+    "type": "new",
+    "first_appearance": "20020811",
+    "aliases": [
+      "帕秋莉 · 诺蕾姬",
+      "パチュリー · ノーレッジ",
+      "pachurii noorejji",
+      "Patchouli Knowledge",
+      "姆Q",
+      "帕琪",
+      "图书"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78838ec0.png",
+    "work": "东方红魔乡",
+    "work_type": "new"
+  },
+  {
+    "name": "幻月",
+    "name_jp": "幻月",
+    "type": "old",
+    "first_appearance": "19980814",
+    "aliases": [
+      "げんげつ",
+      "gengetsu",
+      "Gengetu"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f8445463b.png",
+    "work": "东方幻想乡",
+    "work_type": "old"
+  },
+  {
+    "name": "幽幻魔眼",
+    "name_jp": "ゆうげんまがん",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [
+      "ゆうげんまがん",
+      "yuugenmagan",
+      "YuugenMagan",
+      "幽玄魔眼"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1b1eb4e.png",
+    "work": "东方灵异传",
+    "work_type": "old"
+  },
+  {
+    "name": "幽灵",
+    "name_jp": "幽霊",
+    "type": "others",
+    "first_appearance": "20990101",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "其他",
+    "work_type": "others"
+  },
+  {
+    "name": "幽谷响子",
+    "name_jp": "幽谷　響子",
+    "type": "new",
+    "first_appearance": "20110813",
+    "aliases": [
+      "幽谷響子",
+      "かそだにきょうこ",
+      "Kasodani Kyouko"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8d1d420.png",
+    "work": "东方神灵庙",
+    "work_type": "new"
+  },
+  {
+    "name": "座敷童子",
+    "name_jp": "座敷童子",
+    "type": "others",
+    "first_appearance": "20990101",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "其他",
+    "work_type": "others"
+  },
+  {
+    "name": "庭渡久侘歌",
+    "name_jp": "庭渡　久侘歌",
+    "type": "new",
+    "first_appearance": "20190812",
+    "aliases": [
+      "うしざきうるみ",
+      "Niwatari Kutaka",
+      "鸡"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f8417ad9a.png",
+    "work": "东方鬼形兽",
+    "work_type": "new"
+  },
+  {
+    "name": "彭祖",
+    "name_jp": "彭祖",
+    "type": "new",
+    "first_appearance": "20150510",
+    "aliases": [
+      "ほうそ",
+      "Houso"
+    ],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方深秘录",
+    "work_type": "new"
+  },
+  {
+    "name": "怨灵",
+    "name_jp": "怨霊",
+    "type": "others",
+    "first_appearance": "20990101",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "其他",
+    "work_type": "others"
+  },
+  {
+    "name": "怨灵少女",
+    "name_jp": "少女の怨霊",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "戎璎花",
+    "name_jp": "戎　瓔花　",
+    "type": "new",
+    "first_appearance": "20190812",
+    "aliases": [
+      "戎瓔花",
+      "えびすえいか",
+      "えびすようか",
+      "Ebisu Eika",
+      "Ebisu Youka",
+      "水母"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c41f1283.png",
+    "work": "东方鬼形兽",
+    "work_type": "new"
+  },
+  {
+    "name": "抗抑郁药大叔",
+    "name_jp": "抗鬱薬おじさん",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "摩多罗隐岐奈",
+    "name_jp": "摩多羅　隠岐奈",
+    "type": "new",
+    "first_appearance": "20170811",
+    "aliases": [
+      "摩多羅隠岐奈",
+      "またらおきな",
+      "Matara Okina",
+      "摩托罗拉"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84c78833.png",
+    "work": "东方天空璋",
+    "work_type": "new"
+  },
+  {
+    "name": "斯塔萨菲雅",
+    "name_jp": "スターサファイア",
+    "type": "book",
+    "first_appearance": "20070126",
+    "aliases": [
+      "スターサファイア",
+      "sutaasafaia",
+      "Star Sapphire"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f798e66fa.png",
+    "work": "东方三月精",
+    "work_type": "book"
+  },
+  {
+    "name": "无名的读书妖怪",
+    "name_jp": "名無しの本読み妖怪",
+    "type": "book",
+    "first_appearance": "20100930",
+    "aliases": [
+      "朱鹭子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a932fd9d.png",
+    "work": "东方香霖堂",
+    "work_type": "book"
+  },
+  {
+    "name": "日白残无",
+    "name_jp": "日白　残無",
+    "type": "new",
+    "first_appearance": "20230817",
+    "aliases": [
+      "日白残無",
+      "にっぱくざんむ",
+      "Nippaku Zanmu"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4d8bc5a.png",
+    "work": "东方兽王园",
+    "work_type": "new"
+  },
+  {
+    "name": "明罗",
+    "name_jp": "明羅",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [
+      "明羅",
+      "めいら",
+      "Meira"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a0f9119f.png",
+    "work": "东方封魔录",
+    "work_type": "old"
+  },
+  {
+    "name": "星熊勇仪",
+    "name_jp": "星熊　勇儀",
+    "type": "new",
+    "first_appearance": "20080816",
+    "aliases": [
+      "星熊勇儀",
+      "ほしぐまゆうぎ",
+      "hoshiguma yuugi",
+      "Hoshiguma Yugi",
+      "红有三"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f79da1042.png",
+    "work": "东方地灵殿",
+    "work_type": "new"
+  },
+  {
+    "name": "月夜见",
+    "name_jp": "月夜見",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "朝仓理香子",
+    "name_jp": "朝倉　理香子",
+    "type": "old",
+    "first_appearance": "19971229",
+    "aliases": [
+      "朝倉理香子",
+      "あさくらりかこ",
+      "asakura rikako",
+      "Rikako Asakura"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f83fcd2b5.png",
+    "work": "东方梦时空",
+    "work_type": "old"
+  },
+  {
+    "name": "木花咲耶姬",
+    "name_jp": "木花咲耶姫",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "本居小铃",
+    "name_jp": "本居　小鈴",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [
+      "本居小鈴",
+      "もとおりこすず",
+      "Motoori Kosuzu",
+      "防撞桶",
+      "作死铃"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8931b22.png",
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "杀死大老爷的侍童",
+    "name_jp": "小間使い",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "村纱水蜜",
+    "name_jp": "村紗　水蜜",
+    "type": "new",
+    "first_appearance": "20090815",
+    "aliases": [
+      "村紗水蜜",
+      "むらさみなみつ",
+      "Murasa Minamitsu",
+      "船长",
+      "Captain"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4467624.png",
+    "work": "东方星莲船",
+    "work_type": "new"
+  },
+  {
+    "name": "杖刀偶磨弓",
+    "name_jp": "杖刀偶　磨弓",
+    "type": "new",
+    "first_appearance": "20190812",
+    "aliases": [
+      "じょうとうぐうまゆみ",
+      "Joutougu Mayumi",
+      "兵长"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84ea6b79.png",
+    "work": "东方鬼形兽",
+    "work_type": "new"
+  },
+  {
+    "name": "桑尼米尔克",
+    "name_jp": "サニーミルク",
+    "type": "book",
+    "first_appearance": "20070126",
+    "aliases": [
+      "サニーミルク",
+      "saniimiruku",
+      "Sunny Milk",
+      "光明牛奶"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c5af12d.png",
+    "work": "东方三月精",
+    "work_type": "book"
+  },
+  {
+    "name": "梅蒂欣·梅兰可莉",
+    "name_jp": "メディスン・メランコリー",
+    "type": "new",
+    "first_appearance": "20050814",
+    "aliases": [
+      "梅蒂欣 · 梅兰可莉",
+      "メディスン · メランコリー",
+      "medisun merankorii",
+      "Medicine Melancholy",
+      "毒人偶"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7500a444.png",
+    "work": "东方花映塚",
+    "work_type": "new"
+  },
+  {
+    "name": "梅露兰·普莉兹姆利巴",
+    "name_jp": "メルラン・プリズムリバー",
+    "type": "new",
+    "first_appearance": "20030817",
+    "aliases": [
+      "梅露兰 · 普莉兹姆利巴",
+      "梅露兰 · 虹川",
+      "メルラン · プリズムリバー",
+      "meruran purizumuribaa",
+      "Merlin Prismriver",
+      "骚灵二姐",
+      "小号手",
+      "骚灵三姐妹"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c44d5b6a.png",
+    "work": "东方妖妖梦",
+    "work_type": "new"
+  },
+  {
+    "name": "梦子",
+    "name_jp": "夢子",
+    "type": "old",
+    "first_appearance": "19981230",
+    "aliases": [
+      "夢子",
+      "ゆめこ",
+      "Yumeko",
+      "魔界女仆"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad309cae3e5b.png",
+    "work": "东方怪绮谈",
+    "work_type": "old"
+  },
+  {
+    "name": "梦月",
+    "name_jp": "夢月",
+    "type": "old",
+    "first_appearance": "19980814",
+    "aliases": [
+      "夢月",
+      "むげつ",
+      "mugetsu",
+      "Mugetu"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7ee549c6.png",
+    "work": "东方幻想乡",
+    "work_type": "old"
+  },
+  {
+    "name": "森近霖之助",
+    "name_jp": "森近　霖之助",
+    "type": "book",
+    "first_appearance": "20100930",
+    "aliases": [
+      "もりちかりんのすけ",
+      "Morichika Rinnosuke",
+      "乡长",
+      "香霖"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a85408b9.png",
+    "work": "东方香霖堂",
+    "work_type": "book"
+  },
+  {
+    "name": "橙",
+    "name_jp": "橙",
+    "type": "new",
+    "first_appearance": "20030817",
+    "aliases": [
+      "チェン",
+      "Chen",
+      "八云橙",
+      "八雲橙",
+      "Yakumo Chen",
+      "8",
+      "黑猫"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a15af122.png",
+    "work": "东方妖妖梦",
+    "work_type": "new"
+  },
+  {
+    "name": "正直者",
+    "name_jp": "正直者",
+    "type": "CD",
+    "first_appearance": "20020811",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "蓬莱人形",
+    "work_type": "CD"
+  },
+  {
+    "name": "比那名居天子",
+    "name_jp": "比那名居　天子",
+    "type": "new",
+    "first_appearance": "20080525",
+    "aliases": [
+      "ひななゐてんし",
+      "Hinanawi Tenshi",
+      "M子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f75230f62.png",
+    "work": "东方绯想天",
+    "work_type": "new"
+  },
+  {
+    "name": "毛玉",
+    "name_jp": "毛玉",
+    "type": "others",
+    "first_appearance": "20990101",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "其他",
+    "work_type": "others"
+  },
+  {
+    "name": "水桥帕露西",
+    "name_jp": "水橋　パルスィ",
+    "type": "new",
+    "first_appearance": "20080816",
+    "aliases": [
+      "水橋パルスィ",
+      "みずはしパルスィ",
+      "mizuhashi parusui",
+      "Mizuhashi Parsee",
+      "桥姬",
+      "嫉妒"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f181de4.png",
+    "work": "东方地灵殿",
+    "work_type": "new"
+  },
+  {
+    "name": "水獭灵",
+    "name_jp": "カワウソ霊",
+    "type": "new",
+    "first_appearance": "20190812",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方鬼形兽",
+    "work_type": "new"
+  },
+  {
+    "name": "水鬼鬼神长",
+    "name_jp": "水鬼鬼神長",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "永江衣玖",
+    "name_jp": "永江　衣玖",
+    "type": "new",
+    "first_appearance": "20080525",
+    "aliases": [
+      "ながえいく",
+      "Nagae Iku",
+      "19",
+      "龙宫使",
+      "皇带鱼"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1946389.png",
+    "work": "东方绯想天",
+    "work_type": "new"
+  },
+  {
+    "name": "求闻史纪中的受访人群",
+    "name_jp": "人間",
+    "type": "book",
+    "first_appearance": "20061227",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方求闻史纪",
+    "work_type": "book"
+  },
+  {
+    "name": "沓颊",
+    "name_jp": "沓頬",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "河城荷取",
+    "name_jp": "河城　にとり",
+    "type": "new",
+    "first_appearance": "20070817",
+    "aliases": [
+      "河城にとり",
+      "河城似鸟",
+      "かわしろにとり",
+      "kawashiro nitori",
+      "Kawasiro Nitori",
+      "绿坝娘",
+      "河城鸟取",
+      "河童"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84371ad7.png",
+    "work": "东方风神录",
+    "work_type": "new"
+  },
+  {
+    "name": "河童（含山童）",
+    "name_jp": "河童（山童）",
+    "type": "others",
+    "first_appearance": "20990101",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "其他",
+    "work_type": "others"
+  },
+  {
+    "name": "洩矢诹访子",
+    "name_jp": "洩矢　諏訪子",
+    "type": "new",
+    "first_appearance": "20070817",
+    "aliases": [
+      "洩矢諏訪子",
+      "もりやすわこ",
+      "Moriya Suwako",
+      "青蛙子",
+      "泄矢诹访子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1d52577.png",
+    "work": "东方风神录",
+    "work_type": "new"
+  },
+  {
+    "name": "清兰",
+    "name_jp": "清蘭",
+    "type": "new",
+    "first_appearance": "20150814",
+    "aliases": [
+      "清蘭",
+      "セイラン",
+      "Seiran",
+      "青兰",
+      "蓝兔子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8b8024e.png",
+    "work": "东方绀珠传",
+    "work_type": "new"
+  },
+  {
+    "name": "渡里贝子",
+    "name_jp": "渡里 ニナ",
+    "type": "new",
+    "first_appearance": "20250817",
+    "aliases": [],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cca7c821.png",
+    "work": "东方锦上京",
+    "work_type": "new"
+  },
+  {
+    "name": "火焰猫燐",
+    "name_jp": "火焔猫　燐",
+    "type": "new",
+    "first_appearance": "20080816",
+    "aliases": [
+      "火焔猫燐",
+      "かえんびょうりん",
+      "Kaenbyou Rin",
+      "猫车",
+      "阿燐"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c945f78.png",
+    "work": "东方地灵殿",
+    "work_type": "new"
+  },
+  {
+    "name": "火雷神",
+    "name_jp": "火雷神",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "灵乌路空",
+    "name_jp": "霊烏路　空",
+    "type": "new",
+    "first_appearance": "20080816",
+    "aliases": [
+      "霊烏路空",
+      "れいうじうつほ",
+      "Reiuji Utsuho",
+      "阿空",
+      "呆头空",
+      "鸟头"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4e01182.png",
+    "work": "东方地灵殿",
+    "work_type": "new"
+  },
+  {
+    "name": "烟烟罗",
+    "name_jp": "煙々羅",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "爱丽丝·玛格特洛依德",
+    "name_jp": "アリス・マーガトロイド",
+    "type": "old",
+    "first_appearance": "20030817",
+    "aliases": [
+      "爱丽丝 · 玛格特洛依德",
+      "アリス · マーガトロイド",
+      "arisu maagatoroido",
+      "Alice Margatroid",
+      "小爱",
+      "威震天",
+      "爱丽丝 · 玛格特罗依德",
+      "爱丽丝 · 马格特洛伊德",
+      "爱丽丝 · 马格特罗伊德",
+      "爱丽丝 · 马格特罗依德",
+      "爱丽丝 · 马格特洛依德",
+      "爱丽丝 · 玛格特罗伊德",
+      "爱丽丝 · 玛格特洛伊德",
+      "人偶师"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cbf2572e.png",
+    "work": "东方怪绮谈",
+    "work_type": "old"
+  },
+  {
+    "name": "爱塔妮缇拉尔瓦",
+    "name_jp": "エタニティラルバ",
+    "type": "new",
+    "first_appearance": "20170811",
+    "aliases": [
+      "エタニティラルバ",
+      "etanitiraruba",
+      "Etanity Larva",
+      "大扑棱蛾子",
+      "Etarnity Larva",
+      "大蛾子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc33b222.png",
+    "work": "东方天空璋",
+    "work_type": "new"
+  },
+  {
+    "name": "爱莲",
+    "name_jp": "エレン",
+    "type": "old",
+    "first_appearance": "19971229",
+    "aliases": [
+      "エレン",
+      "eren",
+      "Ellen",
+      "恋爱魔女"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc0bda46.png",
+    "work": "东方梦时空",
+    "work_type": "old"
+  },
+  {
+    "name": "牛崎润美",
+    "name_jp": "牛崎　潤美",
+    "type": "new",
+    "first_appearance": "20190812",
+    "aliases": [
+      "牛崎潤美",
+      "うしざきうるみ",
+      "Ushizaki Urumi",
+      "牛"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7442ba94.png",
+    "work": "东方鬼形兽",
+    "work_type": "new"
+  },
+  {
+    "name": "物部布都",
+    "name_jp": "物部　布都",
+    "type": "new",
+    "first_appearance": "20110813",
+    "aliases": [
+      "もののべのふと",
+      "Mononobe no Futo"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6cbed040.png",
+    "work": "东方神灵庙",
+    "work_type": "new"
+  },
+  {
+    "name": "犬走椛",
+    "name_jp": "犬走　椛",
+    "type": "new",
+    "first_appearance": "20070817",
+    "aliases": [
+      "いぬばしりもみじ",
+      "inubashiri momiji",
+      "Inubashiri Momizi",
+      "椛椛",
+      "磨米机",
+      "狗椛"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a90753cb.png",
+    "work": "东方风神录",
+    "work_type": "new"
+  },
+  {
+    "name": "狸猫",
+    "name_jp": "狸貓",
+    "type": "others",
+    "first_appearance": "20990101",
+    "aliases": [],
+    "old_id": null,
+    "image_url": "https://himg2.huanqiucdn.cn/attachment2010/2018/0605/09/10/20180605091003915.jpg",
+    "work": "其他",
+    "work_type": "others"
+  },
+  {
+    "name": "玄爷",
+    "name_jp": "玄爺",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [
+      "玄爺",
+      "げんじい",
+      "Genjii",
+      "乌龟"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74c5c555.png",
+    "work": "东方封魔录",
+    "work_type": "old"
+  },
+  {
+    "name": "玉造魅须丸",
+    "name_jp": "玉造　魅須丸",
+    "type": "new",
+    "first_appearance": "20210504",
+    "aliases": [
+      "玉造魅須丸",
+      "たまつくりみすまる",
+      "Tamatsukuri Misumaru"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f745d81ea.png",
+    "work": "东方虹龙洞",
+    "work_type": "new"
+  },
+  {
+    "name": "玛○奇",
+    "name_jp": "ま○ち",
+    "type": "old",
+    "first_appearance": "19971229",
+    "aliases": [
+      "ま○ち",
+      "mamaruchi",
+      "Ma maru chi",
+      "玛玛露奇",
+      "玛露奇",
+      "玛bi奇",
+      "家务机器人"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78a89f95.png",
+    "work": "东方梦时空",
+    "work_type": "old"
+  },
+  {
+    "name": "玛艾露贝莉·赫恩",
+    "name_jp": "マエリベリー・ハーン",
+    "type": "CD",
+    "first_appearance": "20031230",
+    "aliases": [
+      "玛艾露贝莉 · 赫恩",
+      "梅莉",
+      "マエリベリー · ハーン",
+      "メリー",
+      "maeriberii haan",
+      "merii",
+      "Maribel Hearn",
+      "Merry",
+      "秘封",
+      "密封",
+      "hifuu"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1dd057d.png",
+    "work": "莲台野夜行",
+    "work_type": "CD"
+  },
+  {
+    "name": "琪斯美",
+    "name_jp": "キスメ",
+    "type": "new",
+    "first_appearance": "20080816",
+    "aliases": [
+      "キスメ",
+      "Kisume",
+      "小桶",
+      "琪丝美"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8e4a352.png",
+    "work": "东方地灵殿",
+    "work_type": "new"
+  },
+  {
+    "name": "琪露诺",
+    "name_jp": "チルノ",
+    "type": "new",
+    "first_appearance": "20020811",
+    "aliases": [
+      "チルノ",
+      "chiruno",
+      "Cirno",
+      "9",
+      "Baka",
+      "笨蛋",
+      "⑨",
+      "冰精"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4b0029b.png",
+    "work": "东方红魔乡",
+    "work_type": "new"
+  },
+  {
+    "name": "留琴",
+    "name_jp": "る～こと",
+    "type": "old",
+    "first_appearance": "19971229",
+    "aliases": [
+      "る～こと",
+      "ruukoto",
+      "Ru~koto",
+      "机器女仆",
+      "核能女仆"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8334b1d.png",
+    "work": "东方梦时空",
+    "work_type": "old"
+  },
+  {
+    "name": "白仙和尚",
+    "name_jp": "白仙坊主",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "百鬼夜行绘卷妖怪（黑鬼）",
+    "name_jp": "百鬼夜行絵巻妖怪（黒い鬼）",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "盐家老板",
+    "name_jp": "塩屋敷の旦那",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "睡鼠",
+    "name_jp": "ヤマネ",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "矜羯罗",
+    "name_jp": "矜羯羅",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [
+      "矜羯羅",
+      "こんがら",
+      "Konngara"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f75073051.png",
+    "work": "东方灵异传",
+    "work_type": "old"
+  },
+  {
+    "name": "矢田寺成美",
+    "name_jp": "矢田寺　成美",
+    "type": "new",
+    "first_appearance": "20170811",
+    "aliases": [
+      "やたでらなるみ",
+      "Yatadera Narumi"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f79437401.png",
+    "work": "东方天空璋",
+    "work_type": "new"
+  },
+  {
+    "name": "石凝老命",
+    "name_jp": "石凝老命",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "石长姬",
+    "name_jp": "磐長姫",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "磐永阿梨夜",
+    "name_jp": "磐永 阿梨夜",
+    "type": "new",
+    "first_appearance": "20250817",
+    "aliases": [],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc9ef7b2.png",
+    "work": "东方锦上京",
+    "work_type": "new"
+  },
+  {
+    "name": "祐天上人",
+    "name_jp": "祐天上人",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "神玉",
+    "name_jp": "しんぎょく",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [
+      "しんぎょく",
+      "shingyoku",
+      "SinGyoku"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f8495cde3.png",
+    "work": "东方灵异传",
+    "work_type": "old"
+  },
+  {
+    "name": "神绮",
+    "name_jp": "神綺",
+    "type": "old",
+    "first_appearance": "19981230",
+    "aliases": [
+      "神綺",
+      "しんき",
+      "Shinki",
+      "绮妈",
+      "太太",
+      "呆毛神",
+      "女儿怪"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c48a7f97.png",
+    "work": "东方怪绮谈",
+    "work_type": "old"
+  },
+  {
+    "name": "秋穰子",
+    "name_jp": "秋　穣子",
+    "type": "new",
+    "first_appearance": "20070817",
+    "aliases": [
+      "秋穣子",
+      "あきみのりこ",
+      "Aki Minoriko"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f746bcc8f.png",
+    "work": "东方风神录",
+    "work_type": "new"
+  },
+  {
+    "name": "秋静叶",
+    "name_jp": "秋　静葉",
+    "type": "new",
+    "first_appearance": "20070817",
+    "aliases": [
+      "秋静葉",
+      "あきしずは",
+      "aki shizuha",
+      "Aki Sizuha",
+      "不人气姐妹"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6bb27ac3.png",
+    "work": "东方风神录",
+    "work_type": "new"
+  },
+  {
+    "name": "秦心",
+    "name_jp": "秦　こころ",
+    "type": "new",
+    "first_appearance": "20130526",
+    "aliases": [
+      "秦こころ",
+      "はたのこころ",
+      "Hata no Kokoro"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4c74ba6.png",
+    "work": "东方心绮楼",
+    "work_type": "new"
+  },
+  {
+    "name": "秦河胜",
+    "name_jp": "秦河胜",
+    "type": "new",
+    "first_appearance": "20130526",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方心绮楼",
+    "work_type": "new"
+  },
+  {
+    "name": "稀神探女",
+    "name_jp": "稀神　サグメ",
+    "type": "new",
+    "first_appearance": "20150814",
+    "aliases": [
+      "稀神サグメ",
+      "きしんさぐめ",
+      "kishin sagume",
+      "Kisin Sagume"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f75590f63.png",
+    "work": "东方绀珠传",
+    "work_type": "new"
+  },
+  {
+    "name": "稗田阿求",
+    "name_jp": "稗田　阿求",
+    "type": "book",
+    "first_appearance": "20061227",
+    "aliases": [
+      "ひえだのあきゅう",
+      "Hieda no Akyuu",
+      "阿加莎克里斯Q"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f79260d54.png",
+    "work": "东方求闻史纪",
+    "work_type": "book"
+  },
+  {
+    "name": "竹扫帚付丧神",
+    "name_jp": "付喪神の竹箒",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "管狐",
+    "name_jp": "管狐",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "米斯蒂娅·萝蕾拉",
+    "name_jp": "ミスティア・ローレライ",
+    "type": "new",
+    "first_appearance": "20040815",
+    "aliases": [
+      "米斯蒂娅 · 萝蕾拉",
+      "ミスティア · ローレライ",
+      "misutia roorerai",
+      "Mystia Lorelei",
+      "小碎骨",
+      "老板娘",
+      "夜雀",
+      "米斯琪"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78b9cc36.png",
+    "work": "东方永夜抄",
+    "work_type": "new"
+  },
+  {
+    "name": "红美铃",
+    "name_jp": "紅　美鈴",
+    "type": "new",
+    "first_appearance": "20020811",
+    "aliases": [
+      "紅美鈴",
+      "ホンメイリン",
+      "hon meirin",
+      "Hoan Meirin",
+      "中国",
+      "红师傅",
+      "Hong Meirin"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c652346.png",
+    "work": "东方红魔乡",
+    "work_type": "new"
+  },
+  {
+    "name": "纯狐",
+    "name_jp": "純狐",
+    "type": "new",
+    "first_appearance": "20150814",
+    "aliases": [
+      "純狐",
+      "じゅんこ",
+      "Junko",
+      "老佛爷"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4189ce5.png",
+    "work": "东方绀珠传",
+    "work_type": "new"
+  },
+  {
+    "name": "维缦·浅间",
+    "name_jp": "ユイマン・浅間",
+    "type": "new",
+    "first_appearance": "20250817",
+    "aliases": [],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc992383.png",
+    "work": "东方锦上京",
+    "work_type": "new"
+  },
+  {
+    "name": "绵月丰姬",
+    "name_jp": "綿月　豊姫",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [
+      "綿月豊姫",
+      "わたつきのとよひめ",
+      "Watatsuki no Toyohime"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1b9036e.png",
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "绵月依姬",
+    "name_jp": "綿月　依姫",
+    "type": "book",
+    "first_appearance": "20091225",
+    "aliases": [
+      "綿月依姫",
+      "わたつきのよりひめ",
+      "Watatsuki no Yorihime"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74674c06.png",
+    "work": "东方儚月抄",
+    "work_type": "book"
+  },
+  {
+    "name": "绿巨人",
+    "name_jp": "緑の巨人",
+    "type": "new",
+    "first_appearance": "20150510",
+    "aliases": [
+      "緑の巨人",
+      "みどりのきょじん",
+      "Little Green Men"
+    ],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方深秘录",
+    "work_type": "new"
+  },
+  {
+    "name": "胡桃",
+    "name_jp": "くるみ",
+    "type": "old",
+    "first_appearance": "19980814",
+    "aliases": [
+      "くるみ",
+      "Kurumi",
+      "吸血鬼"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84c17146.png",
+    "work": "东方幻想乡",
+    "work_type": "old"
+  },
+  {
+    "name": "舞",
+    "name_jp": "マイ",
+    "type": "old",
+    "first_appearance": "19981230",
+    "aliases": [
+      "マイ",
+      "Mai",
+      "白之魔法使"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4407860.png",
+    "work": "东方怪绮谈",
+    "work_type": "old"
+  },
+  {
+    "name": "艾丽",
+    "name_jp": "エリー",
+    "type": "old",
+    "first_appearance": "19980814",
+    "aliases": [
+      "エリー",
+      "erii",
+      "Elly",
+      "苹果",
+      "门卫"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8ae8aa3.png",
+    "work": "东方幻想乡",
+    "work_type": "old"
+  },
+  {
+    "name": "芙兰朵露·斯卡蕾特",
+    "name_jp": "フランドール・スカーレット",
+    "type": "new",
+    "first_appearance": "20020811",
+    "aliases": [
+      "芙兰朵露 · 斯卡蕾特",
+      "フランドール · スカーレット",
+      "furandooru sukaaretto",
+      "Flandre Scarlet",
+      "二小姐",
+      "二妹"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7eecffd4.png",
+    "work": "东方红魔乡",
+    "work_type": "new"
+  },
+  {
+    "name": "苏我屠自古",
+    "name_jp": "蘇我　屠自古",
+    "type": "new",
+    "first_appearance": "20110813",
+    "aliases": [
+      "蘇我屠自古",
+      "そがのとじこ",
+      "soga no tojiko",
+      "Soga no Toziko",
+      "大根",
+      "萝卜"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1268e1b.png",
+    "work": "东方神灵庙",
+    "work_type": "new"
+  },
+  {
+    "name": "苏格拉底",
+    "name_jp": "ソクラテス",
+    "type": "old",
+    "first_appearance": "19971229",
+    "aliases": [
+      "ソクラテス",
+      "そくらてす",
+      "Socrates"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cbe08c10.png",
+    "work": "东方梦时空",
+    "work_type": "old"
+  },
+  {
+    "name": "若鹭姬",
+    "name_jp": "わかさぎ姫",
+    "type": "new",
+    "first_appearance": "20130812",
+    "aliases": [
+      "わかさぎ姫",
+      "わかさぎひめ",
+      "Wakasagihime",
+      "若鹭姫",
+      "人鱼"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78b2aa93.png",
+    "work": "东方辉针城",
+    "work_type": "new"
+  },
+  {
+    "name": "茨木华扇",
+    "name_jp": "茨木　華扇",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [
+      "茨华仙",
+      "茨木華扇",
+      "茨華仙",
+      "いばらきかせん",
+      "いばらかせん",
+      "Ibarakasen",
+      "Ibaraki Kasen",
+      "包子仙",
+      "包子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1fbd8ad.png",
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "茨木童子之臂",
+    "name_jp": "茨木童子の腕",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "莉格露·奈特巴格",
+    "name_jp": "リグル・ナイトバグ",
+    "type": "new",
+    "first_appearance": "20040815",
+    "aliases": [
+      "莉格露 · 奈特巴格",
+      "リグル · ナイトバグ",
+      "riguru naitobagu",
+      "Wriggle Nightbug",
+      "虫子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7ef6e51e.png",
+    "work": "东方永夜抄",
+    "work_type": "new"
+  },
+  {
+    "name": "莉莉卡·普莉兹姆利巴",
+    "name_jp": "リリカ・プリズムリバー",
+    "type": "new",
+    "first_appearance": "20030817",
+    "aliases": [
+      "莉莉卡 · 普莉兹姆利巴",
+      "莉莉卡 · 虹川",
+      "リリカ · プリズムリバー",
+      "ririka purizumuribaa",
+      "Lyrica Prismriver",
+      "骚灵三妹",
+      "键盘手",
+      "骚灵三姐妹"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a16560c4.png",
+    "work": "东方妖妖梦",
+    "work_type": "new"
+  },
+  {
+    "name": "莉莉霍瓦特",
+    "name_jp": "リリーホワイト",
+    "type": "new",
+    "first_appearance": "20030817",
+    "aliases": [
+      "リリーホワイト",
+      "ririihowaito",
+      "LilyWhite",
+      "莉莉白",
+      "白莉莉",
+      "莉莉怀特",
+      "黑莉莉",
+      "莉莉黑"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6cb611b7.png",
+    "work": "东方妖妖梦",
+    "work_type": "new"
+  },
+  {
+    "name": "菅牧典",
+    "name_jp": "菅牧　典",
+    "type": "new",
+    "first_appearance": "20210504",
+    "aliases": [
+      "くだまきつかさ",
+      "Kudamaki Tsukasa"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cbfdb3a1.png",
+    "work": "东方虹龙洞",
+    "work_type": "new"
+  },
+  {
+    "name": "菊理",
+    "name_jp": "きくり",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [
+      "きくり",
+      "Kikuri",
+      "硬币",
+      "菊里"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7efdd5be.png",
+    "work": "东方灵异传",
+    "work_type": "old"
+  },
+  {
+    "name": "萨丽爱尔",
+    "name_jp": "サリエル",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [
+      "サリエル",
+      "さりえる",
+      "sariel",
+      "Sariel",
+      "大碎骨",
+      "天使"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f8451a7eb.png",
+    "work": "东方灵异传",
+    "work_type": "old"
+  },
+  {
+    "name": "萨拉",
+    "name_jp": "サラ",
+    "type": "old",
+    "first_appearance": "19981230",
+    "aliases": [
+      "サラ",
+      "Sara"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f391540.png",
+    "work": "东方怪绮谈",
+    "work_type": "old"
+  },
+  {
+    "name": "蓬莱山辉夜",
+    "name_jp": "蓬莱山　輝夜",
+    "type": "new",
+    "first_appearance": "20040815",
+    "aliases": [
+      "蓬莱山輝夜",
+      "ほうらいさんかぐや",
+      "Houraisan Kaguya",
+      "NEET姬",
+      "NEET",
+      "竹取姬",
+      "公主大人"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a12d8174.png",
+    "work": "东方永夜抄",
+    "work_type": "new"
+  },
+  {
+    "name": "蕾拉·普莉兹姆利巴",
+    "name_jp": "レイラ・プリズムリバー",
+    "type": "new",
+    "first_appearance": "20030817",
+    "aliases": [
+      "蕾拉 · 普莉兹姆利巴",
+      "レイラ · プリズムリバー",
+      "reira purizumuribaa",
+      "Leira Prismriver"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f794b335a.png",
+    "work": "东方妖妖梦",
+    "work_type": "new"
+  },
+  {
+    "name": "蕾米莉亚·斯卡蕾特",
+    "name_jp": "レミリア・スカーレット",
+    "type": "new",
+    "first_appearance": "20020811",
+    "aliases": [
+      "蕾米莉亚 · 斯卡蕾特",
+      "レミリア · スカーレット",
+      "remiria sukaaretto",
+      "Remilia Scarlet",
+      "大小姐",
+      "蕾咪",
+      "威严"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a19c6538.png",
+    "work": "东方红魔乡",
+    "work_type": "new"
+  },
+  {
+    "name": "蕾蒂·霍瓦特洛克",
+    "name_jp": "レティ・ホワイトロック",
+    "type": "new",
+    "first_appearance": "20030817",
+    "aliases": [
+      "蕾蒂 · 霍瓦特洛克",
+      "レティ · ホワイトロック",
+      "reti howaitorokku",
+      "Letty Whiterock",
+      "9妈",
+      "⑨妈",
+      "冬胖子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6bd549c7.png",
+    "work": "东方妖妖梦",
+    "work_type": "new"
+  },
+  {
+    "name": "藤原妹红",
+    "name_jp": "藤原　妹紅",
+    "type": "new",
+    "first_appearance": "20040815",
+    "aliases": [
+      "藤原妹紅",
+      "ふじわらのもこう",
+      "fujiwara no mokou",
+      "Huziwara no Mokou",
+      "爷们红",
+      "不死鸟"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c16128a.png",
+    "work": "东方永夜抄",
+    "work_type": "new"
+  },
+  {
+    "name": "袈裟罗婆娑罗",
+    "name_jp": "ケサランパサラン",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "西行寺幽幽子",
+    "name_jp": "西行寺　幽々子",
+    "type": "new",
+    "first_appearance": "20030817",
+    "aliases": [
+      "西行寺幽々子",
+      "さいぎょうじゆゆこ",
+      "Saigyouji Yuyuko",
+      "UUZ",
+      "吃货子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1ed1af0.png",
+    "work": "东方妖妖梦",
+    "work_type": "new"
+  },
+  {
+    "name": "豪德寺三花",
+    "name_jp": "豪徳寺　ミケ",
+    "type": "new",
+    "first_appearance": "20210504",
+    "aliases": [
+      "豪徳寺ミケ",
+      "ごうとくじみけ",
+      "Goutokuzi Mike",
+      "招财猫"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8660c0d.png",
+    "work": "东方虹龙洞",
+    "work_type": "new"
+  },
+  {
+    "name": "豫母都日狭美",
+    "name_jp": "豫母都　日狭美",
+    "type": "new",
+    "first_appearance": "20230817",
+    "aliases": [
+      "よもつひさみ",
+      "Yomotsu Hisami",
+      "茄子精"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f79539519.png",
+    "work": "东方兽王园",
+    "work_type": "new"
+  },
+  {
+    "name": "赤蛮奇",
+    "name_jp": "赤蛮奇",
+    "type": "new",
+    "first_appearance": "20130812",
+    "aliases": [
+      "せきばんき",
+      "Sekibanki",
+      "7"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6bc0b138.png",
+    "work": "东方辉针城",
+    "work_type": "new"
+  },
+  {
+    "name": "赫卡提亚·拉碧斯拉祖利",
+    "name_jp": "ヘカーティア・ラピスラズリ",
+    "type": "new",
+    "first_appearance": "20150814",
+    "aliases": [
+      "赫卡提亚 · 拉碧斯拉祖利",
+      "ヘカーティア · ラピスラズリ",
+      "hekaatia rapisurazuri",
+      "Hecatia Lapislazuli"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7ea056d6.png",
+    "work": "东方绀珠传",
+    "work_type": "new"
+  },
+  {
+    "name": "运松翁",
+    "name_jp": "運松翁",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "道神驯子",
+    "name_jp": "道神　馴子",
+    "type": "new",
+    "first_appearance": "20250817",
+    "aliases": [],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc7bbaac.png",
+    "work": "东方锦上京",
+    "work_type": "new"
+  },
+  {
+    "name": "邪眼西格玛",
+    "name_jp": "イビルアイ∑",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f501e99.png",
+    "work": "东方封魔录",
+    "work_type": "old"
+  },
+  {
+    "name": "酒吧“Old Adam”的客人",
+    "name_jp": "バーの客",
+    "type": "others",
+    "first_appearance": "20990101",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "其他",
+    "work_type": "others"
+  },
+  {
+    "name": "酒吧“Old Adam”的老板",
+    "name_jp": "バーのマスター",
+    "type": "CD",
+    "first_appearance": "20160813",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "旧约酒馆",
+    "work_type": "CD"
+  },
+  {
+    "name": "酒虫",
+    "name_jp": "酒虫",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "里香",
+    "name_jp": "里香",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [
+      "りか",
+      "Rika",
+      "坦克",
+      "战车少女"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4662ac0.png",
+    "work": "东方封魔录",
+    "work_type": "old"
+  },
+  {
+    "name": "野槌",
+    "name_jp": "ツチノコ",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "野狼灵",
+    "name_jp": "オオカミ霊",
+    "type": "new",
+    "first_appearance": "20190812",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方鬼形兽",
+    "work_type": "new"
+  },
+  {
+    "name": "野铁炮",
+    "name_jp": "野鉄砲",
+    "type": "others",
+    "first_appearance": "20990101",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "其他",
+    "work_type": "others"
+  },
+  {
+    "name": "铃仙·优昙华院·因幡",
+    "name_jp": "鈴仙・優曇華院・イナバ",
+    "type": "new",
+    "first_appearance": "20040815",
+    "aliases": [
+      "铃仙 · 优昙华院 · 因幡",
+      "铃仙 · 优昙华院 · 稻叶",
+      "鈴仙 · 優曇華院 · イナバ",
+      "鈴仙 · U · イナバ",
+      "れいせん · うどんげいん · イナバ",
+      "Reisen Udongein Inaba",
+      "受兔",
+      "铃仙",
+      "铃仙 · U · 因幡",
+      "大兔子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a170d51a.png",
+    "work": "东方永夜抄",
+    "work_type": "new"
+  },
+  {
+    "name": "铃瑚",
+    "name_jp": "鈴瑚",
+    "type": "new",
+    "first_appearance": "20150814",
+    "aliases": [
+      "鈴瑚",
+      "りんご",
+      "Ringo",
+      "黄兔子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c46ca8dd.png",
+    "work": "东方绀珠传",
+    "work_type": "new"
+  },
+  {
+    "name": "键山雏",
+    "name_jp": "鍵山　雛",
+    "type": "new",
+    "first_appearance": "20070817",
+    "aliases": [
+      "鍵山雛",
+      "かぎやまひな",
+      "kagiyama hina",
+      "Hina Kagiyama",
+      "转转",
+      "厄神"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6bcb127c.png",
+    "work": "东方风神录",
+    "work_type": "new"
+  },
+  {
+    "name": "阴阳玉",
+    "name_jp": "陰陽玉",
+    "type": "others",
+    "first_appearance": "20990101",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "其他",
+    "work_type": "others"
+  },
+  {
+    "name": "阿菊",
+    "name_jp": "お菊",
+    "type": "new",
+    "first_appearance": "20150510",
+    "aliases": [
+      "お菊",
+      "おきく",
+      "お菊さん",
+      "おきくさん",
+      "Okiku-san"
+    ],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方深秘录",
+    "work_type": "new"
+  },
+  {
+    "name": "雪",
+    "name_jp": "ユキ",
+    "type": "old",
+    "first_appearance": "19981230",
+    "aliases": [
+      "ユキ",
+      "Yuki",
+      "黑之魔法使"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4b7140e.png",
+    "work": "东方怪绮谈",
+    "work_type": "old"
+  },
+  {
+    "name": "雷兽（务光）",
+    "name_jp": "雷獣（務光）",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "雾雨魔理沙",
+    "name_jp": "霧雨　魔理沙",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [
+      "霧雨魔理沙",
+      "きりさめまりさ",
+      "Kirisame Marisa",
+      "黑白",
+      "魔胖子",
+      "莎莎"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f07897b.png",
+    "work": "东方封魔录",
+    "work_type": "old"
+  },
+  {
+    "name": "霍青娥",
+    "name_jp": "霍　青娥",
+    "type": "new",
+    "first_appearance": "20110813",
+    "aliases": [
+      "青娥娘娘",
+      "青娥娘々",
+      "かくせいが",
+      "せいがにゃんにゃん",
+      "Seiga NyanNyan",
+      "Kaku Seiga",
+      "娘娘"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f79fd14e0.png",
+    "work": "东方神灵庙",
+    "work_type": "new"
+  },
+  {
+    "name": "露娜切露德",
+    "name_jp": "ルナチャイルド",
+    "type": "book",
+    "first_appearance": "20070126",
+    "aliases": [
+      "ルナチャイルド",
+      "runachairudo",
+      "Luna Child",
+      "露娜茶"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc4f1a3c.png",
+    "work": "东方三月精",
+    "work_type": "book"
+  },
+  {
+    "name": "露娜萨·普莉兹姆利巴",
+    "name_jp": "ルナサ・プリズムリバー",
+    "type": "new",
+    "first_appearance": "20030817",
+    "aliases": [
+      "露娜萨 · 普莉兹姆利巴",
+      "露娜萨 · 虹川",
+      "ルナサ · プリズムリバー",
+      "runasa purizumuribaa",
+      "Lunasa Prismriver",
+      "露娜姐",
+      "骚灵大姐",
+      "提琴手",
+      "骚灵三姐妹"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4ce99bf.png",
+    "work": "东方妖妖梦",
+    "work_type": "new"
+  },
+  {
+    "name": "露易兹",
+    "name_jp": "ルイズ",
+    "type": "old",
+    "first_appearance": "19981230",
+    "aliases": [
+      "ルイズ",
+      "ruizu",
+      "Luize"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc2ae9c4.png",
+    "work": "东方怪绮谈",
+    "work_type": "old"
+  },
+  {
+    "name": "露米娅",
+    "name_jp": "ルーミア",
+    "type": "new",
+    "first_appearance": "20020811",
+    "aliases": [
+      "ルーミア",
+      "ruumia",
+      "Rumia",
+      "10",
+      "露米亚",
+      "⑩"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c47414bb.png",
+    "work": "东方红魔乡",
+    "work_type": "new"
+  },
+  {
+    "name": "非想天则",
+    "name_jp": "非想天則",
+    "type": "new",
+    "first_appearance": "20090815",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方非想天则",
+    "work_type": "new"
+  },
+  {
+    "name": "风见幽香",
+    "name_jp": "風見　幽香",
+    "type": "old",
+    "first_appearance": "20050814",
+    "aliases": [
+      "風見幽香",
+      "かざみゆうか",
+      "kazami yuuka",
+      "Kazami Yuka",
+      "花妈",
+      "睡美人"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8da3dc0.png",
+    "work": "东方幻想乡",
+    "work_type": "old"
+  },
+  {
+    "name": "饕餮尤魔",
+    "name_jp": "饕餮　尤魔",
+    "type": "new",
+    "first_appearance": "20211024",
+    "aliases": [
+      "とうてつゆうま",
+      "Toutetsu Yuma",
+      "大角羊"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84ced419.png",
+    "work": "东方刚欲异闻",
+    "work_type": "new"
+  },
+  {
+    "name": "饭纲丸龙",
+    "name_jp": "飯綱丸 龍",
+    "type": "new",
+    "first_appearance": "20210504",
+    "aliases": [
+      "飯綱丸龍",
+      "いいずなまるめぐむ",
+      "Iizunamaru Megumu",
+      "大天狗"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78f23ce8.png",
+    "work": "东方虹龙洞",
+    "work_type": "new"
+  },
+  {
+    "name": "饿神",
+    "name_jp": "ヒダル神",
+    "type": "book",
+    "first_appearance": "20110627",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方茨歌仙",
+    "work_type": "book"
+  },
+  {
+    "name": "马凭",
+    "name_jp": "馬憑き",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  },
+  {
+    "name": "驹草山如",
+    "name_jp": "駒草　山如",
+    "type": "new",
+    "first_appearance": "20210504",
+    "aliases": [
+      "駒草山如",
+      "こまくささんにょ",
+      "Komakusa Sannyo",
+      "駒草太夫",
+      "こまくさ だゆう",
+      "Komakusa Dayuu",
+      "华子姐",
+      "驹草太夫"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a11f2411.png",
+    "work": "东方虹龙洞",
+    "work_type": "new"
+  },
+  {
+    "name": "骊驹早鬼",
+    "name_jp": "驪駒　早鬼",
+    "type": "new",
+    "first_appearance": "20190812",
+    "aliases": [
+      "驪駒早鬼",
+      "くろこまさき",
+      "Kurokoma Saki"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84f77846.png",
+    "work": "东方鬼形兽",
+    "work_type": "new"
+  },
+  {
+    "name": "高丽野阿吽",
+    "name_jp": "高麗野　あうん",
+    "type": "new",
+    "first_appearance": "20170811",
+    "aliases": [
+      "高麗野あうん",
+      "こまのあうん",
+      "komano aun",
+      "Komano Aunn",
+      "石狮子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78df4136.png",
+    "work": "东方天空璋",
+    "work_type": "new"
+  },
+  {
+    "name": "鬼人正邪",
+    "name_jp": "鬼人　正邪",
+    "type": "new",
+    "first_appearance": "20130812",
+    "aliases": [
+      "きじんせいじゃ",
+      "Kijin Seija"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f8420c816.png",
+    "work": "东方辉针城",
+    "work_type": "new"
+  },
+  {
+    "name": "魂魄妖忌",
+    "name_jp": "魂魄　妖忌",
+    "type": "new",
+    "first_appearance": "20030817",
+    "aliases": [
+      "こんぱくようき",
+      "konpaku youki",
+      "Youki Konpaku",
+      "老爷子"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a85b6658.png",
+    "work": "东方妖妖梦",
+    "work_type": "new"
+  },
+  {
+    "name": "魂魄妖梦",
+    "name_jp": "魂魄　妖夢",
+    "type": "new",
+    "first_appearance": "20030817",
+    "aliases": [
+      "魂魄妖夢",
+      "こんぱくようむ",
+      "Konpaku Youmu",
+      "yoo",
+      "庭师"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c454ebbf.png",
+    "work": "东方妖妖梦",
+    "work_type": "new"
+  },
+  {
+    "name": "魅魔",
+    "name_jp": "魅魔",
+    "type": "old",
+    "first_appearance": "19970815",
+    "aliases": [
+      "みま",
+      "Mima"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c9c051f.png",
+    "work": "东方灵异传",
+    "work_type": "old"
+  },
+  {
+    "name": "鲵吞亭店主",
+    "name_jp": "鯢呑亭のボス",
+    "type": "book",
+    "first_appearance": "20200826",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方醉蝶华",
+    "work_type": "book"
+  },
+  {
+    "name": "鲵吞亭的常客",
+    "name_jp": "鯢呑亭のの客",
+    "type": "book",
+    "first_appearance": "20200826",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方醉蝶华",
+    "work_type": "book"
+  },
+  {
+    "name": "黄帝",
+    "name_jp": "黄帝",
+    "type": "new",
+    "first_appearance": "20150510",
+    "aliases": [
+      "こうてい"
+    ],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方深秘录",
+    "work_type": "new"
+  },
+  {
+    "name": "黑谷山女",
+    "name_jp": "黒谷　ヤマメ",
+    "type": "new",
+    "first_appearance": "20080816",
+    "aliases": [
+      "黒谷ヤマメ",
+      "くろだにやまめ",
+      "Kurodani Yamame"
+    ],
+    "old_id": null,
+    "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84078500.png",
+    "work": "东方地灵殿",
+    "work_type": "new"
+  },
+  {
+    "name": "龙神",
+    "name_jp": "龍神",
+    "type": "book",
+    "first_appearance": "20130326",
+    "aliases": [],
+    "old_id": null,
+    "image_url": null,
+    "work": "东方铃奈庵",
+    "work_type": "book"
+  }
+]

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import secrets
-from typing import Optional
+from typing import Literal, Optional
 
 import redis.asyncio as aioredis
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
@@ -44,8 +44,11 @@ from src.apps.admin.schemas import (
 )
 from src.apps.admin.service import AdminService, SyncService
 from src.apps.admin.sync.progress import set_current_run
-from src.apps.admin.voteable_import_service import VoteableImportService
-from src.apps.admin.work_service import WorkService
+from src.apps.admin.voteable_import_service import (
+    VoteableImportService,
+    normalize_representative_color,
+)
+from src.apps.admin.work_service import WorkService, clean_work_image_url
 from src.common.cache import invalidate_prefix
 from src.apps.result.compute_dao import ComputeDAO
 from src.apps.result.compute_service import ComputeInProgressError, ComputeService
@@ -399,6 +402,8 @@ def _nomination_to_item(n) -> dict:
     return {
         "id": n.id,
         "vote_id": n.vote_id,
+        "vote_year": n.vote_year,
+        "slot": n.slot,
         "udid": n.udid,
         "url": n.url,
         "title": n.title,
@@ -406,6 +411,7 @@ def _nomination_to_item(n) -> dict:
         "dojin_type": n.dojin_type,
         "publish_date": n.publish_date.isoformat() if n.publish_date else None,
         "status": n.status,
+        "reason": n.reason,
         "reject_reason": n.reject_reason,
         "created_at": n.created_at.isoformat(),
     }
@@ -414,6 +420,7 @@ def _nomination_to_item(n) -> dict:
 @router.get("/nominations", response_model=NominationListResponse)
 async def list_nominations(
     status: str = "pending",
+    scope: Literal["current", "history", "legacy"] = "current",
     page: int = 1,
     page_size: int = 50,
     x_admin_secret: Optional[str] = Header(None),
@@ -421,9 +428,13 @@ async def list_nominations(
     settings: Settings = Depends(get_settings),
 ) -> NominationListResponse:
     _check_admin_secret(settings, x_admin_secret)
-    data = await service.list_nominations(status, page, page_size)
+    data = await service.list_nominations(
+        status, page, page_size, vote_year=settings.vote_year, scope=scope
+    )
     items = [_nomination_to_item(n) for n in data["items"]]
-    return NominationListResponse(items=items, total=data["total"])
+    return NominationListResponse(
+        items=items, total=data["total"], current_vote_year=settings.vote_year
+    )
 
 
 @router.patch("/nominations/{nomination_id}/approve")
@@ -435,7 +446,9 @@ async def approve_nomination(
     redis: aioredis.Redis = Depends(get_redis),
 ) -> dict:
     _check_admin_secret(settings, x_admin_secret)
-    ok = await service.review_nomination(nomination_id, approve=True, reason="")
+    ok = await service.review_nomination(
+        nomination_id, approve=True, reason="", vote_year=settings.vote_year
+    )
     if not ok:
         raise HTTPException(status_code=404, detail="NOMINATION_NOT_FOUND")
     await _clear_nominations_cache(redis)
@@ -453,7 +466,7 @@ async def reject_nomination(
 ) -> dict:
     _check_admin_secret(settings, x_admin_secret)
     ok = await service.review_nomination(
-        nomination_id, approve=False, reason=body.reason
+        nomination_id, approve=False, reason=body.reason, vote_year=settings.vote_year
     )
     if not ok:
         raise HTTPException(status_code=404, detail="NOMINATION_NOT_FOUND")
@@ -760,9 +773,14 @@ async def create_work(
     wtype = (body.get("type") or "").strip()
     if not name:
         raise HTTPException(status_code=422, detail="name is required")
+    try:
+        image_url = clean_work_image_url(body.get("image_url"))
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     svc = WorkService(session)
     try:
-        result = await svc.create_work(name, wtype)
+        result = await svc.create_work(name, wtype, image_url)
+        await session.commit()
         await _clear_vote_objects_cache(redis)
         return result
     except ValueError as e:
@@ -792,7 +810,12 @@ async def update_work(
 ) -> dict:
     svc = WorkService(session)
     try:
-        await svc.update_work(work_id, body.get("name"), body.get("type"))
+        image_url = clean_work_image_url(body.get("image_url"))
+        await svc.update_work(
+            work_id, body.get("name"), body.get("type"),
+            image_url=image_url, update_cover="image_url" in body,
+        )
+        await session.commit()
         await _clear_vote_objects_cache(redis)
         return {"ok": True}
     except LookupError:
@@ -909,6 +932,8 @@ async def list_voteables(
             "imageUrl": v.image_url,
             "aliases": v.aliases or [],
         }
+        if category == "character":
+            item["representativeColor"] = v.representative_color
         if category == "music":
             item["musicUrl"] = v.music_url
             item["include"] = v.include or []
@@ -990,7 +1015,7 @@ async def update_voteable_resources(
     session: AsyncSession = Depends(get_db_session),
     redis: aioredis.Redis = Depends(get_redis),
 ) -> dict:
-    """编辑 voteable 的资源类字段（image / music / include / aliases）。
+    """编辑 voteable 的资源类字段及角色代表色。
 
     部分更新：只改请求里显式出现的字段；空串 → 清空为 NULL/[]。
     character 忽略 music_url / include。写后清 vote-objects 缓存。
@@ -1009,6 +1034,13 @@ async def update_voteable_resources(
         row.image_url = _clean_optional_url(provided["image_url"], "image_url")
     if "aliases" in provided:
         row.aliases = _clean_str_list(provided["aliases"])
+    if body.category == "character" and "representative_color" in provided:
+        try:
+            row.representative_color = normalize_representative_color(
+                provided["representative_color"]
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     if body.category == "music":
         if "music_url" in provided:
             row.music_url = _clean_optional_url(

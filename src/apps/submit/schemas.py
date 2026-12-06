@@ -115,7 +115,8 @@ class NominationItemResult(BaseModel):
     reason: str
 
 
-class NominationSubmitResult(BaseModel):
+class NominationSubmitResult(EmptyJSON):
+    approved_list_changed: bool = Field(default=False, exclude=True)
     accepted: int = 0
     rejected: list[NominationItemResult] = Field(default_factory=list)
     skipped: list[NominationItemResult] = Field(default_factory=list)

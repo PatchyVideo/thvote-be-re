@@ -216,6 +216,10 @@ interface DojinSlot {
 }
 ```
 
+二创提名的 `POST /dojin/` 与 GraphQL `submitDojin` 接收本人本届**完整的有序名单**，每次提交 1～5 项。例：已有 A、B，提交 A、C 后当前名单为 A、C。A 及其审核结论保留，B 撤下但保留审核历史，C 待审。修改作品链接、标题、作者、理由、种类或封面均视为新审核版本。仅重排不会触发复审，重复提交相同名单也不会增加在审或公开条目。
+
+逐项返回 `accepted`（新增或修改后送审的数量）、`skipped`（重复作品或已有未改动条目）、`rejected`（校验失败的条目及原因）；数组索引从 0 开始。REST 保留 `ok: true` 并附上上述结果。域名、作品发布时间及独立提名窗口检查适用于两个入口。相同 UDID 或相同 URL 的作品在名单内只保留一项。某一项校验失败时尽可能保留该显示位置原有作品；如所有项均被拒，原名单完整保留。不同作品可以同名。
+
 ### 3.2 公共 Metadata
 
 ```typescript
@@ -229,6 +233,10 @@ interface SubmitMeta {
 }
 ```
 
+**提交权限（REST 与 GraphQL）**。每次选民提交都校验当届投票凭据、当前投票窗口和运营暂停状态。这覆盖角色、音乐、组合、作品提名以及两版问卷。临时停写返回 `VOTE_SUBMISSIONS_PAUSED`，超出有效窗口返回 `VOTE_WINDOW_CLOSED`（REST 均为 403）。窗口配置无效时拒绝写入（`VOTE_WINDOW_INVALID`，503）。缺少届次的旧凭据或届次不匹配时返回 `INVALID_TOKEN`（401），用户重新登录后可领取本届凭据。提名原有的业务限制继续生效。
+
+**账号绑定**。正式投票窗口内，已有账号通过 `updateEmail`、`updatePhone` 或对应 REST 入口补绑、换绑均返回 `VOTE_CONTACT_LOCKED`（403）。临时停写期间同样适用。首次验证码登录可照常创建账号。自助注销释放身份后，沿用现有重新注册冷却期。主榜重算、公开参与人数与提名数排除注销账号，旧榜单按原发布周期刷新。
+
 ### 3.3 读取已提交的投票
 
 需要 **voteToken** 鉴权（2026-09-13 起）：请求体带 `vote_token`，服务端解出 user_id 后只返回该用户自己的提交。缺失或无效 token 一律 `401`（`detail` = `VOTE_TOKEN_REQUIRED` 或校验错误码）。旧字段 `vote_id` 仍可传但被忽略，兼容期结束后移除。
@@ -240,6 +248,8 @@ interface SubmitMeta {
 | `POST /get-cp/` | `{ "vote_token": "..." }` | `CPSubmitRequest` 或空 |
 | `POST /get-paper/` | `{ "vote_token": "..." }` | `PaperSubmitRequest` 或空 |
 | `POST /get-dojin/` | `{ "vote_token": "..." }` | `DojinSubmitRequest` 或空 |
+
+`getSubmitDojinVote` 与 REST `get-dojin` 均按槽位顺序返回本人的当届名单，空名单返回 `dojins: []`。
 
 ### 3.4 投票状态
 
@@ -290,14 +300,32 @@ interface CharacterItem {
   workIds: number[];
   workTypes: string[];
   imageUrl: string | null;       // 🆕 0019：立绘；null → 前端占位图
+  representativeColor: string | null; // 0028：角色本体代表色 #RRGGBB；null → 默认色
   aliases: string[];             // 🆕 0019：别名（前端搜索语料）
 }
 
 interface FilterMeta {
   kinds: { type: string; label: string }[];
-  works: { workId: number; name: string; type: string }[];
+  works: { workId: number; name: string; type: string; imageUrl: string | null }[];
 }
 ```
+
+### 获取完整作品目录
+
+`GET /vote-objects/works` 返回所有作品本体（含未进入当前届次候选的作品），按 ID 排序：
+
+```typescript
+interface WorkItem {
+  workId: number;
+  name: string;
+  type: string;
+  imageUrl: string | null;       // 作品封面，未配置为 null
+}
+// Response 200: WorkItem[]
+```
+
+角色、音乐列表的 `filterMeta.works` 也包含此字段。候选项自己的
+`imageUrl` 仍来自角色/音乐本体，保持原语义。
 
 ### 4.2 获取音乐列表
 
@@ -344,7 +372,7 @@ GET /vote-objects/{category}/{candidateId}
 | `category` | enum | `"character"` 或 `"music"` |
 | `candidateId` | int | 列表里的 `candidateId` |
 
-返回该 item 全部字段 + `voteYear`（`imageUrl/aliases`，音乐含 `musicUrl/include`）。不存在 → `404 NOT_FOUND`。
+返回该 item 全部字段 + `voteYear`（`imageUrl/aliases`，角色含 `representativeColor`，音乐含 `musicUrl/include`）。不存在 → `404 NOT_FOUND`。
 
 ### 4.4 资源配置（管理端）
 
@@ -634,6 +662,8 @@ Query: category=character|music（必填）, q?, page?, page_size?
 批量维护角色或音乐基本资料，支持 JSON 对象数组与带表头的 CSV。
 请求包含 `category=character|music`、`format=json|csv`、文本 `content`、
 `dry_run`（默认 true）与可选 `vote_year`。只维护基础资料时不传届次或传 null。
+管理台「投票对象资源」的批量导入入口固定使用 null，支持选择 JSON/CSV 或粘贴，
+预览新增、差异、未变化、待新增关联作品及冲突，冲突未清除前禁止确认。
 
 除名称、日文名、分类、首次登场日期、别名和旧 ID 外，导入支持：
 
@@ -662,24 +692,31 @@ Query: category=character|music（必填）, q?, page?, page_size?
 
 | category | 文件名 | 字段 |
 |---|---|---|
-| work | works.json | name、type，含没有关联对象的作品 |
+| work | works.json | name、type、image_url，含没有关联对象的作品 |
 | character | characters.json | name、name_jp、type、first_appearance、aliases、old_id、image_url、work、work_type |
 | music | music.json | 同角色，另含 music_url、include |
 
 每个对象为一条记录，按名称及内部 ID 排序；列表保留为数组，空值为 null。
 `work` 为首次登场作品名称，`work_type` 为作品分类；没有作品归属时两者为 null。
 资源保留 URL，不下载文件本体；不包含自增 ID、created_at 或 candidate 数据。
+真实云端标准资料快照及全量恢复验证见[基础资料目录](../catalog/README.md)。
 
 管理台作品页、投票对象资源页提供“导出全部… JSON”按钮。
 角色/音乐清单适配 `POST /admin/voteables/import` 的 content：选择对应 category、
 format=json、vote_year=null 即可预览后导入；内部 ID 可以变化。
 既有目标记录的 null/空白字段仍沿用“不更新”规则，不保证清空原值。
-作品清单使用 name/type 字段，可通过 `POST /admin/works/import` 预览并批量导回。
+作品清单使用 name/type/image_url 字段，可通过 `POST /admin/works/import` 预览并批量导回。
+
+#### 作品封面维护
+
+`GET /admin/works` 的列表项新增 `imageUrl`（URL 或 null）。`POST /admin/works`
+及 `POST /admin/works/{id}` 接受可选 `image_url`；更新请求省略时保留原值，
+传显式 null/空字符串清除封面。作品管理页面支持查看和编辑封面地址。
 
 #### `POST /admin/works/import`
 
 作品批量维护入口，复用管理员鉴权。作品页“批量导入”支持选择文件或粘贴文本，
-导入前预览新增、分类更新、跳过及错误；修改内容后需重新预览。
+导入前预览新增、分类和封面更新、跳过及错误；修改内容后需重新预览。
 
 ```json
 {
@@ -691,7 +728,8 @@ format=json、vote_year=null 即可预览后导入；内部 ID 可以变化。
 
 - format 可为 auto（默认）、json、csv；JSON 须为对象数组，CSV 须包含 name/type 表头。
 - name/type 均为必填字符串，去除首尾空白；name 不超过255字符，type 为 old/new/CD/book/others。
-- 按完整名称匹配：不存在则新增，同名同分类跳过，同名不同分类更新现有行，保留 ID 和关联。
+- 可选 `image_url`：HTTP(S) URL（最长 2048 字符，无认证信息）；省略保留原值，显式 null 或空字符串清空。
+- 按完整名称匹配：不存在则新增，同名作品仅在分类或封面有变化时更新现有行，保留 ID 和关联。
 - 文件内重复名称、空名称、非法分类或文件格式错误均记录错误；任何错误都使整批不写入。
 - dry_run 默认 true，不写库；false 且无错误时一次提交，只在有实际新增/更新后刷新既有读取缓存。
 - 未列出的作品保留，不支持通过改文件名称批量改名；改名继续使用已有编辑入口。
@@ -699,9 +737,9 @@ format=json、vote_year=null 即可预览后导入；内部 ID 可以变化。
 
 ```json
 {
-  "create": [{"name": "东方红魔乡", "type": "new"}],
-  "update": [{"name": "某作品", "previous_type": "others", "type": "book"}],
-  "unchanged": [{"name": "另一作品", "type": "CD"}],
+  "create": [{"name": "东方红魔乡", "type": "new", "image_url": null}],
+  "update": [{"name": "某作品", "previous_type": "others", "type": "book", "previous_image_url": null, "image_url": null}],
+  "unchanged": [{"name": "另一作品", "type": "CD", "image_url": null}],
   "errors": [],
   "applied": false
 }
@@ -709,7 +747,7 @@ format=json、vote_year=null 即可预览后导入；内部 ID 可以变化。
 
 响应为检查/执行报告，行错误时也返回 HTTP 200，applied=false；调用方须检查 errors/applied。
 errors 项为 `{row, reason}`，row 是从1开始的记录序号，文件级错误为0。
-只在无错误且实际请求 dry_run=false 时 applied=true；无需修改数据库 schema。
+只在无错误且实际请求 dry_run=false 时 applied=true。
 恢复业务资料时先导入 works.json，再导入角色和音乐清单；内部 ID 可重新分配。
 
 #### `POST /admin/voteables/{id}`
@@ -724,13 +762,14 @@ errors 项为 `{row, reason}`，row 是从1开始的记录序号，文件级错�
 #### `PUT /admin/voteables/{id}/resources` 🆕
 
 部分更新：**只改请求里显式出现的字段**；空串 → 清空为 `NULL` / `[]`；
-URL 仅允许 `http(s)` 且 ≤ 2048；character 忽略 `music_url` / `include`。
+URL 仅允许 `http(s)` 且 ≤ 2048；character 忽略 `music_url` / `include`。角色可提供 `representative_color`（#RRGGBB，自动转大写；null 或空串清空；非法值返回 422 INVALID_REPRESENTATIVE_COLOR），音乐忽略该字段。角色目录导入/导出也支持 `representative_color`；批量导入沿用空列不覆盖原值的约定。
 
 ```typescript
 // Request:
 {
   "category": "character" | "music",
   "image_url"?: "https://..." | "",       // 角色立绘 / 曲目封面
+  "representative_color"?: "#B83D42" | null, // character 专属
   "music_url"?: "https://..." | "",       // music 专属：试听
   "include"?: ["专辑A", "专辑B"],          // music 专属：收录专辑（整体替换）
   "aliases"?: ["别名1", "别名2"]           // 整体替换（管理台编辑全量列表）
@@ -779,9 +818,11 @@ Query: category?, vote_year?
 
 | 接口 | 说明 |
 |---|---|
-| `GET /admin/nominations` | 同人提名审核列表 |
+| `GET /admin/nominations` | 同人提名审核列表；`scope=current/history/legacy`，默认 current、pending；返回 `current_vote_year` 及每项的届次、槽位、提名理由和审核状态 |
 | `PATCH /admin/nominations/{id}/approve` | 通过提名 |
 | `PATCH /admin/nominations/{id}/reject` | 拒绝提名 |
+
+管理端默认审核本届仍占槽位的作品。历史范围包含撤下记录和往届记录；待核对范围包含无法归届的旧记录，二者只读。对已经撤下、跨届或未归届的记录调用审核接口返回 404。公开列表按本届已通过的有效槽位统计提名人数，未解析出 UDID 的作品按链接分别汇总。
 | `GET /admin/activity-logs` | 活动日志 |
 | `GET /admin/export/votes` | 导出投票 CSV |
 | `POST /admin/sync/start` | 触发 MongoDB 同步 |
@@ -801,7 +842,7 @@ Query: category?, vote_year?
 | 投票对象列表/详情 | `vote_objects:{year}:{category}[:{id}]` | 600s | work CRUD、voteable 导入/改归属/改资源、候选导入/改/删/合并 |
 | 问卷结构 | `questionnaire:structure:{year}` | 1800s | 问卷/题组/问题/选项 CRUD、整树导入 |
 | 拼音候选语料／结果 | `autocomplete:pinyin:v1:{year}:{category}:corpus` / `...:q:{sha256(query)}` | 各 60s | 与自动补全共用失效前缀 |
-| 已通过提名 | `nominations:approved:{page}:{size}` | 60s | 提名 approve/reject |
+| 已通过提名 | `nominations:approved:{year}:{page}:{size}` | 60s | 提名 approve/reject、选民更改或撤下已批准作品 |
 
 - 失效用 `SCAN` 前缀删除（非 `KEYS`）；管理台可用 `POST /admin/cache/flush` 手动强刷。
 - **不缓存**：带 `vote_token`/用户身份的读接口（`/submit/get-*`、`/voting-status/`、`/user/me` 等）。
