@@ -9,6 +9,7 @@ import pytest_asyncio
 
 import src.apps.result.advanced_search.service as adv_service_module
 from src.apps.result.whitelist import load_whitelist_db
+from src.db_model.candidate import FinalRanking
 from src.db_model.questionnaire_def import OptionDef, PaperAnswer, QuestionDef
 from tests.integration.test_result_compat_ranking import (
     QUERY_CHARACTER_RANKING,
@@ -49,6 +50,36 @@ async def test_filtered_ranking_recounts_on_subset(gql) -> None:
     assert [e["name"] for e in data["entries"]] == [name1]
     assert data["entries"][0]["voteCount"] == 2
     assert data["global"]["totalVotes"] == 2
+
+
+@pytest.mark.asyncio
+async def test_filtered_ranking_keeps_official_last2(gql, session, fake_redis, settings):
+    from src.apps.result.compute_dao import ComputeDAO
+    from src.apps.result.compute_service import ComputeService
+
+    schema_, name1, _ = gql
+    wl = await load_whitelist_db(session, "character", 2026)
+    target = next(e for e in wl.entries if e.name == name1)
+    session.add(FinalRanking(
+        vote_year=2024, category="character", voteable_id=target.voteable_id,
+        name="旧译名", rank=4, display_rank=None, vote_count=10, first_vote_count=0,
+        vote_percentage=0.125, first_vote_percentage=None,
+    ))
+    await session.commit()
+    await ComputeService(ComputeDAO(session), fake_redis, settings).compute_all(2026)
+    query = """query($q: String) { queryCharacterRanking(voteYear:2026, query:$q) {
+        entries { name rankLast1 rankLast2 displayRankLast2 voteCountLast2
+                  firstVoteCountLast2 votePercentageLast2 firstVotePercentageLast2 }
+    } }"""
+    for constraint in (None, f'chars: ["{name1}"]'):
+        result = await schema_.execute(query, variable_values={"q": constraint})
+        assert result.errors is None
+        rows = result.data["queryCharacterRanking"]["entries"]
+        assert next(r for r in rows if r["name"] == name1) == {
+            "name": name1, "rankLast1": -1, "rankLast2": 4, "displayRankLast2": 4,
+            "voteCountLast2": 10, "firstVoteCountLast2": 0, "votePercentageLast2": 0.125,
+            "firstVotePercentageLast2": -1.0,
+        }
 
 
 @pytest.mark.asyncio

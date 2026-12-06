@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 import redis.asyncio as aioredis
 
 from src.apps.result.compute import (
+    attach_historical_ranks,
     build_segment_map,
     compute_completion_rates,
     compute_covote,
@@ -80,6 +81,7 @@ class ComputeService:
                 (statistics_end - vote_start).total_seconds() / 3600
             ))
 
+            archived = await self.dao.load_historical_ranks(vote_year)
             # Load all data
             char_votes = await self.dao.load_char_votes(cutoff_at=cutoff_at)
             music_votes = await self.dao.load_music_votes(cutoff_at=cutoff_at)
@@ -122,13 +124,14 @@ class ComputeService:
                 q_votes, s.gender_question_code, label_by_option,
             )
             char_ranking, char_global = compute_ranking(
-                char_votes, char_wl, segment_map, {}, vote_start, total_hours,
+                char_votes, char_wl, segment_map, vote_start, total_hours,
                 history=char_history,
             )
             music_ranking, music_global = compute_ranking(
-                music_votes, music_wl, segment_map, {}, vote_start, total_hours,
+                music_votes, music_wl, segment_map, vote_start, total_hours,
                 history=music_history,
             )
+            attach_historical_ranks(vote_year, archived, char_ranking, music_ranking)
             cp_ranking, cp_global = compute_cp_ranking(
                 cp_votes, char_wl, segment_map, {}, vote_start, total_hours,
                 history=cp_history,
@@ -181,6 +184,19 @@ class ComputeService:
                 "cutoff_at": cutoff_at.isoformat(),
                 "generated_at": datetime.now(timezone.utc).isoformat(),
             }))
+            # Freeze zero-vote participants with the same candidate list as the ranking.
+            zero_tail = {}
+            for category, wl, ranking in (
+                ("character", char_wl, char_ranking), ("music", music_wl, music_ranking)
+            ):
+                ranked = {e["voteable_id"] for e in ranking}
+                ordered = sorted(wl.entries, key=lambda e: (e.system_id, e.voteable_id))
+                zero_tail[category] = [
+                    [e.voteable_id, e.name]
+                    for e in ordered
+                    if e.voteable_id not in ranked
+                ]
+            pipe.set(self._key(vote_year, "archive_zero_tail"), json.dumps(zero_tail))
             pipe.set(self._key(vote_year, "chars", "ranking"), json.dumps(char_ranking))
             pipe.set(self._key(vote_year, "chars", "global"), json.dumps(char_global))
             pipe.set(

@@ -1,10 +1,48 @@
-# 最终排名归档：唯一顺位与并列名次
+# 最终榜单归档与跨届对比
 
-状态：2026-12-02 本地实现；线上执行状态未核验。
+## 表与快照
 
-- Alembic `0025_final_ranking_display_rank.py`，`down_revision = 0024`。
-- 保留 `final_ranking` 的 `(vote_year, category, rank)` 唯一约束及现有历史导入键；新增可空 `display_rank`。新归档的 `rank` 是 1 起的唯一顺位，`display_rank` 是实际并列名次。旧数据不回填，不重排，后续历史查询可在 `display_rank IS NULL` 时回落到原有 `rank`。
-- 角色、音乐归档随计票携带 `voteable_id`；旧缓存尝试从当届候选 old_id 或唯一名称解析，无法确认时保留 NULL。组合本身没有单一 voteable ID，继续为 NULL。
-- 归档一个完整榜单时，在同一事务内替换该届/部门的记录，消除名次互换时的唯一键冲突及旧榜残留。其他届次和部门不受该次替换影响。
-- 发布先应用 0025 再启动新代码，无新增配置。回滚先恢复旧代码，再由授权人员执行 downgrade 移除新增列；旧 `rank` 和其他数据保持不变，但新归档的并列展示名次会随该列丢失，回滚前应备份相应数据。旧代码归档并列排名的已知问题将重新出现。
-- 本次不实现历史结果查询、导入、跨届关联，不执行线上或云端迁移。
+`0025` 将部门内唯一的顺位 `rank` 和可并列的 `display_rank` 分开。
+`0029_final_ranking_history` 合流 `0025` 与 `0028_character_color`，仅新增
+`vote_percentage`、`first_vote_percentage` 两个可空双精度列，不设默认值、不回填。
+部门、届次、唯一顺位的原约束保留。旧归档展示名次为空时用唯一顺位；旧数据缺比例时仍是未知，不能写成零。
+
+完整角色／音乐榜归档从同一批 Redis 快照读取排名、部门有效票人数与计票时冻结的零票候选。
+零票尾行按系统顺序分配唯一顺位、共享一个展示名次；不改变公开主榜或筛选榜的行集合。
+每个对象的票数占比为对象票数 / 部门有效票人数，本命率为本命票数 / 对象票数；零分母记 0.0。
+归档保留未提前舍入的值。组合保持原有排名口径，没有跨届本体或历史展示字段。
+旧 Redis 主榜仍可查询；执行新版归档前须先重新计票生成完整快照。
+
+## 读取契约
+
+主榜和高级搜索各用一次查询取得前两届角色、音乐最终榜，按部门、本体 ID、实际届次关联；
+没有本体 ID 的旧记录不按名称推测。DSL 只过滤查询届，历史列保持该历史届的正式整榜数据。
+Redis `rank[0]` 仍表示本届；有历史的行增加 `last1` / `last2`，不因缺上一届而挪动上上届。
+GraphQL 角色／音乐 `RankingEntry` 增加 `displayRankLast1/2: Int!`；既有 `rankLast1/2` 为唯一顺位。
+历史行缺失时对应名次、票数和比例均为 -1；实际参选零票为 0 并保留真实名次。
+只有某个比例未知时，仅该比例为 -1.0。比例单位为 0–1，前端乘 100 显示。
+
+## 指定环境导入（实际执行须另行授权）
+
+1. 备份原有目标部门归档；核对目标数据库和当前 Alembic revision，在部署流程运行
+   `python -m alembic upgrade head`，确认新 head 后部署匹配的后端。
+2. 提供已核验的第 10／11 届角色与音乐完整清洗 JSON，保留原始导出、当届部门分母及校验报告。
+   在仓库根运行以下命令（两个目录参数按实际路径替换）：
+
+   ```bash
+   files=( /path/to/history-v10/cleaned_v10_{character,music}.json /path/to/history-v11/cleaned_v11_{character,music}.json )
+   python -m scripts.import_historical_rankings --dry-run "${files[@]}"
+   python -m scripts.import_historical_rankings --apply "${files[@]}"
+   ```
+
+   默认只检查，不写入。输入必须是整榜（非截取的榜单或筛选结果），源行数须与原始校验报告核对：
+   本批为 239、595、244、612 行，共 1,690 行。同目录有原始 validation_report.json 时，脚本也核对源届次、原始行数及部门分母。导入前核对所有本体存在、顺位、并列、票数、两项比例。
+   同一事务替换所有指定届次／部门，失败全部回滚；相同内容重跑不改变记录 ID。脚本不写用户、候选、原票或 Redis。
+3. 在获准重新计票的时点，通过管理端调用 `POST /api/v1/admin/compute-results?vote_year=12`，
+   刷新主榜及 `snapshot_version`（高级搜索切到新版本）。用同一对象检查普通榜及 DSL 的历史列。
+   不要对第 10／11 届重新计票或调用 finalize-ranking 覆盖导入的真实历史。
+   最后发布请求新 GraphQL 字段的结果前端。
+4. 回滚：前端先回退，再回退后端；可空列可暂留。要撤销数据导入，应按备份恢复指定部门并刷新目标届快照。
+   必须删除新列时先备份两项比例，再从 **0029 本身**运行
+   `python -m alembic downgrade 0028_character_color`；此步撤销合流，保留两个父 head 和
+   已有 `display_rank`。不要用歧义的 `downgrade -1`，也不要继续回退两条父链。

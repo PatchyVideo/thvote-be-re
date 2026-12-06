@@ -45,6 +45,8 @@ class RankingEntry:
     rank: int
     rank_last_1: int
     rank_last_2: int
+    display_rank_last_1: int
+    display_rank_last_2: int
     display_rank: int
     name: str
     vote_count: int

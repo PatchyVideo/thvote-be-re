@@ -306,27 +306,44 @@ async def test_finalize_tied_ranking_and_reordered_snapshot(session, fake_redis,
     compute = ComputeService(dao, fake_redis, settings)
     admin = AdminService(compute, dao)
     await compute.compute_all(2026)
-    assert await admin.finalize_ranking(2026) == 2
+    assert await admin.finalize_ranking(2026) == len(wl.entries)
     entries = (await session.execute(
         select(FinalRanking).order_by(FinalRanking.rank)
     )).scalars().all()
-    assert [e.rank for e in entries] == [1, 2]
-    assert [e.display_rank for e in entries] == [1, 1]
-    assert {e.voteable_id for e in entries} == {wl.get(a).voteable_id, wl.get(b).voteable_id}
+    assert [e.rank for e in entries] == list(range(1, len(wl.entries) + 1))
+    assert [e.display_rank for e in entries[:2]] == [1, 1]
+    assert {e.display_rank for e in entries[2:]} == {3}
+    assert all(e.vote_percentage == 0.0 == e.first_vote_percentage for e in entries[2:])
+    assert {e.voteable_id for e in entries[:2]} == {wl.get(a).voteable_id, wl.get(b).voteable_id}
 
     # Re-finalizing a different order must not collide with old unique ranks.
     session.add(RawCharacterSubmit(
-        vote_id="v", attempt=2, created_at=datetime(2026, 1, 3, tzinfo=timezone.utc),
+        vote_id="v", attempt=2,
+        created_at=datetime(2026, 1, 3, tzinfo=timezone.utc),
         payload=[{"id": a}, {"id": b, "first": True}], user_ip="",
     ))
+    for voter in ("second", "third"):
+        session.add(RawCharacterSubmit(
+            vote_id=voter, attempt=1,
+            created_at=datetime(2026, 1, 3, tzinfo=timezone.utc),
+            payload=[{"id": b}], user_ip="",
+        ))
     await session.commit()
     await compute.compute_all(2026)
-    assert await admin.finalize_ranking(2026) == 2
+    # An edit after counting must not remove a zero-vote participant from this archive.
+    from src.db_model.candidate import CandidateCharacter
+    zero = next(item for item in wl.entries if str(item.candidate_id) not in (a, b))
+    await session.delete(await session.get(CandidateCharacter, zero.candidate_id))
+    await session.commit()
+    assert await admin.finalize_ranking(2026) == len(wl.entries)
     entries = (await session.execute(
         select(FinalRanking).order_by(FinalRanking.rank)
     )).scalars().all()
     assert entries[0].voteable_id == wl.get(b).voteable_id
-    assert len(entries) == 2
+    assert len(entries) == len(wl.entries)
+    assert entries[0].vote_percentage == 1.0
+    assert entries[0].first_vote_percentage == entries[1].vote_percentage == 1 / 3
+    assert zero.voteable_id in {e.voteable_id for e in entries[2:]}
 
 
 @pytest.mark.asyncio
@@ -341,7 +358,7 @@ async def test_archive_legacy_entries_resolves_known_id_and_keeps_unknown_nullab
         {"name": meta.name, "id": meta.old_id, "rank": [{"rank": 1, "vote_count": 3}]},
         {"name": "legacy-unknown", "rank": [{"rank": 2, "vote_count": 2}]},
     ]
-    assert await ComputeDAO(session).save_final_ranking(2026, "music", entries) == 2
+    assert await ComputeDAO(session).save_final_ranking(2026, "music", entries, 3, []) == 2
     rows = (await session.execute(
         select(FinalRanking).order_by(FinalRanking.rank)
     )).scalars().all()

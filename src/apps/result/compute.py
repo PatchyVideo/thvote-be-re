@@ -130,11 +130,23 @@ def _legacy_gender_projection(segments: dict[str, dict]) -> tuple[dict, dict]:
 # ── Character / Music Ranking ─────────────────────────────────────────
 
 
+def attach_historical_ranks(
+    year: int, archived: dict[tuple[str, int, int], dict],
+    characters: list[dict], music: list[dict],
+) -> None:
+    """Decorate current (possibly filtered) rows with the official historical ranks."""
+    for category, entries in (("character", characters), ("music", music)):
+        for entry in entries:
+            for offset in (1, 2):
+                key = (category, entry["voteable_id"], year - offset)
+                if key in archived:
+                    entry[f"last{offset}"] = archived[key]
+
+
 def compute_ranking(
     votes: list[tuple[str, datetime, list[dict]]],
     whitelist: "Whitelist",
     segment_map: dict[str, str],
-    historical: dict[str, dict],
     vote_start: datetime,
     total_hours: int,
     history: list[tuple[str, datetime, int, list[dict]]] | None = None,
@@ -145,7 +157,6 @@ def compute_ranking(
     whitelist: id 白名单/展示注册表；不在白名单的 id 直接丢弃。
     segment_map: vote_id → 分段标签（如 "male"/"female"，或其它问卷题的选项
     label）；由 build_segment_map 构造，性别只是其中一种特例。
-    历史键仍按 name（final_ranking 是 name-keyed）；v1 传空 dict。
     history: 全提交历史(ComputeDAO.load_*_history);给出时 trend/trend_first
     用真实净增量(net_delta_trends,改票产生负桶)替换"最新提交分桶"近似值,
     白名单丢弃口径与本函数一致故净增量和==终榜票数;None 时保留近似口径
@@ -237,19 +248,6 @@ def compute_ranking(
             "favorite_percentage": round(fp, 4),
             "vote_percentage": round(vp, 4),
         }]
-        hist = historical.get(whitelist.name_of(oid), {})
-        for suffix in ("1", "2"):
-            if hist.get(f"rank_{suffix}"):
-                hvc = hist[f"votes_{suffix}"]
-                hfc = hist[f"first_{suffix}"]
-                rank_snapshots.append({
-                    "rank": hist[f"rank_{suffix}"],
-                    "vote_count": hvc,
-                    "favorite_vote_count": hfc,
-                    "favorite_percentage": round(hfc / hvc, 4) if hvc else 0.0,
-                    "vote_percentage": 0.0,
-                })
-
         meta = whitelist.get(oid)
         name = meta.name if meta else oid
         segments = _segment_breakdown(segment_count[oid], vc, segment_totals)

@@ -21,7 +21,6 @@ from src.apps.admin.sync.runner import COLLECTION_CONFIG
 from src.apps.result.compute_dao import ComputeDAO
 from src.apps.questionnaire.dao import QuestionnaireDAO
 from src.apps.result.compute_service import ComputeService
-from src.apps.result.dao import ResultNotComputedError
 from src.apps.user.dao import UserDAO
 from src.db_model.sync_run_log import SyncRunLog
 
@@ -49,24 +48,26 @@ class AdminService:
     async def finalize_ranking(self, vote_year: int) -> int:
         """Read computed Redis ranking and archive to final_ranking PG table."""
         redis = self.compute_service.redis
-        total = 0
-        found_any = False
-        for category in ("character", "music", "cp"):
-            cat_key = {"character": "chars", "music": "musics", "cp": "cps"}[category]
-            key = f"result:{vote_year}:{cat_key}:ranking"
-            raw = await redis.get(key)
-            if raw:
-                found_any = True
-                entries = json.loads(raw)
-                saved = await self.compute_dao.save_final_ranking(
-                    vote_year, category, entries
+        categories = {"character": "chars", "music": "musics", "cp": "cps"}
+        prefix = f"result:{vote_year}:"
+        keys = [prefix + "archive_zero_tail"] + [
+            f"{prefix}{key}:{part}" for key in categories.values()
+            for part in ("ranking", "global")
+        ]
+        tail, *snapshots = await redis.mget(keys)
+        departments = {}
+        if tail is not None and all(data is not None for data in snapshots):
+            zero_tail = json.loads(tail)
+            for category, ranking, stats in zip(
+                categories, snapshots[::2], snapshots[1::2], strict=True,
+            ):
+                departments[category] = (
+                    json.loads(ranking), json.loads(stats)["total_votes"],
+                    zero_tail.get(category, []),
                 )
-                total += saved
-        if not found_any:
-            raise ResultNotComputedError(
-                "No ranking data found in Redis for any category"
-            )
-        return total
+        return await self.compute_dao.save_final_rankings(
+            vote_year, departments,
+        )
 
     async def list_users(
         self, email: str | None, phone: str | None, page: int, page_size: int

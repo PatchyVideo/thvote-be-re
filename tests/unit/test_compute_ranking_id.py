@@ -24,7 +24,7 @@ def test_department_ballots_are_not_the_sum_of_candidate_votes():
         _vote("u2", [{"id": "id_a"}, {"id": "id_b"}]),
         _vote("u3", [{"id": "id_a"}]),
     ]
-    ranking, stats = compute_ranking(votes, _wl(), {}, {}, VS, 1)
+    ranking, stats = compute_ranking(votes, _wl(), {}, VS, 1)
     assert stats["total_votes"] == 3
     assert [e["vote_count"] for e in ranking] == [3, 2]
     assert stats["total_first"] == 1
@@ -35,7 +35,7 @@ def test_department_ballots_are_not_the_sum_of_candidate_votes():
 def test_dedup_same_id_within_one_vote():
     # 同一账号同一票内重复投同一 id 只计一次
     votes = [_vote("u1", [{"id": "id_a"}, {"id": "id_a", "first": True}])]
-    ranking, _ = compute_ranking(votes, _wl(), {}, {}, VS, 1)
+    ranking, _ = compute_ranking(votes, _wl(), {}, VS, 1)
     assert len(ranking) == 1
     assert ranking[0]["id"] == "id_a"
     assert ranking[0]["rank"][0]["vote_count"] == 1
@@ -43,7 +43,7 @@ def test_dedup_same_id_within_one_vote():
 
 def test_drops_unknown_ids():
     votes = [_vote("u1", [{"id": "id_a"}, {"id": "UNKNOWN"}])]
-    ranking, _ = compute_ranking(votes, _wl(), {}, {}, VS, 1)
+    ranking, _ = compute_ranking(votes, _wl(), {}, VS, 1)
     names = {e["name"] for e in ranking}
     assert names == {"角色甲"}  # UNKNOWN 被丢
 
@@ -58,7 +58,7 @@ def test_sort_by_votes_then_first_then_system_id():
         ]),
         _vote("u2", [{"id": "id_a"}, {"id": "id_b"}, {"id": "id_c"}]),
     ]
-    ranking, _ = compute_ranking(votes, _wl(), {}, {}, VS, 1)
+    ranking, _ = compute_ranking(votes, _wl(), {}, VS, 1)
     order = [e["name"] for e in ranking]
     # 乙(2票1本命) / 丙(2票1本命) 在 甲(2票0本命) 之前；乙丙同名次按系统ID
     assert order == ["角色乙", "角色丙", "角色甲"]
@@ -74,7 +74,7 @@ def test_metrics_weighted_and_ratios():
         _vote("u2", [{"id": "id_a", "first": True}]),
         _vote("u3", [{"id": "id_a"}]),
     ]
-    ranking, gstats = compute_ranking(votes, _wl(), {}, {}, VS, 1)
+    ranking, gstats = compute_ranking(votes, _wl(), {}, VS, 1)
     e = ranking[0]
     assert e["id"] == "id_a" and e["name"] == "角色甲"
     assert e["favorite_vote_count_weighted"] == 3 + 2  # 票数+本命数
@@ -92,7 +92,7 @@ def test_favorite_percentage_of_all():
         _vote("u2", [{"id": "id_a", "first": True}]),
         _vote("u3", [{"id": "id_b", "first": True}]),
     ]
-    ranking, _ = compute_ranking(votes, _wl(), {}, {}, VS, 1)
+    ranking, _ = compute_ranking(votes, _wl(), {}, VS, 1)
     by = {e["name"]: e for e in ranking}
     # 本命占比 2/3 → 分数 0.6667,不是百分数 66.67
     assert by["角色甲"]["favorite_percentage_of_all"] == 0.6667
@@ -113,7 +113,7 @@ def test_vote_percentage_is_fraction_in_0_1_character():
         _vote("u4", [{"id": "id_a"}]),
         _vote("u5", [{"id": "id_b"}]),
     ]
-    ranking, _ = compute_ranking(votes, _wl(), {}, {}, VS, 1)
+    ranking, _ = compute_ranking(votes, _wl(), {}, VS, 1)
     e = next(x for x in ranking if x["id"] == "id_a")
     assert e["rank"][0]["vote_percentage"] == 0.8
     assert 0.0 <= e["rank"][0]["vote_percentage"] <= 1.0

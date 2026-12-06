@@ -49,7 +49,7 @@ def test_ranking_segments_and_legacy_projection():
     # u1=male 投 id_a；u2=female 投 id_a → id_a segments male1/female1
     votes = [_vote("u1", [{"id": "id_a"}]), _vote("u2", [{"id": "id_a"}])]
     seg = {"u1": "male", "u2": "female"}
-    ranking, _ = compute_ranking(votes, _wl(), seg, {}, VS, 1)
+    ranking, _ = compute_ranking(votes, _wl(), seg, VS, 1)
     e = ranking[0]
     assert e["segments"]["male"]["vote_count"] == 1
     assert e["segments"]["female"]["vote_count"] == 1
@@ -84,7 +84,7 @@ def test_percentage_per_total_uses_per_label_denominator_not_total_voters():
         _vote("u4", [{"id": "id_a"}]),
     ]
     seg = {"u1": "male", "u2": "male", "u3": "female", "u4": "female"}
-    ranking, _ = compute_ranking(votes, _wl(), seg, {}, VS, 1)
+    ranking, _ = compute_ranking(votes, _wl(), seg, VS, 1)
     e = next(x for x in ranking if x["id"] == "id_a")
     assert e["segments"]["male"]["percentage_per_total"] == 0.5
 

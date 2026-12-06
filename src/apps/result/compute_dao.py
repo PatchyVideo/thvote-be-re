@@ -11,6 +11,7 @@ from src.apps.questionnaire.assembler import assemble_structure
 from src.apps.questionnaire.completion import completed_questionnaire_ids
 from src.apps.questionnaire.dao import QuestionnaireDAO, effective_latest_batch
 from src.apps.questionnaire.structure_index import StructureIndex
+from src.apps.result.dao import ResultNotComputedError
 from src.apps.result.whitelist import load_whitelist_db
 from src.apps.user.dao import UserDAO
 from src.db_model.candidate import CandidateCharacter, CandidateMusic, FinalRanking
@@ -372,15 +373,49 @@ class ComputeDAO:
         await self.session.commit()
         return count
 
+    async def load_historical_ranks(
+        self, year: int,
+    ) -> dict[tuple[str, int, int], dict]:
+        rows = await self.session.scalars(select(FinalRanking).where(
+            FinalRanking.vote_year.in_([year - 1, year - 2]),
+            FinalRanking.category.in_(["character", "music"]),
+            FinalRanking.voteable_id.is_not(None),
+        ))
+        return {
+            (r.category, r.voteable_id, r.vote_year): {
+                "rank": r.rank,
+                "display_rank": (r.rank if r.display_rank is None else r.display_rank),
+                "vote_count": r.vote_count,
+                "first_vote_count": r.first_vote_count,
+                "vote_percentage": r.vote_percentage,
+                "first_vote_percentage": r.first_vote_percentage,
+            }
+            for r in rows
+        }
+
+    async def save_final_rankings(
+        self, vote_year: int, departments: dict[str, tuple[list, int, list]],
+    ) -> int:
+        if not departments:
+            raise ResultNotComputedError("Recompute before archiving this snapshot")
+        total = 0
+        for category, (ranking, voters, tail) in departments.items():
+            total += await self.save_final_ranking(
+                vote_year, category, ranking, voters, tail,
+            )
+        await self.session.commit()
+        return total
+
     async def save_final_ranking(
-        self, vote_year: int, category: str, entries: list[dict]
+        self, vote_year: int, category: str, entries: list[dict], total_votes: int,
+        zero_tail: list[tuple[int, str]],
     ) -> int:
         """Replace this category's complete archive, preserving tied display ranks."""
+        has_voteables = category in ("character", "music")
         whitelist = None
-        if category in ("character", "music"):
-            whitelist = await load_whitelist_db(self.session, category, vote_year)
         names: dict[str, set[int]] = {}
-        if whitelist is not None:
+        if has_voteables and any(e.get("voteable_id") is None for e in entries):
+            whitelist = await load_whitelist_db(self.session, category, vote_year)
             for item in whitelist.entries:
                 names.setdefault(item.name, set()).add(item.voteable_id)
 
@@ -392,7 +427,7 @@ class ComputeDAO:
         ))
         for ordinal, entry in enumerate(entries, start=1):
             rank_data = (entry.get("rank") or [{}])[0]
-            voteable_id = entry.get("voteable_id") if whitelist is not None else None
+            voteable_id = entry.get("voteable_id") if has_voteables else None
             if voteable_id is None and whitelist is not None:
                 # Old cached entries may provide only old_id or a name.
                 meta = whitelist.get(str(entry.get("id") or ""))
@@ -401,6 +436,8 @@ class ComputeDAO:
                     voteable_id = meta.voteable_id
                 elif len(candidates) == 1:
                     voteable_id = next(iter(candidates))
+            votes = rank_data.get("vote_count", 0)
+            first = rank_data.get("favorite_vote_count", 0)
             self.session.add(FinalRanking(
                 vote_year=vote_year,
                 category=category,
@@ -409,12 +446,21 @@ class ComputeDAO:
                     entry.get("display_rank") or rank_data.get("rank") or ordinal
                 ),
                 name=entry["name"],
-                vote_count=rank_data.get("vote_count", 0),
-                first_vote_count=rank_data.get("favorite_vote_count", 0),
+                vote_count=votes, first_vote_count=first,
+                vote_percentage=votes / total_votes if total_votes else 0.0,
+                first_vote_percentage=first / votes if votes else 0.0,
                 voteable_id=voteable_id,
             ))
-        await self.session.commit()
-        return len(entries)
+        tail_rank = len(entries) + 1
+        for ordinal, (voteable_id, name) in enumerate(zero_tail, start=tail_rank):
+            self.session.add(FinalRanking(
+                vote_year=vote_year, category=category, name=name,
+                voteable_id=voteable_id,
+                rank=ordinal, display_rank=tail_rank, vote_count=0, first_vote_count=0,
+                vote_percentage=0.0, first_vote_percentage=0.0,
+            ))
+        await self.session.flush()
+        return len(entries) + len(zero_tail)
 
     async def list_candidates(
         self,

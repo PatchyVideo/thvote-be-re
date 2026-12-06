@@ -23,6 +23,7 @@ from src.apps.result.advanced_search.subset import (
     resolve_names,
 )
 from src.apps.result.compute import (
+    attach_historical_ranks,
     build_segment_map,
     compute_completion_rates,
     compute_cp_ranking,
@@ -220,6 +221,7 @@ async def _compute_filtered(
         resolved = resolve_names(ast, char_wl, music_wl)
 
         dao = ComputeDAO(session)
+        archived = await dao.load_historical_ranks(vote_year)
         char_votes = await dao.load_char_votes(cutoff_at=cutoff_at)
         music_votes = await dao.load_music_votes(cutoff_at=cutoff_at)
         cp_votes = await dao.load_cp_votes(cutoff_at=cutoff_at)
@@ -257,11 +259,12 @@ async def _compute_filtered(
     q_history = [h for h in q_history if h[0] in subset]
 
     char_ranking, char_global = compute_ranking(
-        char_votes, char_wl, segment_map, {}, vote_start, total_hours,
+        char_votes, char_wl, segment_map, vote_start, total_hours,
         history=char_history)
     music_ranking, music_global = compute_ranking(
-        music_votes, music_wl, segment_map, {}, vote_start, total_hours,
+        music_votes, music_wl, segment_map, vote_start, total_hours,
         history=music_history)
+    attach_historical_ranks(vote_year, archived, char_ranking, music_ranking)
     cp_ranking, cp_global = compute_cp_ranking(
         cp_votes, char_wl, segment_map, {}, vote_start, total_hours,
         history=cp_history)
