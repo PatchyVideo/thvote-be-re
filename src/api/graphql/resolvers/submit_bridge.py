@@ -63,7 +63,7 @@ from src.common.exceptions import (
     ValidationError,
 )
 from src.common.middleware.rate_limit import get_redis_client, rate_limit
-from src.common.security import JWTValidationError, decode_vote_token
+from src.common.security import JWTValidationError, VoteTokenPayload, decode_vote_token
 from src.common.voting import ensure_vote_write_allowed
 
 _SERVICE = "submit-handler"  # extensions.service,对齐旧 Rust 服务名
@@ -186,17 +186,21 @@ def _utcnow() -> datetime:
     return datetime.now(tz=timezone.utc)
 
 
-def vote_user_id(vote_token: str, *, writing: bool = False) -> str:
-    """voteToken → user_id(即 vote_id)。缺失/伪造/过期(含窗口外)统一 INVALID_TOKEN。"""
+def _vote_claims(vote_token: str, *, writing: bool) -> VoteTokenPayload:
+    """验证 voteToken 并保留其身份与已校验届次。缺失/伪造/过期(含窗口外)统一 INVALID_TOKEN。"""
     if not vote_token:
         raise UnauthorizedError("INVALID_TOKEN", details=401)
     try:
         payload = decode_vote_token(vote_token)
         if writing:
             ensure_vote_write_allowed(payload)
-        return payload.user_id
+        return payload
     except JWTValidationError as exc:
         raise UnauthorizedError("INVALID_TOKEN", details=401) from exc
+
+
+def vote_user_id(vote_token: str, *, writing: bool = False) -> str:
+    return _vote_claims(vote_token, writing=writing).user_id
 
 
 async def ensure_active_voter(db, user_id: str) -> None:
@@ -278,12 +282,12 @@ async def _submit_lock(user_id: str) -> AsyncIterator[None]:
             await redis_client.delete(lock_key)
 
 
-async def _run_submit(body, service_method_name: str) -> bool:
+async def _run_submit(body, service_method_name: str, vote_year: int) -> bool:
     """统一的 service 调用:未知候选 → INVALID_CANDIDATE;ValueError →
     INVALID_CONTENT(中文原文透传);问卷门禁未过 → QUESTIONNAIRE_NOT_COMPLETED。"""
     async for db in get_db_session():
         await ensure_active_voter(db, body.meta.vote_id)
-        service = SubmitService(SubmitDAO(db))
+        service = SubmitService(SubmitDAO(db, vote_year))
         try:
             await getattr(service, service_method_name)(body)
         except QuestionnaireNotCompletedError as exc:
@@ -304,7 +308,7 @@ async def _run_submit(body, service_method_name: str) -> bool:
     raise RuntimeError("unreachable")  # pragma: no cover
 
 
-async def _run_dojin_nominations(body) -> "DojinSubmitResultGQL":
+async def _run_dojin_nominations(body, vote_year: int) -> "DojinSubmitResultGQL":
     """二创提名:校验+审核队列。
     NominationClosed → NOMINATION_CLOSED(422);未配置 → NOMINATION_NOT_CONFIGURED(503);
     条数/字段长度不合规 → INVALID_CONTENT(422,与 REST 同源校验)。
@@ -313,7 +317,7 @@ async def _run_dojin_nominations(body) -> "DojinSubmitResultGQL":
     scraper = ScraperService()
     async for db in get_db_session():
         await ensure_active_voter(db, body.meta.vote_id)
-        service = SubmitService(SubmitDAO(db))
+        service = SubmitService(SubmitDAO(db, vote_year))
         try:
             result = await service.submit_dojin_nominations(body, settings, scraper)
         except NominationNotConfiguredError as exc:
@@ -352,7 +356,8 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: CharacterSubmitGQL
     ) -> bool:
         async with map_app_errors(service=_SERVICE):
-            user_id = vote_user_id(content.vote_token, writing=True)
+            claims = _vote_claims(content.vote_token, writing=True)
+            user_id = claims.user_id
             await rate_limit(user_id, await get_redis_client())
             async with _submit_lock(user_id):
                 body = CharacterSubmitRest(
@@ -365,7 +370,7 @@ class SubmitBridgeMutation:
                         content.client_env,
                     ),
                 )
-                return await _run_submit(body, "submit_character")
+                return await _run_submit(body, "submit_character", claims.vote_year)
         raise RuntimeError("unreachable")  # pragma: no cover
 
     @strawberry.mutation
@@ -373,7 +378,8 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: MusicSubmitGQL
     ) -> bool:
         async with map_app_errors(service=_SERVICE):
-            user_id = vote_user_id(content.vote_token, writing=True)
+            claims = _vote_claims(content.vote_token, writing=True)
+            user_id = claims.user_id
             await rate_limit(user_id, await get_redis_client())
             async with _submit_lock(user_id):
                 body = MusicSubmitRest(
@@ -386,7 +392,7 @@ class SubmitBridgeMutation:
                         content.client_env,
                     ),
                 )
-                return await _run_submit(body, "submit_music")
+                return await _run_submit(body, "submit_music", claims.vote_year)
         raise RuntimeError("unreachable")  # pragma: no cover
 
     @strawberry.mutation(name="submitCPVote")
@@ -394,7 +400,8 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: CPSubmitGQL
     ) -> bool:
         async with map_app_errors(service=_SERVICE):
-            user_id = vote_user_id(content.vote_token, writing=True)
+            claims = _vote_claims(content.vote_token, writing=True)
+            user_id = claims.user_id
             await rate_limit(user_id, await get_redis_client())
             async with _submit_lock(user_id):
                 body = CPSubmitRest(
@@ -410,7 +417,7 @@ class SubmitBridgeMutation:
                         content.client_env,
                     ),
                 )
-                return await _run_submit(body, "submit_cp")
+                return await _run_submit(body, "submit_cp", claims.vote_year)
         raise RuntimeError("unreachable")  # pragma: no cover
 
     @strawberry.mutation
@@ -418,7 +425,8 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: PaperSubmitGQL
     ) -> bool:
         async with map_app_errors(service=_SERVICE):
-            user_id = vote_user_id(content.vote_token, writing=True)
+            claims = _vote_claims(content.vote_token, writing=True)
+            user_id = claims.user_id
             await rate_limit(user_id, await get_redis_client())
             async with _submit_lock(user_id):
                 body = PaperSubmitRest(
@@ -428,7 +436,7 @@ class SubmitBridgeMutation:
                         content.client_env,
                     ),
                 )
-                return await _run_submit(body, "submit_paper")
+                return await _run_submit(body, "submit_paper", claims.vote_year)
         raise RuntimeError("unreachable")  # pragma: no cover
 
     @strawberry.mutation
@@ -436,7 +444,8 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: DojinSubmitGQL
     ) -> DojinSubmitResultGQL:
         async with map_app_errors(service=_SERVICE):
-            user_id = vote_user_id(content.vote_token, writing=True)
+            claims = _vote_claims(content.vote_token, writing=True)
+            user_id = claims.user_id
             await rate_limit(user_id, await get_redis_client())
             async with _submit_lock(user_id):
                 body = DojinSubmitRest(
@@ -453,7 +462,7 @@ class SubmitBridgeMutation:
                         content.client_env,
                     ),
                 )
-                return await _run_dojin_nominations(body)
+                return await _run_dojin_nominations(body, claims.vote_year)
         raise RuntimeError("unreachable")  # pragma: no cover
 
 

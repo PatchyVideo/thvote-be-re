@@ -109,23 +109,23 @@ async def _seed_and_compute(session: AsyncSession, fake_redis, settings) -> None
     id1, id2, id3 = sorted(wl.ids)[:3]
     session.add_all([
         RawCharacterSubmit(
-            vote_id="user-1", attempt=1,
+            vote_year=2026, vote_id="user-1", attempt=1,
             created_at=datetime(2026, 1, 2, tzinfo=timezone.utc), user_ip="",
             payload=[{"id": id1, "first": True, "reason": "love"}],
         ),
         RawCharacterSubmit(
-            vote_id="user-2", attempt=1,
+            vote_year=2026, vote_id="user-2", attempt=1,
             created_at=datetime(2026, 1, 3, tzinfo=timezone.utc), user_ip="",
             payload=[{"id": id1, "first": False, "reason": None}],
         ),
         RawCharacterSubmit(
-            vote_id="user-3", attempt=1,
+            vote_year=2026, vote_id="user-3", attempt=1,
             created_at=datetime(2026, 1, 4, tzinfo=timezone.utc), user_ip="",
             payload=[{"id": id2, "first": True, "reason": None}],
         ),
         # 2 人 CP：id1×id2，两票(组合票数==1 不计入排名，需要 >=2)
         RawCPSubmit(
-            vote_id="cp-user-1", attempt=1,
+            vote_year=2026, vote_id="cp-user-1", attempt=1,
             created_at=datetime(2026, 1, 2, tzinfo=timezone.utc), user_ip="",
             payload=[{
                 "id_a": id1, "id_b": id2, "id_c": None,
@@ -133,7 +133,7 @@ async def _seed_and_compute(session: AsyncSession, fake_redis, settings) -> None
             }],
         ),
         RawCPSubmit(
-            vote_id="cp-user-2", attempt=1,
+            vote_year=2026, vote_id="cp-user-2", attempt=1,
             created_at=datetime(2026, 1, 3, tzinfo=timezone.utc), user_ip="",
             payload=[{
                 "id_a": id2, "id_b": id1, "id_c": None,
@@ -142,7 +142,7 @@ async def _seed_and_compute(session: AsyncSession, fake_redis, settings) -> None
         ),
         # 3 人 CP：id1×id2×id3，两票
         RawCPSubmit(
-            vote_id="cp-user-3", attempt=1,
+            vote_year=2026, vote_id="cp-user-3", attempt=1,
             created_at=datetime(2026, 1, 4, tzinfo=timezone.utc), user_ip="",
             payload=[{
                 "id_a": id1, "id_b": id2, "id_c": id3,
@@ -150,7 +150,7 @@ async def _seed_and_compute(session: AsyncSession, fake_redis, settings) -> None
             }],
         ),
         RawCPSubmit(
-            vote_id="cp-user-4", attempt=1,
+            vote_year=2026, vote_id="cp-user-4", attempt=1,
             created_at=datetime(2026, 1, 5, tzinfo=timezone.utc), user_ip="",
             payload=[{
                 "id_a": id3, "id_b": id1, "id_c": id2,

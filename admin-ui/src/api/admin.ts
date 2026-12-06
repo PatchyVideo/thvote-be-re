@@ -32,8 +32,8 @@ export const adminApi = {
 
   computeResults: () =>
     apiSend<Record<string, unknown>>('/admin/compute-results', 'POST'),
-  finalizeRanking: () =>
-    apiSend<Record<string, unknown>>('/admin/finalize-ranking', 'POST'),
+  finalizeRanking: (vote_year: number, overwrite?: true) =>
+    apiSend<Record<string, unknown>>('/admin/finalize-ranking' + qs({ vote_year, overwrite }), 'POST'),
 
   cacheStats: () => apiGet<CacheStatsResponse>('/admin/cache/stats'),
   flushCache: (scope: string) =>

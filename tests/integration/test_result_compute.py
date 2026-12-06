@@ -88,11 +88,11 @@ async def _seed_data(session: AsyncSession) -> None:
     id1 = sorted(wl.ids)[0]
     id1_old = wl.get(id1).old_id
     session.add_all([
-        RawCharacterSubmit(vote_id="user-1", attempt=1,
+        RawCharacterSubmit(vote_year=2026, vote_id="user-1", attempt=1,
                            created_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
                            user_ip="",
                            payload=[{"id": id1, "first": True, "reason": "love"}]),
-        RawCharacterSubmit(vote_id="user-2", attempt=1,
+        RawCharacterSubmit(vote_year=2026, vote_id="user-2", attempt=1,
                            created_at=datetime(2026, 1, 3, tzinfo=timezone.utc),
                            user_ip="",
                            payload=[{"id": id1_old, "first": False, "reason": None}]),
@@ -233,16 +233,16 @@ async def test_trend_is_net_delta_with_edit_history(session, fake_redis, setting
     wl = await load_whitelist_db(session, "character", 2026)
     id1, id2 = sorted(wl.ids)[0], sorted(wl.ids)[1]
     session.add_all([
-        RawCharacterSubmit(vote_id="v-edit", attempt=1,
+        RawCharacterSubmit(vote_year=2026, vote_id="v-edit", attempt=1,
                            created_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
                            user_ip="",
                            payload=[{"id": id1, "first": True, "reason": None},
                                     {"id": id2, "first": False, "reason": None}]),
-        RawCharacterSubmit(vote_id="v-edit", attempt=2,
+        RawCharacterSubmit(vote_year=2026, vote_id="v-edit", attempt=2,
                            created_at=datetime(2026, 1, 5, tzinfo=timezone.utc),
                            user_ip="",
                            payload=[{"id": id1, "first": True, "reason": None}]),
-        RawCharacterSubmit(vote_id="v-keep", attempt=1,
+        RawCharacterSubmit(vote_year=2026, vote_id="v-keep", attempt=1,
                            created_at=datetime(2026, 1, 8, tzinfo=timezone.utc),
                            user_ip="",
                            payload=[{"id": id2, "first": True, "reason": None}]),
@@ -298,7 +298,8 @@ async def test_finalize_tied_ranking_and_reordered_snapshot(session, fake_redis,
     wl = await load_whitelist_db(session, "character", 2026)
     a, b = sorted(wl.ids)[:2]
     session.add(RawCharacterSubmit(
-        vote_id="v", attempt=1, created_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
+        vote_year=2026, vote_id="v", attempt=1,
+        created_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
         payload=[{"id": a}, {"id": b}], user_ip="",
     ))
     await session.commit()
@@ -318,13 +319,13 @@ async def test_finalize_tied_ranking_and_reordered_snapshot(session, fake_redis,
 
     # Re-finalizing a different order must not collide with old unique ranks.
     session.add(RawCharacterSubmit(
-        vote_id="v", attempt=2,
+        vote_year=2026, vote_id="v", attempt=2,
         created_at=datetime(2026, 1, 3, tzinfo=timezone.utc),
         payload=[{"id": a}, {"id": b, "first": True}], user_ip="",
     ))
     for voter in ("second", "third"):
         session.add(RawCharacterSubmit(
-            vote_id=voter, attempt=1,
+            vote_year=2026, vote_id=voter, attempt=1,
             created_at=datetime(2026, 1, 3, tzinfo=timezone.utc),
             payload=[{"id": b}], user_ip="",
         ))
@@ -335,7 +336,10 @@ async def test_finalize_tied_ranking_and_reordered_snapshot(session, fake_redis,
     zero = next(item for item in wl.entries if str(item.candidate_id) not in (a, b))
     await session.delete(await session.get(CandidateCharacter, zero.candidate_id))
     await session.commit()
-    assert await admin.finalize_ranking(2026) == len(wl.entries)
+    from src.apps.result.compute_dao import RankingAlreadyFinalized
+    with pytest.raises(RankingAlreadyFinalized):
+        await admin.finalize_ranking(2026)
+    assert await admin.finalize_ranking(2026, overwrite=True) == len(wl.entries)
     entries = (await session.execute(
         select(FinalRanking).order_by(FinalRanking.rank)
     )).scalars().all()
@@ -382,7 +386,7 @@ async def test_compute_does_not_release_replacement_lease(
 ):
     dao = ComputeDAO(session)
 
-    async def read_after_lease_expired(*, cutoff_at):
+    async def read_after_lease_expired(vote_year, *, cutoff_at):
         # Model a normal lease expiry and acquisition by the next compute task.
         await fake_redis.pexpire("compute_lock:2026", 0)
         assert await fake_redis.set("compute_lock:2026", "next-task", nx=True)

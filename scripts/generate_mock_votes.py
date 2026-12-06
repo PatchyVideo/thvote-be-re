@@ -5,15 +5,15 @@
 ----------
 result 模块(排名/趋势/高级搜索/问卷统计)需要有一定规模、分布真实的投票
 数据才能联调和演示;手动投票一次只能造一票,无法覆盖长尾/趋势/子集筛选
-等场景。本脚本直接向 ``raw_character_submit`` / ``raw_music_submit`` /
-``raw_cp_submit`` / ``paper_answer`` 四张表写入合成投票,并给占位问卷题
+等场景。本脚本直接向 ``raw_character`` / ``raw_music`` /
+``raw_cp`` / ``paper_answer`` 四张表写入合成投票,并给占位问卷题
 回填测试 code(性别题用 Nacos 配置的 code,其余用 9 开头的测试 code,
 只填空值不覆盖;B-054 真题录入时重导结构即可)。
 
 数据约定
 --------
 - 所有合成投票的 ``vote_id`` 一律带 ``mock-`` 前缀——与真人数据的唯一
-  区分标志。默认每次运行先删旧 mock 行再重灌(幂等);``--wipe-only``
+  区分标志。默认每次运行先删目标届旧 mock 行再重灌(幂等);``--wipe-only``
   只清不灌。**真人投票(无该前缀)绝不触碰。**
 - 投票者分 3 个偏好簇,簇内按 Zipf 分布选择候选 → 榜单有头部/长尾,
   且高级搜索按角色/曲目筛出的子集榜与全量榜明显不同(演示价值所在)。
@@ -131,8 +131,11 @@ def _maybe_reason(rng: random.Random, p: float = 0.10) -> str | None:
     return rng.choice(_REASONS) if rng.random() < p else None
 
 
-def _base_row(vote_id: str, created_at: datetime, rng: random.Random) -> dict:
+def _base_row(
+    vote_year: int, vote_id: str, created_at: datetime, rng: random.Random,
+) -> dict:
     return {
+        "vote_year": vote_year,
         "vote_id": vote_id,
         "attempt": 1,
         "created_at": created_at,
@@ -175,7 +178,7 @@ def generate_dataset(
             ids = _zipf_distinct(rng, char_pref, min(k, len(char_pref)))
             has_first = rng.random() < 0.70
             ds.char_rows.append({
-                **_base_row(vid, created, rng),
+                **_base_row(vote_year, vid, created, rng),
                 "payload": [
                     {
                         "id": cid,
@@ -193,7 +196,7 @@ def generate_dataset(
             ids = _zipf_distinct(rng, music_pref, min(k, len(music_pref)))
             has_first = rng.random() < 0.70
             ds.music_rows.append({
-                **_base_row(vid, created, rng),
+                **_base_row(vote_year, vid, created, rng),
                 "payload": [
                     {
                         "id": mid,
@@ -225,7 +228,7 @@ def generate_dataset(
                     "reason": _maybe_reason(rng, 0.05),
                 })
             ds.cp_rows.append({
-                **_base_row(vid, created, rng),
+                **_base_row(vote_year, vid, created, rng),
                 "payload": groups,
             })
 
@@ -333,8 +336,8 @@ def plan_code_backfill(
 # ── DB 编排(以下才碰数据库) ─────────────────────────────────────────
 
 
-async def wipe_mock_rows(session) -> dict[str, int]:
-    """删除四张表里所有 ``mock-`` 前缀的行。只动 mock 数据,返回各表删数。"""
+async def wipe_mock_rows(session, vote_year: int) -> dict[str, int]:
+    """删除四张表里目标届的 ``mock-`` 前缀的行。只动 mock 数据,返回各表删数。"""
     from sqlalchemy import delete
 
     from src.db_model.questionnaire_def import PaperAnswer
@@ -352,7 +355,8 @@ async def wipe_mock_rows(session) -> dict[str, int]:
         ("paper", PaperAnswer),
     ):
         result = await session.execute(
-            delete(model).where(model.vote_id.like(f"{MOCK_PREFIX}%"))
+            delete(model).where(model.vote_year == vote_year,
+                                model.vote_id.like(f"{MOCK_PREFIX}%"))
         )
         counts[key] = result.rowcount or 0
     await session.commit()
@@ -417,7 +421,7 @@ async def run_generation(
         RawMusicSubmit,
     )
 
-    wiped = await wipe_mock_rows(session)
+    wiped = await wipe_mock_rows(session, vote_year)
 
     char_wl = await load_whitelist_db(session, "character", vote_year)
     music_wl = await load_whitelist_db(session, "music", vote_year)
@@ -533,7 +537,7 @@ async def _amain(args: argparse.Namespace) -> None:
     try:
         async with maker() as session:
             if args.wipe_only:
-                print("wiped:", await wipe_mock_rows(session))
+                print("wiped:", await wipe_mock_rows(session, vote_year))
                 return
             summary = await run_generation(
                 session,

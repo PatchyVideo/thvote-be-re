@@ -111,7 +111,7 @@ async def test_rerun_is_idempotent_and_spares_human_rows(session):
     first_count = await _count(session, RawCharacterSubmit)
 
     session.add(RawCharacterSubmit(
-        vote_id="human-1", attempt=1,
+        vote_year=2026, vote_id="human-1", attempt=1,
         created_at=datetime(2026, 1, 5, tzinfo=timezone.utc), user_ip="",
         payload=[{"id": "1", "first": False, "reason": None}],
     ))
@@ -130,13 +130,13 @@ async def test_wipe_removes_only_mock_rows(session):
     await _seed_structure(session)
     await run_generation(session, **_run_kwargs())
     session.add(RawMusicSubmit(
-        vote_id="human-2", attempt=1,
+        vote_year=2026, vote_id="human-2", attempt=1,
         created_at=datetime(2026, 1, 5, tzinfo=timezone.utc), user_ip="",
         payload=[{"id": "1", "first": False, "reason": None}],
     ))
     await session.commit()
 
-    wiped = await wipe_mock_rows(session)
+    wiped = await wipe_mock_rows(session, 2026)
     assert wiped["music"] > 0
     for model in (RawCharacterSubmit, RawMusicSubmit, RawCPSubmit, PaperAnswer):
         assert await _count(session, model) == 0  # mock 全清

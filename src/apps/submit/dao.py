@@ -21,8 +21,9 @@ from src.db_model.user import User
 class SubmitDAO:
     """Data access object for submit operations."""
 
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: AsyncSession, vote_year: int | None = None):
         self.session = session
+        self.vote_year = get_settings().vote_year if vote_year is None else vote_year
 
     async def _upsert(self, model, data: dict) -> int:
         row_id = await self._append_raw(model, data)
@@ -44,7 +45,7 @@ class SubmitDAO:
           a bot's first fill is ~0 → stays flagged no matter how many times it
           re-submits. Judge on this value directly (no per-attempt exemption).
 
-        Readers (e.g. ComputeDAO._latest_per_vote) take the newest row per vote_id
+        Readers take the newest row per vote_year/vote_id
         by (attempt, created_at, id) order. History rows remain in the table to
         serve real net-delta trend analysis and anti-abuse forensics.
         """
@@ -54,7 +55,7 @@ class SubmitDAO:
         prev = (
             await self.session.execute(
                 select(model.attempt, model.fill_duration_ms)
-                .where(model.vote_id == vote_id)
+                .where(model.vote_year == self.vote_year, model.vote_id == vote_id)
                 .order_by(func.coalesce(model.attempt, 0).desc())
                 .limit(1)
             )
@@ -71,6 +72,7 @@ class SubmitDAO:
         # Server-authoritative timestamp: never trust a client-supplied created_at.
         row_data = {
             **data,
+            "vote_year": self.vote_year,
             "attempt": attempt,
             "created_at": datetime.now(timezone.utc),
             "fill_duration_ms": fill_duration_ms,
@@ -88,7 +90,8 @@ class SubmitDAO:
         """Get the latest character submit for a vote ID."""
         stmt = (
             select(RawCharacterSubmit)
-            .where(RawCharacterSubmit.vote_id == vote_id)
+            .where(RawCharacterSubmit.vote_year == self.vote_year,
+                   RawCharacterSubmit.vote_id == vote_id)
             .order_by(
                 desc(func.coalesce(RawCharacterSubmit.attempt, 0)),
                 desc(RawCharacterSubmit.created_at),
@@ -116,7 +119,8 @@ class SubmitDAO:
         """Get the latest music submit for a vote ID."""
         stmt = (
             select(RawMusicSubmit)
-            .where(RawMusicSubmit.vote_id == vote_id)
+            .where(RawMusicSubmit.vote_year == self.vote_year,
+                   RawMusicSubmit.vote_id == vote_id)
             .order_by(
                 desc(func.coalesce(RawMusicSubmit.attempt, 0)),
                 desc(RawMusicSubmit.created_at),
@@ -144,7 +148,8 @@ class SubmitDAO:
         """Get the latest CP submit for a vote ID."""
         stmt = (
             select(RawCPSubmit)
-            .where(RawCPSubmit.vote_id == vote_id)
+            .where(RawCPSubmit.vote_year == self.vote_year,
+                   RawCPSubmit.vote_id == vote_id)
             .order_by(
                 desc(func.coalesce(RawCPSubmit.attempt, 0)),
                 desc(RawCPSubmit.created_at),
@@ -172,7 +177,8 @@ class SubmitDAO:
         """Get the latest paper submit for a vote ID."""
         stmt = (
             select(RawPaperSubmit)
-            .where(RawPaperSubmit.vote_id == vote_id)
+            .where(RawPaperSubmit.vote_year == self.vote_year,
+                   RawPaperSubmit.vote_id == vote_id)
             .order_by(
                 desc(func.coalesce(RawPaperSubmit.attempt, 0)),
                 desc(RawPaperSubmit.created_at),
@@ -242,7 +248,9 @@ class SubmitDAO:
         """Check if any submits exist for a vote ID."""
 
         async def _has(model) -> bool:
-            stmt = select(model.id).where(model.vote_id == vote_id).limit(1)
+            stmt = select(model.id).where(
+                model.vote_year == self.vote_year, model.vote_id == vote_id,
+            ).limit(1)
             return (await self.session.execute(stmt)).scalar_one_or_none() is not None
 
         return {
@@ -251,7 +259,7 @@ class SubmitDAO:
             "cps": await _has(RawCPSubmit),
             "papers": await _has(RawPaperSubmit),
             "dojin": bool(await self.current_nominations(
-                vote_id, get_settings().vote_year
+                vote_id, self.vote_year
             )),
         }
 
@@ -261,7 +269,7 @@ class SubmitDAO:
 
         async def _distinct_count(model) -> int:
             stmt = select(func.count(func.distinct(model.vote_id))).where(
-                model.vote_id.not_in(removed)
+                model.vote_year == self.vote_year, model.vote_id.not_in(removed)
             )
             return int((await self.session.execute(stmt)).scalar_one() or 0)
 
@@ -270,7 +278,7 @@ class SubmitDAO:
         music = await _distinct_count(RawMusicSubmit)
         dojin = await self.session.scalar(
             select(func.count(func.distinct(DojinNomination.vote_id))).where(
-                DojinNomination.vote_year == get_settings().vote_year,
+                DojinNomination.vote_year == self.vote_year,
                 DojinNomination.slot.is_not(None),
                 DojinNomination.vote_id.not_in(removed),
             )
@@ -278,24 +286,17 @@ class SubmitDAO:
 
         paper = await _distinct_count(RawPaperSubmit)
 
-        q_vote = union(
-            select(RawCharacterSubmit.vote_id),
-            select(RawCPSubmit.vote_id),
-            select(RawMusicSubmit.vote_id),
-        ).subquery()
-        vote_users = (
-            await self.session.execute(
-                select(func.count()).select_from(q_vote)
-                .where(q_vote.c.vote_id.not_in(removed))
-            )
-        ).scalar_one()
+        def voters(model):
+            return select(model.vote_id).where(model.vote_year == self.vote_year)
 
-        q_user = union(
-            select(RawCharacterSubmit.vote_id),
-            select(RawCPSubmit.vote_id),
-            select(RawMusicSubmit.vote_id),
-            select(RawPaperSubmit.vote_id),
-        ).subquery()
+        categories = [voters(RawCharacterSubmit), voters(RawCPSubmit),
+                      voters(RawMusicSubmit)]
+        q_vote = union(*categories).subquery()
+        vote_users = await self.session.scalar(
+            select(func.count()).select_from(q_vote)
+            .where(q_vote.c.vote_id.not_in(removed))
+        )
+        q_user = union(*categories, voters(RawPaperSubmit)).subquery()
         all_users = (
             await self.session.execute(
                 select(func.count()).select_from(q_user)
@@ -321,12 +322,12 @@ class SubmitDAO:
         The row must also carry real content — the caller decides that with
         ``SubmitValidator.is_paper_meaningful``; here we only skip rows the
         admin voided (R-03: voided / empty legacy papers must not keep
-        unlocking voting).  ``raw_paper`` has no ``vote_year`` column, so
-        cross-year filtering is not possible without a schema change.
+        unlocking voting).
         """
         stmt = (
             select(RawPaperSubmit.papers_json)
             .where(
+                RawPaperSubmit.vote_year == self.vote_year,
                 RawPaperSubmit.vote_id == vote_id,
                 RawPaperSubmit.invalidated.is_(False),
             )

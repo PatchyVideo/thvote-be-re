@@ -60,7 +60,7 @@ def admin_secret():
 async def _seed_char(session, vote_id, user_ip, device=None, fill=None, env=None):
     from src.db_model.raw_submit import RawCharacterSubmit
     session.add(RawCharacterSubmit(
-        vote_id=vote_id, user_ip=user_ip, additional_fingreprint=device,
+        vote_year=2026, vote_id=vote_id, user_ip=user_ip, additional_fingreprint=device,
         fill_duration_ms=fill, client_env=env, payload=[1, 2], attempt=1,
     ))
     await session.commit()
@@ -253,7 +253,9 @@ async def test_votes_endpoint_rejects_bad_category(app, admin_secret):
 @pytest.mark.asyncio
 async def test_invalidate_and_restore_vote(app, db_session, admin_secret):
     from src.db_model.raw_submit import RawCharacterSubmit
-    row = RawCharacterSubmit(vote_id="u1", user_ip="1.1.1.1", payload=[1], attempt=1)
+    row = RawCharacterSubmit(
+        vote_year=2026, vote_id="u1", user_ip="1.1.1.1", payload=[1], attempt=1,
+    )
     db_session.add(row)
     await db_session.commit()
     await db_session.refresh(row)

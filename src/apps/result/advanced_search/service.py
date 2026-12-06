@@ -222,17 +222,17 @@ async def _compute_filtered(
 
         dao = ComputeDAO(session)
         archived = await dao.load_historical_ranks(vote_year)
-        char_votes = await dao.load_char_votes(cutoff_at=cutoff_at)
-        music_votes = await dao.load_music_votes(cutoff_at=cutoff_at)
-        cp_votes = await dao.load_cp_votes(cutoff_at=cutoff_at)
+        char_votes = await dao.load_char_votes(vote_year, cutoff_at=cutoff_at)
+        music_votes = await dao.load_music_votes(vote_year, cutoff_at=cutoff_at)
+        cp_votes = await dao.load_cp_votes(vote_year, cutoff_at=cutoff_at)
         q_votes = await dao.load_questionnaire_votes(vote_year, cutoff_at=cutoff_at)
         q_completion = await dao.load_questionnaire_completion(
             vote_year, cutoff_at=cutoff_at,
         )
         # 全提交历史:子集 trend 也走真实净增量(与 compute_all 同口径)。
-        char_history = await dao.load_char_history(cutoff_at=cutoff_at)
-        music_history = await dao.load_music_history(cutoff_at=cutoff_at)
-        cp_history = await dao.load_cp_history(cutoff_at=cutoff_at)
+        char_history = await dao.load_char_history(vote_year, cutoff_at=cutoff_at)
+        music_history = await dao.load_music_history(vote_year, cutoff_at=cutoff_at)
+        cp_history = await dao.load_cp_history(vote_year, cutoff_at=cutoff_at)
         q_history = await dao.load_questionnaire_history(vote_year, cutoff_at=cutoff_at)
 
     facts = build_facts(char_votes, music_votes, cp_votes, q_votes, char_wl, music_wl)

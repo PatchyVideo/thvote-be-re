@@ -120,11 +120,11 @@ async def _release_vote_lock(lock_key: str, lock_value: str) -> None:
 @router.post("/character/", response_model=EmptyJSON)
 async def submit_character_v1(
     body: CharacterSubmitRest,
-    service: SubmitService = Depends(get_submit_service),
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
     payload = await _bind_submit_identity(body.meta, client_ip, session)
+    service = SubmitService(SubmitDAO(session, payload.vote_year))
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
     lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
@@ -144,11 +144,11 @@ async def submit_character_v1(
 @router.post("/music/", response_model=EmptyJSON)
 async def submit_music_v1(
     body: MusicSubmitRest,
-    service: SubmitService = Depends(get_submit_service),
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
     payload = await _bind_submit_identity(body.meta, client_ip, session)
+    service = SubmitService(SubmitDAO(session, payload.vote_year))
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
     lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
@@ -168,11 +168,11 @@ async def submit_music_v1(
 @router.post("/cp/", response_model=EmptyJSON)
 async def submit_cp_v1(
     body: CPSubmitRest,
-    service: SubmitService = Depends(get_submit_service),
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
     payload = await _bind_submit_identity(body.meta, client_ip, session)
+    service = SubmitService(SubmitDAO(session, payload.vote_year))
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
     lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
@@ -192,11 +192,11 @@ async def submit_cp_v1(
 @router.post("/paper/", response_model=EmptyJSON)
 async def submit_paper_v1(
     body: PaperSubmitRest,
-    service: SubmitService = Depends(get_submit_service),
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
     payload = await _bind_submit_identity(body.meta, client_ip, session)
+    service = SubmitService(SubmitDAO(session, payload.vote_year))
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
     lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
@@ -212,11 +212,11 @@ async def submit_paper_v1(
 @router.post("/dojin/", response_model=NominationSubmitResult)
 async def submit_dojin_v1(
     body: DojinSubmitRest,
-    service: SubmitService = Depends(get_submit_service),
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> NominationSubmitResult:
     payload = await _bind_submit_identity(body.meta, client_ip, session)
+    service = SubmitService(SubmitDAO(session, payload.vote_year))
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
     lock_key, lock_value = await _acquire_vote_lock(payload.user_id)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from sqlalchemy import delete, select
+from sqlalchemy import delete, false, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.apps.questionnaire.assembler import assemble_structure
@@ -34,6 +34,10 @@ def _normalize_items(raw_list: list) -> list[dict]:
         elif isinstance(item, dict):
             result.append(item)
     return result
+
+
+class RankingAlreadyFinalized(Exception):
+    """An operator must explicitly authorize replacing an official year."""
 
 
 class ComputeDAO:
@@ -111,53 +115,53 @@ class ComputeDAO:
     async def _load_raw_rows(
         self,
         model: type[RawCharacterSubmit] | type[RawMusicSubmit] | type[RawCPSubmit],
-        cutoff_at: datetime | None,
+        vote_year: int, cutoff_at: datetime | None,
     ) -> list:
-        stmt = select(model)
+        stmt = select(model).where(model.vote_year == vote_year)
         if cutoff_at is not None:
             stmt = stmt.where(model.created_at <= cutoff_at)
         return list((await self.session.execute(stmt)).scalars().all())
 
     async def load_char_votes(
-        self, cutoff_at: datetime | None = None,
+        self, vote_year: int, cutoff_at: datetime | None = None,
     ) -> list[tuple[str, datetime, list[dict]]]:
         removed_ids = await self._removed_user_ids()
-        rows = await self._load_raw_rows(RawCharacterSubmit, cutoff_at)
+        rows = await self._load_raw_rows(RawCharacterSubmit, vote_year, cutoff_at)
         return self._latest_per_vote(rows, excluded_ids=removed_ids)
 
     async def load_music_votes(
-        self, cutoff_at: datetime | None = None,
+        self, vote_year: int, cutoff_at: datetime | None = None,
     ) -> list[tuple[str, datetime, list[dict]]]:
         removed_ids = await self._removed_user_ids()
-        rows = await self._load_raw_rows(RawMusicSubmit, cutoff_at)
+        rows = await self._load_raw_rows(RawMusicSubmit, vote_year, cutoff_at)
         return self._latest_per_vote(rows, excluded_ids=removed_ids)
 
     async def load_cp_votes(
-        self, cutoff_at: datetime | None = None,
+        self, vote_year: int, cutoff_at: datetime | None = None,
     ) -> list[tuple[str, datetime, list[dict]]]:
         removed_ids = await self._removed_user_ids()
-        rows = await self._load_raw_rows(RawCPSubmit, cutoff_at)
+        rows = await self._load_raw_rows(RawCPSubmit, vote_year, cutoff_at)
         return self._latest_per_vote(rows, excluded_ids=removed_ids)
 
     async def load_char_history(
-        self, cutoff_at: datetime | None = None,
+        self, vote_year: int, cutoff_at: datetime | None = None,
     ) -> list[tuple[str, datetime, int, list[dict]]]:
         removed_ids = await self._removed_user_ids()
-        rows = await self._load_raw_rows(RawCharacterSubmit, cutoff_at)
+        rows = await self._load_raw_rows(RawCharacterSubmit, vote_year, cutoff_at)
         return self._history_per_vote(rows, excluded_ids=removed_ids)
 
     async def load_music_history(
-        self, cutoff_at: datetime | None = None,
+        self, vote_year: int, cutoff_at: datetime | None = None,
     ) -> list[tuple[str, datetime, int, list[dict]]]:
         removed_ids = await self._removed_user_ids()
-        rows = await self._load_raw_rows(RawMusicSubmit, cutoff_at)
+        rows = await self._load_raw_rows(RawMusicSubmit, vote_year, cutoff_at)
         return self._history_per_vote(rows, excluded_ids=removed_ids)
 
     async def load_cp_history(
-        self, cutoff_at: datetime | None = None,
+        self, vote_year: int, cutoff_at: datetime | None = None,
     ) -> list[tuple[str, datetime, int, list[dict]]]:
         removed_ids = await self._removed_user_ids()
-        rows = await self._load_raw_rows(RawCPSubmit, cutoff_at)
+        rows = await self._load_raw_rows(RawCPSubmit, vote_year, cutoff_at)
         return self._history_per_vote(rows, excluded_ids=removed_ids)
 
     async def _load_paper_rows(
@@ -393,20 +397,48 @@ class ComputeDAO:
             for r in rows
         }
 
+    async def _lock_final_ranking_year(self, vote_year: int, overwrite: bool) -> None:
+        """Lock even when there are no archived rows yet."""
+        if self.session.get_bind().dialect.name == "postgresql":
+            # Archive namespace + year; also locks the first publication.
+            lock = func.pg_advisory_xact_lock(0x544856, vote_year)
+            await self.session.execute(select(lock))
+        else:
+            # SQLite obtains its write lock without changing any row.
+            await self.session.execute(update(FinalRanking).where(false()).values(
+                rank=FinalRanking.rank,
+            ))
+        if not overwrite and await self.session.scalar(
+            select(FinalRanking.id).where(FinalRanking.vote_year == vote_year).limit(1)
+        ) is not None:
+            raise RankingAlreadyFinalized(vote_year)
+
+    async def save_final_ranking(
+        self, vote_year: int, category: str, entries: list[dict], total_votes: int,
+        zero_tail: list[tuple[int, str]], *, overwrite: bool = False,
+    ) -> int:
+        """Single-department caller; the transaction owner commits the archive."""
+        await self._lock_final_ranking_year(vote_year, overwrite)
+        return await self._replace_final_department(
+            vote_year, category, entries, total_votes, zero_tail,
+        )
+
     async def save_final_rankings(
         self, vote_year: int, departments: dict[str, tuple[list, int, list]],
+        *, overwrite: bool = False,
     ) -> int:
+        await self._lock_final_ranking_year(vote_year, overwrite)
         if not departments:
             raise ResultNotComputedError("Recompute before archiving this snapshot")
         total = 0
         for category, (ranking, voters, tail) in departments.items():
-            total += await self.save_final_ranking(
+            total += await self._replace_final_department(
                 vote_year, category, ranking, voters, tail,
             )
         await self.session.commit()
         return total
 
-    async def save_final_ranking(
+    async def _replace_final_department(
         self, vote_year: int, category: str, entries: list[dict], total_votes: int,
         zero_tail: list[tuple[int, str]],
     ) -> int:

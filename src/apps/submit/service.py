@@ -25,7 +25,7 @@ from src.apps.submit.schemas import (
 )
 
 from src.apps.scraper.service import ScraperService
-from src.common.config import Settings, get_settings
+from src.common.config import Settings
 from src.db_model.dojin_nomination import DojinNomination
 
 
@@ -239,7 +239,7 @@ class SubmitService:
         from src.apps.questionnaire.dao import QuestionnaireDAO
         from src.apps.questionnaire.service import QuestionnaireService
 
-        year = get_settings().vote_year
+        year = self.submit_dao.vote_year
         qsvc = QuestionnaireService(QuestionnaireDAO(self.submit_dao.session))
         answers = await qsvc.get_answers(vote_id, year)
         if not answers or not await qsvc.is_complete(vote_id, year, answers=answers):
@@ -260,7 +260,7 @@ class SubmitService:
         from src.apps.result.whitelist import load_whitelist_db
 
         whitelist = await load_whitelist_db(
-            self.submit_dao.session, category, get_settings().vote_year
+            self.submit_dao.session, category, self.submit_dao.vote_year
         )
         if not whitelist.entries:
             return
@@ -432,7 +432,7 @@ class SubmitService:
         ):
             raise NominationClosedError()
 
-        year = settings.vote_year
+        year = self.submit_dao.vote_year
         voter = data.meta.vote_id
         result = NominationSubmitResult()
         submitted: list[DojinNomination | None] = []
@@ -501,7 +501,7 @@ class SubmitService:
         return udid, publish_date
 
     async def get_dojin_submit(self, vote_id: str) -> DojinSubmitRest:
-        year = get_settings().vote_year
+        year = self.submit_dao.vote_year
         rows = await self.submit_dao.current_nominations(vote_id, year)
         metadata = await self.submit_dao.latest_dojin_metadata(vote_id, year)
         return DojinSubmitRest(

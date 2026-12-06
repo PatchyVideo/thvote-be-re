@@ -796,11 +796,9 @@ Query: category?, vote_year?
 
 #### `POST /admin/finalize-ranking`
 
-```typescript
-// Request: { "vote_year": 2025 }
-// Response: { "ok": true, "count": 150 }
-// 将 Redis 排名归档到 final_ranking 表
-```
+查询参数：`vote_year`（默认当前届）、`overwrite`（默认 false）。成功返回
+`{"vote_year": 12, "saved": 150}`。该届已存在归档时默认 409 `RANKING_ALREADY_FINALIZED`；
+更正须显式 `overwrite=true`，使用整届同一份快照。缺少完整计票快照返回 503 `RESULT_NOT_COMPUTED`。
 
 ### 9.7 安全监控
 

@@ -60,7 +60,7 @@ async def seeded(session, session_maker, fake_redis, settings, monkeypatch):
     id1, id2 = sorted(wl.ids)[:2]
     for vid, cid, first in [("u1", id1, True), ("u2", id1, False), ("u3", id2, True)]:
         session.add(RawCharacterSubmit(
-            vote_id=vid, attempt=1,
+            vote_year=2026, vote_id=vid, attempt=1,
             created_at=datetime(2026, 1, 2, tzinfo=timezone.utc), user_ip="",
             payload=[{"id": cid, "first": first, "reason": None}],
         ))
@@ -361,7 +361,8 @@ async def test_filtered_cache_miss_excludes_submissions_after_main_cutoff(
     id2 = next(cid for cid in wl.ids if wl.name_of(cid) == name2)
 
     session.add(RawCharacterSubmit(
-        vote_id="u1", attempt=2, created_at=cutoff + timedelta(seconds=1),
+        vote_year=2026, vote_id="u1", attempt=2,
+        created_at=cutoff + timedelta(seconds=1),
         user_ip="", payload=[{"id": id2}],
     ))
     await session.commit()

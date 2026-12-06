@@ -403,3 +403,39 @@ async def test_too_complex_query_is_identifiable_end_to_end(gql) -> None:
     )
     assert result.errors is not None
     assert result.errors[0].extensions["error_kind"] == "ADVANCED_SEARCH_TOO_COMPLEX"
+
+
+@pytest.mark.asyncio
+async def test_year_filter_precedes_main_and_subset_count_and_trend(
+    gql, session, fake_redis, settings,
+):
+    from src.apps.result.compute_dao import ComputeDAO
+    from src.apps.result.compute_service import ComputeService
+    from src.db_model.raw_submit import RawCharacterSubmit
+    from datetime import datetime, timezone
+
+    schema_, name1, _ = gql
+    wl = await load_whitelist_db(session, "character", 2026)
+    cid = next(e.candidate_id for e in wl.entries if e.name == name1)
+    for year in (12, None):
+        session.add(RawCharacterSubmit(
+            vote_id=f"other-{year}", vote_year=year, user_ip="", attempt=1,
+            created_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
+            payload=[{"id": str(cid), "first": True}],
+        ))
+    await session.commit()
+    await ComputeService(ComputeDAO(session), fake_redis, settings).compute_all(2026)
+    for query, expected in [(None, 3), (f'chars: ["{name1}"]', 2)]:
+        result = await schema_.execute(
+            """query($filter: String) {
+              queryCharacterRanking(voteYear: 2026, query: $filter) {
+                entries { name voteCount trend { cnt } } global { totalVotes }
+              }
+            }""", variable_values={"filter": query},
+        )
+        assert result.errors is None
+        data = result.data["queryCharacterRanking"]
+        assert data["global"]["totalVotes"] == expected
+        entry = next(e for e in data["entries"] if e["name"] == name1)
+        trend_total = sum(bucket["cnt"] for bucket in entry["trend"])
+        assert entry["voteCount"] == trend_total == 2

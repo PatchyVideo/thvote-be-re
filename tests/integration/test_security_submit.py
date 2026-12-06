@@ -101,10 +101,11 @@ async def test_empty_paper_does_not_unlock_gate(session):
     from src.db_model.raw_submit import RawPaperSubmit
 
     session.add(RawPaperSubmit(
-        vote_id="u-legacy-empty", papers_json="{}", invalidated=False,
+        vote_year=2026, vote_id="u-legacy-empty", papers_json="{}", invalidated=False,
     ))
     session.add(RawPaperSubmit(
-        vote_id="u-legacy-voided", papers_json='{"q": 1}', invalidated=True,
+        vote_year=2026, vote_id="u-legacy-voided", papers_json='{"q": 1}',
+        invalidated=True,
     ))
     await session.commit()
 

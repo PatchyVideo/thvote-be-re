@@ -180,14 +180,14 @@ async def _seed_and_compute(session: AsyncSession, fake_redis, settings) -> None
 
     def _char_vote(vote_id: str, oid: str, first: bool, day: int) -> RawCharacterSubmit:
         return RawCharacterSubmit(
-            vote_id=vote_id, attempt=1,
+            vote_year=2026, vote_id=vote_id, attempt=1,
             created_at=datetime(2026, 1, day, tzinfo=timezone.utc), user_ip="",
             payload=[{"id": oid, "first": first, "reason": None}],
         )
 
     def _music_vote(vote_id: str, oid: str, first: bool, day: int) -> RawMusicSubmit:
         return RawMusicSubmit(
-            vote_id=vote_id, attempt=1,
+            vote_year=2026, vote_id=vote_id, attempt=1,
             created_at=datetime(2026, 1, day, tzinfo=timezone.utc), user_ip="",
             payload=[{"id": oid, "first": first, "reason": None}],
         )
@@ -206,7 +206,7 @@ async def _seed_and_compute(session: AsyncSession, fake_redis, settings) -> None
         _music_vote("user-3", m2, True, 4),
         # 2 人 CP:id1×id2,2 票(>=2 才计入排名)
         RawCPSubmit(
-            vote_id="cp-user-1", attempt=1,
+            vote_year=2026, vote_id="cp-user-1", attempt=1,
             created_at=datetime(2026, 1, 2, tzinfo=timezone.utc), user_ip="",
             payload=[{
                 "id_a": id1, "id_b": id2, "id_c": None,
@@ -214,7 +214,7 @@ async def _seed_and_compute(session: AsyncSession, fake_redis, settings) -> None
             }],
         ),
         RawCPSubmit(
-            vote_id="cp-user-2", attempt=1,
+            vote_year=2026, vote_id="cp-user-2", attempt=1,
             created_at=datetime(2026, 1, 3, tzinfo=timezone.utc), user_ip="",
             payload=[{
                 "id_a": id2, "id_b": id1, "id_c": None,

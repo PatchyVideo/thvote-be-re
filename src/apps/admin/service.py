@@ -45,7 +45,7 @@ class AdminService:
             request.vote_year, request.category, items
         )
 
-    async def finalize_ranking(self, vote_year: int) -> int:
+    async def finalize_ranking(self, vote_year: int, *, overwrite: bool = False) -> int:
         """Read computed Redis ranking and archive to final_ranking PG table."""
         redis = self.compute_service.redis
         categories = {"character": "chars", "music": "musics", "cp": "cps"}
@@ -66,7 +66,7 @@ class AdminService:
                     zero_tail.get(category, []),
                 )
         return await self.compute_dao.save_final_rankings(
-            vote_year, departments,
+            vote_year, departments, overwrite=overwrite,
         )
 
     async def list_users(
@@ -85,9 +85,10 @@ class AdminService:
         # 死表(路径 B)已随 vote_data 模块删除——它们无写入方、永远为空,显示不准。
         from src.apps.submit.dao import SubmitDAO
 
-        submitted = await SubmitDAO(self._session).has_submit(user_id)
+        year = self.compute_service.settings.vote_year
+        submitted = await SubmitDAO(self._session, year).has_submit(user_id)
         paper_answers = await QuestionnaireDAO(self._session).get_answers(
-            user_id, self.compute_service.settings.vote_year,
+            user_id, year,
         )
         return {
             "user": user,
@@ -323,7 +324,8 @@ class AdminService:
         batch_size = 500
         while True:
             rows = (await self._session.execute(
-                select(model).order_by(model.id).offset(offset).limit(batch_size)
+                select(model).where(model.vote_year == vote_year)
+                .order_by(model.id).offset(offset).limit(batch_size)
             )).scalars().all()
             if not rows:
                 break
@@ -367,7 +369,7 @@ class AdminService:
         async def _count_distinct_voters(model):
             return (await self._session.execute(
                 select(sqlfunc.count(sqlfunc.distinct(model.vote_id)))
-                .select_from(model)
+                .select_from(model).where(model.vote_year == year)
             )).scalar_one()
 
         return {

@@ -83,9 +83,15 @@ class ComputeService:
 
             archived = await self.dao.load_historical_ranks(vote_year)
             # Load all data
-            char_votes = await self.dao.load_char_votes(cutoff_at=cutoff_at)
-            music_votes = await self.dao.load_music_votes(cutoff_at=cutoff_at)
-            cp_votes = await self.dao.load_cp_votes(cutoff_at=cutoff_at)
+            char_votes = await self.dao.load_char_votes(
+                vote_year, cutoff_at=cutoff_at,
+            )
+            music_votes = await self.dao.load_music_votes(
+                vote_year, cutoff_at=cutoff_at,
+            )
+            cp_votes = await self.dao.load_cp_votes(
+                vote_year, cutoff_at=cutoff_at,
+            )
             q_votes = await self.dao.load_questionnaire_votes(
                 vote_year, cutoff_at=cutoff_at,
             )
@@ -93,9 +99,15 @@ class ComputeService:
                 vote_year, cutoff_at=cutoff_at,
             )
             # 全提交历史(append-only,B-050-后补2):trend 真实净增量的数据源。
-            char_history = await self.dao.load_char_history(cutoff_at=cutoff_at)
-            music_history = await self.dao.load_music_history(cutoff_at=cutoff_at)
-            cp_history = await self.dao.load_cp_history(cutoff_at=cutoff_at)
+            char_history = await self.dao.load_char_history(
+                vote_year, cutoff_at=cutoff_at,
+            )
+            music_history = await self.dao.load_music_history(
+                vote_year, cutoff_at=cutoff_at,
+            )
+            cp_history = await self.dao.load_cp_history(
+                vote_year, cutoff_at=cutoff_at,
+            )
             q_history = await self.dao.load_questionnaire_history(
                 vote_year, cutoff_at=cutoff_at,
             )

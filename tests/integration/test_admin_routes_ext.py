@@ -223,3 +223,34 @@ async def test_export_votes_csv(app, admin_secret):
     assert resp.status_code == 200
     assert "text/csv" in resp.headers["content-type"]
     assert resp.text.startswith("vote_id,attempt,")
+
+
+@pytest.mark.asyncio
+async def test_finalize_requires_explicit_correction(
+    app, admin_secret, patch_redis, db_session,
+):
+    import json
+    from sqlalchemy import select
+    from src.db_model.candidate import FinalRanking
+
+    prefix = "result:13:"
+    await patch_redis.set(prefix + "archive_zero_tail", json.dumps({
+        "character": [[1, "first"]], "music": [],
+    }))
+    for cat in ("chars", "musics", "cps"):
+        await patch_redis.set(prefix + cat + ":ranking", "[]")
+        await patch_redis.set(prefix + cat + ":global", '{"total_votes":0}')
+    url = "/api/v1/admin/finalize-ranking?vote_year=13"
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test",
+                           headers={"X-Admin-Secret": admin_secret}) as client:
+        assert (await client.post(url)).status_code == 200
+        await patch_redis.set(prefix + "archive_zero_tail", json.dumps({
+            "character": [[2, "corrected"]], "music": [],
+        }))
+        rejected = await client.post(url)
+        assert rejected.status_code == 409
+        assert rejected.json()["detail"] == "RANKING_ALREADY_FINALIZED"
+        assert (await db_session.scalars(select(FinalRanking.name))).all() == ["first"]
+        assert (await client.post(url + "&overwrite=true")).status_code == 200
+        names = await db_session.scalars(select(FinalRanking.name))
+        assert names.all() == ["corrected"]
