@@ -11,7 +11,7 @@
 history 的选民排除口径与榜单同源(_history_per_vote 保证)。
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable, Iterable
 from datetime import datetime, timezone
 
@@ -24,13 +24,16 @@ def net_delta_trends(
     first_flag: Callable[[dict], bool],
     vote_start: datetime,
     total_hours: int,
+    *,
+    count_repeated_keys: bool = False,
 ) -> dict[Hashable, dict[str, list[dict]]]:
     """从全提交历史算每个 key 的净增量 trend / trend_first。
 
-    history: (vote_id, created_at, attempt, items) 的全历史行,顺序任意
-    (内部按选民分组后以 (created_at, attempt) 升序重放)。
+    history: (vote_id, created_at, attempt, items) 的全历史行
+    (内部按选民分组后以 (attempt, created_at) 升序重放；相同键保留 DAO 的 id 顺序)。
     item_keys: item → 0..n 个 canonical key(str 或 tuple);返回空表示该
     item 被丢弃(如白名单未命中)——必须与榜单计数的丢弃口径一致。
+    count_repeated_keys: 问卷按回答行数统计；角色/音乐/组合按账号去重。
     first_flag: item 是否带本命标记;trend_first 对本命 key 集合同样做 diff
     (本命转移 = 旧 key -1、新 key +1)。
     返回 {key: {"trend": [{"hrs","cnt"}...], "trend_first": [...]}},稀疏、
@@ -49,30 +52,32 @@ def net_delta_trends(
         by_vote[vote_id].append((created_at, attempt, items))
 
     for snapshots in by_vote.values():
-        snapshots.sort(key=lambda s: (s[0], s[1]))
-        prev_keys: set[Hashable] = set()
+        snapshots.sort(key=lambda s: (s[1], s[0]))
+        prev_counts: Counter[Hashable] = Counter()
         prev_first: set[Hashable] = set()
         for created_at, _attempt, items in snapshots:
             bucket = max(0, min(
                 int((created_at - vote_start).total_seconds() / 3600),
                 hours_cap - 1,
             ))
-            cur_keys: set[Hashable] = set()
+            cur_counts: Counter[Hashable] = Counter()
             cur_first: set[Hashable] = set()
             for item in items:
-                keys = list(item_keys(item))
-                cur_keys.update(keys)
+                keys = set(item_keys(item))
+                if not count_repeated_keys:
+                    keys -= cur_counts.keys()
+                cur_counts.update(keys)
                 if first_flag(item):
                     cur_first.update(keys)
-            for k in cur_keys - prev_keys:
-                trend[k][bucket] += 1
-            for k in prev_keys - cur_keys:
-                trend[k][bucket] -= 1
+            for k in cur_counts.keys() | prev_counts.keys():
+                delta = cur_counts[k] - prev_counts[k]
+                if delta:
+                    trend[k][bucket] += delta
             for k in cur_first - prev_first:
                 trend_first[k][bucket] += 1
             for k in prev_first - cur_first:
                 trend_first[k][bucket] -= 1
-            prev_keys, prev_first = cur_keys, cur_first
+            prev_counts, prev_first = cur_counts, cur_first
 
     result: dict[Hashable, dict[str, list[dict]]] = {}
     for k in trend.keys() | trend_first.keys():

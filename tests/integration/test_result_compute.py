@@ -84,15 +84,16 @@ async def _seed_data(session: AsyncSession) -> None:
     task-6-brief.md 的 CRITICAL BEHAVIORAL INVARIANT)。
     """
     await seed_voteables_from_snapshot(session, "character", 2026)
+    await seed_voteables_from_snapshot(session, "music", 2026)
     wl = await load_whitelist_db(session, "character", 2026)
     id1 = sorted(wl.ids)[0]
     id1_old = wl.get(id1).old_id
     session.add_all([
-        RawCharacterSubmit(vote_id="user-1", attempt=1,
+        RawCharacterSubmit(vote_year=2026, vote_id="user-1", attempt=1,
                            created_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
                            user_ip="",
                            payload=[{"id": id1, "first": True, "reason": "love"}]),
-        RawCharacterSubmit(vote_id="user-2", attempt=1,
+        RawCharacterSubmit(vote_year=2026, vote_id="user-2", attempt=1,
                            created_at=datetime(2026, 1, 3, tzinfo=timezone.utc),
                            user_ip="",
                            payload=[{"id": id1_old, "first": False, "reason": None}]),
@@ -230,19 +231,20 @@ async def test_trend_is_net_delta_with_edit_history(session, fake_redis, setting
     可见;且每个实体全桶净和 == 终榜 vote_count(核心不变量)。
     """
     await seed_voteables_from_snapshot(session, "character", 2026)
+    await seed_voteables_from_snapshot(session, "music", 2026)
     wl = await load_whitelist_db(session, "character", 2026)
     id1, id2 = sorted(wl.ids)[0], sorted(wl.ids)[1]
     session.add_all([
-        RawCharacterSubmit(vote_id="v-edit", attempt=1,
+        RawCharacterSubmit(vote_year=2026, vote_id="v-edit", attempt=1,
                            created_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
                            user_ip="",
                            payload=[{"id": id1, "first": True, "reason": None},
                                     {"id": id2, "first": False, "reason": None}]),
-        RawCharacterSubmit(vote_id="v-edit", attempt=2,
+        RawCharacterSubmit(vote_year=2026, vote_id="v-edit", attempt=2,
                            created_at=datetime(2026, 1, 5, tzinfo=timezone.utc),
                            user_ip="",
                            payload=[{"id": id1, "first": True, "reason": None}]),
-        RawCharacterSubmit(vote_id="v-keep", attempt=1,
+        RawCharacterSubmit(vote_year=2026, vote_id="v-keep", attempt=1,
                            created_at=datetime(2026, 1, 8, tzinfo=timezone.utc),
                            user_ip="",
                            payload=[{"id": id2, "first": True, "reason": None}]),
@@ -271,3 +273,143 @@ async def test_trend_is_net_delta_with_edit_history(session, fake_redis, setting
     # 核心不变量:净增量和 == 终榜票数。
     for e in (e1, e2):
         assert sum(t["cnt"] for t in e["trend"]) == e["rank"][0]["vote_count"]
+
+
+@pytest.mark.asyncio
+async def test_recompute_removes_only_stale_paper_keys(session, fake_redis, settings):
+    await _seed_data(session)
+    await fake_redis.set("result:2026:paper:obsolete", "{}")
+    await fake_redis.set("result:2025:paper:obsolete", "{}")
+    await fake_redis.set("result:2026:adv:old:fp:paper:obsolete", "{}")
+
+    await ComputeService(ComputeDAO(session), fake_redis, settings).compute_all(2026)
+
+    assert not await fake_redis.exists("result:2026:paper:obsolete")
+    assert await fake_redis.exists("result:2026:paper:11011")
+    assert await fake_redis.exists("result:2025:paper:obsolete")
+    assert await fake_redis.exists("result:2026:adv:old:fp:paper:obsolete")
+
+
+@pytest.mark.asyncio
+async def test_finalize_tied_ranking_and_reordered_snapshot(session, fake_redis, settings):
+    from sqlalchemy import select
+    from src.apps.admin.service import AdminService
+    from src.db_model.candidate import FinalRanking
+
+    await seed_voteables_from_snapshot(session, "character", 2026)
+    await seed_voteables_from_snapshot(session, "music", 2026)
+    wl = await load_whitelist_db(session, "character", 2026)
+    music = await load_whitelist_db(session, "music", 2026)
+    total = len(wl.entries) + len(music.entries)
+    a, b = sorted(wl.ids)[:2]
+    session.add(RawCharacterSubmit(
+        vote_year=2026, vote_id="v", attempt=1,
+        created_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
+        payload=[{"id": a}, {"id": b}], user_ip="",
+    ))
+    await session.commit()
+    dao = ComputeDAO(session)
+    compute = ComputeService(dao, fake_redis, settings)
+    admin = AdminService(compute, dao)
+    await compute.compute_all(2026)
+    assert await admin.finalize_ranking(2026) == total
+    characters = select(FinalRanking).where(
+        FinalRanking.category == "character"
+    ).order_by(FinalRanking.rank)
+    entries = (await session.scalars(characters)).all()
+    assert [e.rank for e in entries] == list(range(1, len(wl.entries) + 1))
+    assert [e.display_rank for e in entries[:2]] == [1, 1]
+    assert {e.display_rank for e in entries[2:]} == {3}
+    assert all(e.vote_percentage == 0.0 == e.first_vote_percentage for e in entries[2:])
+    assert {e.voteable_id for e in entries[:2]} == {wl.get(a).voteable_id, wl.get(b).voteable_id}
+
+    # Re-finalizing a different order must not collide with old unique ranks.
+    session.add(RawCharacterSubmit(
+        vote_year=2026, vote_id="v", attempt=2,
+        created_at=datetime(2026, 1, 3, tzinfo=timezone.utc),
+        payload=[{"id": a}, {"id": b, "first": True}], user_ip="",
+    ))
+    for voter in ("second", "third"):
+        session.add(RawCharacterSubmit(
+            vote_year=2026, vote_id=voter, attempt=1,
+            created_at=datetime(2026, 1, 3, tzinfo=timezone.utc),
+            payload=[{"id": b}], user_ip="",
+        ))
+    await session.commit()
+    await compute.compute_all(2026)
+    # An edit after counting must not remove a zero-vote participant from this archive.
+    from src.db_model.candidate import CandidateCharacter
+    zero = next(item for item in wl.entries if str(item.candidate_id) not in (a, b))
+    await session.delete(await session.get(CandidateCharacter, zero.candidate_id))
+    await session.commit()
+    from src.apps.result.compute_dao import RankingAlreadyFinalized
+    with pytest.raises(RankingAlreadyFinalized):
+        await admin.finalize_ranking(2026)
+    assert await admin.finalize_ranking(2026, overwrite=True) == total
+    entries = (await session.scalars(characters)).all()
+    assert entries[0].voteable_id == wl.get(b).voteable_id
+    assert len(entries) == len(wl.entries)
+    assert entries[0].vote_percentage == 1.0
+    assert entries[0].first_vote_percentage == entries[1].vote_percentage == 1 / 3
+    assert zero.voteable_id in {e.voteable_id for e in entries[2:]}
+
+
+@pytest.mark.asyncio
+async def test_archive_legacy_entries_resolves_known_id_and_keeps_unknown_nullable(session):
+    from sqlalchemy import select
+    from src.db_model.candidate import FinalRanking
+
+    await seed_voteables_from_snapshot(session, "music", 2026)
+    wl = await load_whitelist_db(session, "music", 2026)
+    meta = wl.entries[0]
+    entries = [
+        {"name": meta.name, "id": meta.old_id, "rank": [{"rank": 1, "vote_count": 3}]},
+        {"name": "legacy-unknown", "rank": [{"rank": 2, "vote_count": 2}]},
+    ]
+    assert await ComputeDAO(session).save_final_ranking(2026, "music", entries, 3, []) == 2
+    rows = (await session.execute(
+        select(FinalRanking).order_by(FinalRanking.rank)
+    )).scalars().all()
+    assert rows[0].voteable_id == meta.voteable_id
+    assert rows[1].voteable_id is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("only_department", ["character", "music"])
+async def test_compute_rejects_partial_candidates(
+    session, fake_redis, settings, only_department,
+):
+    # Empty whitelist makes the normal compute pipeline fail before publishing.
+    from src.common.exceptions import AppException
+
+    await seed_voteables_from_snapshot(session, only_department, 2026)
+    with pytest.raises(AppException, match="WHITELIST_EMPTY"):
+        await ComputeService(ComputeDAO(session), fake_redis, settings).compute_all(2026)
+    assert not await fake_redis.exists("compute_lock:2026", "result:2026:global_stats")
+
+
+@pytest.mark.asyncio
+async def test_historical_compute_rejected_before_redis(session, fake_redis, settings):
+    from src.common.exceptions import AppException
+
+    with pytest.raises(AppException, match="VOTE_YEAR_WINDOW_UNAVAILABLE"):
+        await ComputeService(ComputeDAO(session), fake_redis, settings).compute_all(11)
+    assert await fake_redis.dbsize() == 0
+
+
+@pytest.mark.asyncio
+async def test_compute_does_not_release_replacement_lease(
+    session, fake_redis, settings, monkeypatch,
+):
+    dao = ComputeDAO(session)
+
+    async def read_after_lease_expired(vote_year, *, cutoff_at):
+        # Model a normal lease expiry and acquisition by the next compute task.
+        await fake_redis.pexpire("compute_lock:2026", 0)
+        assert await fake_redis.set("compute_lock:2026", "next-task", nx=True)
+        raise RuntimeError("old task stopped")
+
+    monkeypatch.setattr(dao, "load_char_votes", read_after_lease_expired)
+    with pytest.raises(RuntimeError, match="old task stopped"):
+        await ComputeService(dao, fake_redis, settings).compute_all(2026)
+    assert await fake_redis.get("compute_lock:2026") == "next-task"

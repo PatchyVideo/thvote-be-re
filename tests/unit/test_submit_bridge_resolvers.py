@@ -129,7 +129,7 @@ def fake_env(monkeypatch):
     monkeypatch.setattr(bridge, "get_redis_client", fake_get_redis_client)
     monkeypatch.setattr(bridge, "get_db_session", fake_get_db_session)
     monkeypatch.setattr(bridge, "ensure_active_voter", fake_ensure_active_voter)
-    monkeypatch.setattr(bridge, "SubmitDAO", lambda db: db)
+    monkeypatch.setattr(bridge, "SubmitDAO", lambda db, vote_year=None: db)
     monkeypatch.setattr(bridge, "SubmitService", lambda dao: holder["service"])
     return holder
 

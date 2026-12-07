@@ -1,7 +1,7 @@
 """net_delta_trends 纯函数——真实净增量 trend 的核心语义(B-050-后补2 Step 2)。
 
 历史行 = (vote_id, created_at, attempt, items);对每个选民按
-(created_at, attempt) 升序遍历快照序列做集合 diff:首快照全体 +1,
+(attempt, created_at) 升序遍历快照序列做集合 diff:首快照全体 +1,
 后续快照新增 +1、消失 -1,落在该快照的小时桶;trend_first 对本命
 子集同理。核心不变量:任一 key 全桶净增量之和 == 最终快照里的计数。
 """
@@ -116,3 +116,36 @@ def test_invariant_net_sum_equals_final_count_random_edits():
     for k in pool:
         got = sum(x["cnt"] for x in t.get(k, {"trend": []})["trend"])
         assert got == final[k], f"{k}: net={got} final={final[k]}"
+
+
+def test_attempt_order_wins_when_timestamps_are_out_of_order():
+    hist = [
+        _h("v1", 5, 1, ["A"], first="A"),
+        _h("v1", 2, 2, ["B"], first="B"),
+    ]
+    t = net_delta_trends(hist, _keys, _first, VS, 10)
+    assert sum(x["cnt"] for x in t["A"]["trend"]) == 0
+    assert sum(x["cnt"] for x in t["B"]["trend"]) == 1
+    assert sum(x["cnt"] for x in t["B"]["trend_first"]) == 1
+
+
+def test_duplicate_item_first_flag_matches_first_occurrence():
+    hist = [("v1", VS, 1, [{"id": "A"}, {"id": "A", "first": True}])]
+    result = net_delta_trends(hist, _keys, _first, VS, 10)
+    assert result["A"]["trend"] == [{"hrs": 0, "cnt": 1}]
+    assert result["A"]["trend_first"] == []
+
+
+def test_questionnaire_trend_counts_answer_rows_like_questionnaire_total():
+    from src.apps.result.compute import compute_paper_results
+
+    # Legacy duplicate answer rows retain the existing per-row count.
+    rows = [{"id": "Q", "answer": ["X"]}, {"id": "Q", "answer": ["X"]}]
+    history = [
+        ("v", VS + timedelta(hours=3), 1, [{"id": "Q"}]),
+        ("v", VS + timedelta(hours=1), 2, rows),
+    ]
+    result = compute_paper_results(
+        [("v", rows)], {}, vote_start=VS, total_hours=10, history=history,
+    )
+    assert sum(t["cnt"] for t in result["Q"]["trend"]) == result["Q"]["total"] == 2

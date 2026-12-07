@@ -15,11 +15,11 @@ result 模块(排名/趋势/高级搜索/问卷统计)需要**有一定规模、
 | 约定 | 说明 |
 |---|---|
 | **`mock-` 前缀** | 所有合成投票的 `vote_id` 形如 `mock-00042`。这是与真人数据的**唯一区分标志**,查库一眼可辨:`SELECT ... WHERE vote_id LIKE 'mock-%'` |
-| **只动自己的数据** | 每次运行先删旧 `mock-%` 行再重灌(幂等,可反复跑);清理也只删该前缀。**无前缀的真人投票绝不触碰**,有集成测试锁死这一点 |
+| **只动自己的数据** | 每次运行只删除目标届的 `mock-%` 行后再重灌；往届与 NULL 届次不动。**无前缀的真人投票绝不触碰**,有集成测试锁死这一点 |
 | **可复现** | 同 `--seed`(默认 42)生成完全相同的数据集 |
-| **影响的表** | `raw_character_submit` / `raw_music_submit` / `raw_cp_submit` / `paper_answer`(写入);`question_def` / `option_def` 的 **code 列**(只填空值,见下) |
+| **影响的表** | `raw_character` / `raw_music` / `raw_cp` / `paper_answer`(写入);`question_def` / `option_def` 的 **code 列**(只填空值,见下) |
 
-**append-only 提示(2026-08-29,B-050-后补2 Step 2)**:`paper_answer` 现为 append-only 批次存储(迁移 0017 新增 `attempt` 批次号),本脚本按"首次提交"写入,`attempt` 恒为 1;重复灌注前的 wipe(按 `vote_id LIKE 'mock-%'` 前缀清理)不受影响——wipe 直接删行,与批次号无关。
+**append-only 提示(2026-08-29,B-050-后补2 Step 2)**:`paper_answer` 现为 append-only 批次存储(迁移 0017 新增 `attempt` 批次号),本脚本按"首次提交"写入,`attempt` 恒为 1;重复灌注前的 wipe(按显式目标届及 `vote_id LIKE 'mock-%'` 前缀清理)不受影响——wipe 直接删行,与批次号无关。
 
 **分布设计**(为什么榜单看起来像真的):投票者分 3 个偏好簇,簇内按 Zipf 分布选候选 → 头部角色几百票、长尾零星;不同簇偏好不同 → 高级搜索按角色/曲目筛出的子集榜与全量榜明显不同(这正是演示高级搜索的价值);提交时间铺满投票窗口并偏向晚间 → 趋势曲线有形状;性别题按 55/45 采样 → 性别维度统计有数。
 
@@ -52,7 +52,7 @@ curl -s -X POST http://127.0.0.1:18000/graphql -H 'Content-Type: application/jso
 **清理(恢复原状)**:
 
 ```bash
-docker exec <backend容器> python scripts/generate_mock_votes.py --wipe-only --force
+docker exec <backend容器> python scripts/generate_mock_votes.py --vote-year 12 --wipe-only --force
 # 之后同样要再触发一次 compute,榜单才会回到清理后的状态
 ```
 

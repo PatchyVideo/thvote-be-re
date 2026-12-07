@@ -24,7 +24,7 @@ def test_mixed_formats_aggregate_to_one_entity():
         ("u4", T0, [{"id": "deadbeef"}]),                    # 8hex 未匹配
         ("u5", T0, [{"id": "999"}]),                         # 未知 candidateId
     ]
-    ranking, gstats = compute_ranking(votes, _wl(), {}, {}, T0, 1)
+    ranking, gstats = compute_ranking(votes, _wl(), {}, T0, 1)
     reimu = next(e for e in ranking if e["name"] == "灵梦")
     assert reimu["vote_count"] == 2          # 两种格式聚合
     assert gstats["dropped"] == {
@@ -92,7 +92,7 @@ def test_classify_non_str_does_not_raise():
 
 def test_compute_ranking_non_str_id_counts_malformed_not_crash():
     votes = [("u1", T0, [{"id": 123, "first": False}])]
-    ranking, gstats = compute_ranking(votes, _wl(), {}, {}, T0, 1)
+    ranking, gstats = compute_ranking(votes, _wl(), {}, T0, 1)
     assert ranking == []
     assert gstats["dropped"]["malformed"] == 1
 

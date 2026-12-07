@@ -1,20 +1,7 @@
-"""GraphQL 排名查询契约桥 — 前端(旧 Rust gateway)排名查询迁移到 compute 管线。
-
-前端(vote-result)历史 gql 文档按名字严格校验，直接查
-``queryCharacterRanking`` / ``queryMusicRanking`` / ``queryCPRanking`` 会得到
-"Cannot query field ... on type 'Query'"。本模块只做 dict → strawberry 类型
-转换 + 契约层三个行为(voteYear 回落 / query DSL 高级搜索子集重算 / 上届字段
-置零)，核心计算逻辑仍在 compute.py / compute_service.py(Task 3/4)以及
-advanced_search/service.py(Task 4)。输出类型全部来自
-``src.api.graphql.types``(Rust gateway result_query.rs 对齐版，Task 5 之前
-未被任何 resolver 引用)。
-
-契约与决策见 .superpowers/sdd/task-5-brief.md。
-"""
+"""GraphQL compatibility queries over election-specific result snapshots."""
 
 from __future__ import annotations
 
-import logging
 from datetime import datetime
 from typing import Optional
 
@@ -49,10 +36,7 @@ from src.apps.result.schemas import (
     RankingQuery,
 )
 from src.apps.result.service import ResultService
-from src.common.config import Settings
 from src.common.exceptions import NotFoundError, ValidationError
-
-logger = logging.getLogger(__name__)
 
 _SERVICE = "result"  # extensions.service，对齐 brief 要求的 map_app_errors(service="result")
 
@@ -63,36 +47,10 @@ _SERVICE = "result"  # extensions.service，对齐 brief 要求的 map_app_error
 # ── 公共助手(本任务建立，后续任务复用) ─────────────────────────────
 
 
-async def _resolve_vote_year(
-    dao: ResultDAO, requested: Optional[int], settings: Settings
-) -> int:
-    """该年有数据就用，否则回落 settings.vote_year 并记一条日志。
-
-    前端硬编码 ``voteYear: 11``（旧契约遗留），但数据实际落在
-    ``settings.vote_year`` 下。用 ``get_global_stats`` 探测该年是否已跑过
-    compute（每年计算一次、与 category 无关，天然是"该年是否有数据"的探针），
-    没有数据才回落——不能仅因为前端传了旧的 legacy 年份就整体 503。
-
-    探针 key（``result:{year}:global_stats``）与实际排名读取的 key
-    （``result:{year}:{cat}:ranking``）是两个不同的 Redis key；两者在
-    ``ComputeService.compute_all`` 里由同一个 pipeline 一次性写入，正常情况下
-    永远同生共死，此处才能把前者当后者的存在性代理。如果未来出现"pipeline
-    写到一半失败"这类部分写入场景，两者可能不一致——届时这个探针不再可靠，
-    需要重新评估。
-    """
-    year = requested if requested is not None else settings.vote_year
-    try:
-        await dao.get_global_stats(year)
-        return year
-    except ResultNotComputedError:
-        if year != settings.vote_year:
-            logger.info(
-                "result_compat: vote_year=%s has no computed data, "
-                "falling back to settings.vote_year=%s",
-                year,
-                settings.vote_year,
-            )
-        return settings.vote_year
+async def _resolve_vote_year(dao: ResultDAO, requested: Optional[int]) -> int:
+    year = dao.settings.vote_year if requested is None else requested
+    await _map_not_computed_error(dao.get_global_stats(year))
+    return year
 
 
 async def _apply_advanced_search(
@@ -126,10 +84,6 @@ async def _map_not_computed_error(coro):
     也违反 errors.py 自己的契约("响应只暴露稳定的 INTERNAL_ERROR，不向调用方
     透出内部细节")。这里改写成稳定 kind + 用户文案，不透传原始 message。
 
-    这是"该年确实没算过"的真实兜底路径——``_resolve_vote_year`` 回落到
-    ``settings.vote_year`` 之后，如果连这一年都没算过（全新部署的真实状态），
-    这里同样会触发。被 ``_fetch_ranking``（排名）以及 Task 6 新增的
-    global stats / completion rates 取数复用，避免每处重写一遍 try/except。
     """
     try:
         return await coro
@@ -161,40 +115,33 @@ def _ranking_global_from_dict(g: dict) -> RankingGlobal:
     )
 
 
+def _historical_ratio(snapshot: dict, field: str) -> float:
+    value = snapshot.get(field)
+    return -1.0 if value is None else value
+
+
 def _ranking_entry_from_dict(e: dict) -> RankingEntry:
-    """compute_ranking() 产出的单条 dict → RankingEntry（34 个字段全部必填）。
-
-    rank_last_*/vote_count_last_*/first_vote_count_last_*（``-1``）与
-    first_vote_percentage_last_*/vote_percentage_last_*（``-1.0``）是上届对比
-    字段的"无数据"哨兵值，本轮 compute 尚未提供历史数据源，按旧网关口径
-    （``query.rs`` ``.unwrap_or(-1)``/``.unwrap_or(-1.0)``）固定置为 -1/-1.0——
-    不是遗漏，也不能用 0/0.0，前端（``characterCompare.vue``）按
-    ``item.voteCountLast1 < 0 ? '-' : ...`` 判断"有没有上届数据"，置 0 会被
-    误判成"上届真的是 0 票"这种编造出来的数据。
-
-    移除条件：compute.py 里 ``compute_ranking``/``compute_cp_ranking`` 已经有
-    "``historical`` 非空时在 ``rank[1]``/``rank[2]`` 里塞历史快照"的活路径
-    （目前 compute_service.py 固定传 ``{}``）；一旦上届对比（历史 backlog 项）
-    落地、``compute_service`` 开始传非空 ``historical``，这里必须同步改成从
-    ``rank[1]``/``rank[2]`` 取值，否则会用硬编码的 -1 哨兵悄悄盖掉真实历史数据。
-    """
+    last1 = e.get("last1", {})
+    last2 = e.get("last2", {})
     male = e["male_vote_count"]
     female = e["female_vote_count"]
     return RankingEntry(
         rank=e["rank"][0]["rank"],
-        rank_last_1=-1,
-        rank_last_2=-1,
+        display_rank_last_1=last1.get("display_rank", -1),
+        rank_last_1=last1.get("rank", -1),
+        display_rank_last_2=last2.get("display_rank", -1),
+        rank_last_2=last2.get("rank", -1),
         display_rank=e["display_rank"],
         name=e["name"],
         vote_count=e["rank"][0]["vote_count"],
-        vote_count_last_1=-1,
-        vote_count_last_2=-1,
+        vote_count_last_1=last1.get("vote_count", -1),
+        vote_count_last_2=last2.get("vote_count", -1),
         first_vote_count=e["rank"][0]["favorite_vote_count"],
-        first_vote_count_last_1=-1,
-        first_vote_count_last_2=-1,
+        first_vote_count_last_1=last1.get("first_vote_count", -1),
+        first_vote_count_last_2=last2.get("first_vote_count", -1),
         first_vote_percentage=e["favorite_percentage"],
-        first_vote_percentage_last_1=-1.0,
-        first_vote_percentage_last_2=-1.0,
+        first_vote_percentage_last_1=_historical_ratio(last1, "first_vote_percentage"),
+        first_vote_percentage_last_2=_historical_ratio(last2, "first_vote_percentage"),
         first_vote_count_weighted=e["favorite_vote_count_weighted"],
         character_type=e["type"],
         character_origin=e["origin"],
@@ -202,8 +149,8 @@ def _ranking_entry_from_dict(e: dict) -> RankingEntry:
         album=e["album"] or None,
         name_jpn=e["name_jp"],
         vote_percentage=e["rank"][0]["vote_percentage"],
-        vote_percentage_last_1=-1.0,
-        vote_percentage_last_2=-1.0,
+        vote_percentage_last_1=_historical_ratio(last1, "vote_percentage"),
+        vote_percentage_last_2=_historical_ratio(last2, "vote_percentage"),
         first_percentage=e["favorite_percentage_of_all"],
         male_vote_count=male["vote_count"],
         male_percentage_per_char=male["percentage_per_char"],
@@ -270,7 +217,7 @@ async def _query_character_or_music_ranking(
 ) -> CharacterOrMusicRanking:
     svc = await _get_result_service()
     # settings 直接取 dao 上已持有的那份(同一个 get_settings() 单例)，不重复调用。
-    year = await _resolve_vote_year(svc.result_dao, vote_year, svc.result_dao.settings)
+    year = await _resolve_vote_year(svc.result_dao, vote_year)
     svc = await _apply_advanced_search(svc, query, year)
     data = await _fetch_ranking(svc, category, year)
     return CharacterOrMusicRanking(
@@ -283,7 +230,7 @@ async def _query_cp_ranking(
     vote_year: Optional[int], query: Optional[str]
 ) -> CPRanking:
     svc = await _get_result_service()
-    year = await _resolve_vote_year(svc.result_dao, vote_year, svc.result_dao.settings)
+    year = await _resolve_vote_year(svc.result_dao, vote_year)
     svc = await _apply_advanced_search(svc, query, year)
     data = await _fetch_ranking(svc, "cp", year)
     return CPRanking(
@@ -315,7 +262,7 @@ async def _query_character_or_music_single(
     category: str, rank: int, vote_year: Optional[int], query: Optional[str]
 ) -> RankingEntry:
     svc = await _get_result_service()
-    year = await _resolve_vote_year(svc.result_dao, vote_year, svc.result_dao.settings)
+    year = await _resolve_vote_year(svc.result_dao, vote_year)
     svc = await _apply_advanced_search(svc, query, year)
     data = await _fetch_ranking(svc, category, year)
     return _ranking_entry_from_dict(_find_by_ordinal(data["rankings"], rank))
@@ -325,7 +272,7 @@ async def _query_cp_single(
     rank: int, vote_year: Optional[int], query: Optional[str]
 ) -> CPRankingEntry:
     svc = await _get_result_service()
-    year = await _resolve_vote_year(svc.result_dao, vote_year, svc.result_dao.settings)
+    year = await _resolve_vote_year(svc.result_dao, vote_year)
     svc = await _apply_advanced_search(svc, query, year)
     data = await _fetch_ranking(svc, "cp", year)
     return _cp_ranking_entry_from_dict(_find_by_ordinal(data["rankings"], rank))
@@ -351,7 +298,7 @@ async def _query_character_or_music_trend(
     if len(names) > 50:
         raise ValidationError("TOO_MANY_ITEMS", details=400)
     svc = await _get_result_service()
-    year = await _resolve_vote_year(svc.result_dao, vote_year, svc.result_dao.settings)
+    year = await _resolve_vote_year(svc.result_dao, vote_year)
     trends: list[Trends] = []
     for name in names:
         try:
@@ -377,7 +324,7 @@ async def _query_global_stats(
     vote_year: Optional[int], query: Optional[str]
 ) -> ResultGlobalStats:
     svc = await _get_result_service()
-    year = await _resolve_vote_year(svc.result_dao, vote_year, svc.result_dao.settings)
+    year = await _resolve_vote_year(svc.result_dao, vote_year)
     svc = await _apply_advanced_search(svc, query, year)
     data = await _map_not_computed_error(
         svc.get_global_stats(GlobalStatsQuery(vote_year=year))
@@ -400,7 +347,7 @@ async def _query_completion_rates(
     vote_year: Optional[int], query: Optional[str]
 ) -> CompletionRate:
     svc = await _get_result_service()
-    year = await _resolve_vote_year(svc.result_dao, vote_year, svc.result_dao.settings)
+    year = await _resolve_vote_year(svc.result_dao, vote_year)
     svc = await _apply_advanced_search(svc, query, year)
     data = await _map_not_computed_error(
         svc.get_completion_rates(CompletionRatesQuery(vote_year=year))
@@ -447,7 +394,7 @@ async def _query_questionnaire_entries(
     if len(question_ids) > 100:
         raise ValidationError("TOO_MANY_ITEMS", details=400)
     svc = await _get_result_service()
-    year = await _resolve_vote_year(svc.result_dao, vote_year, svc.result_dao.settings)
+    year = await _resolve_vote_year(svc.result_dao, vote_year)
     svc = await _apply_advanced_search(svc, query, year)
     await _map_not_computed_error(
         svc.get_global_stats(GlobalStatsQuery(vote_year=year))
@@ -497,7 +444,7 @@ async def _query_questionnaire_trend_entries(
     if len(question_ids) > 100:
         raise ValidationError("TOO_MANY_ITEMS", details=400)
     svc = await _get_result_service()
-    year = await _resolve_vote_year(svc.result_dao, vote_year, svc.result_dao.settings)
+    year = await _resolve_vote_year(svc.result_dao, vote_year)
     svc = await _apply_advanced_search(svc, query, year)
     await _map_not_computed_error(
         svc.get_global_stats(GlobalStatsQuery(vote_year=year))
@@ -531,12 +478,15 @@ class ResultCompatQuery:
         async with map_app_errors(service=_SERVICE):
             svc = await _get_result_service()
             dao = svc.result_dao
-            year = await _resolve_vote_year(dao, vote_year, dao.settings)
+            year = await _resolve_vote_year(dao, vote_year)
             data = await dao.get_timeline(year)
             if data is None:
                 return None
             return ResultTimeline(**{
-                key: datetime.fromisoformat(value) for key, value in data.items()
+                key: datetime.fromisoformat(data[key])
+                for key in (
+                    "vote_start", "vote_end", "statistics_end", "generated_at",
+                )
             })
         raise RuntimeError("unreachable")  # pragma: no cover
 

@@ -35,11 +35,12 @@ _SUSPECT_CAP = 2000  # 候选账号封顶,超出记日志(不静默截断)
 class MonitorService:
     def __init__(self, session: AsyncSession, redis: aioredis.Redis,
                  settings: Settings):
-        self.dao = MonitorDAO(session)
+        self.dao = MonitorDAO(session, settings.vote_year)
         self.redis = redis
         self.settings = settings
 
     async def _cached(self, key: str, compute):
+        key = f"{key}:{self.dao.vote_year}"
         try:
             raw = await self.redis.get(key)
             if raw:

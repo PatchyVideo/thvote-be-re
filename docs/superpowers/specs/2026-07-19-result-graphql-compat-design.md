@@ -1,5 +1,8 @@
 # Result 前端契约层 + 问卷语义 code + 分段统计 —— 设计稿
 
+> 2026-12-07：下文的历史跨届回落策略已取消。显式 `voteYear` 缺快照返回 `RESULT_NOT_COMPUTED`；仅省略时使用当前届。见[现行契约](../../migration/final-ranking-display-rank.md#读取契约)。
+
+
 > **状态**：已实施 —— B-052 已于 2026-07-19 解决并合入 main（见 [BACKLOG-archive](../../BACKLOG-archive.md)、[CHANGELOG 2026-07-19](../../CHANGELOG.md)），12 个 `query*` 字段已落地于 `src/api/graphql/resolvers/result_compat.py`。
 > 本文件是**设计稿**，记录当时的设计意图与取舍；实现细节可能已演进。状态核对于 2026-08-31。
 

@@ -47,7 +47,7 @@ def test_perf_smoke_50k_votes() -> None:
     facts = build_facts(votes, [], [], [], wl, Whitelist([]))
     subset = evaluate_subset(ast, facts, resolved)
     filtered = [v for v in votes if v[0] in subset]
-    ranking, _global = compute_ranking(filtered, wl, {}, {}, _DT, 24)
+    ranking, _global = compute_ranking(filtered, wl, {}, _DT, 24)
     elapsed = time.monotonic() - t0
 
     assert subset  # 约束确实圈到了票

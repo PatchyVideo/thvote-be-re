@@ -11,6 +11,7 @@ from .base import Base
 
 class RawCharacterSubmit(Base):
     __tablename__ = "raw_character"
+    vote_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     vote_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     attempt: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -41,6 +42,7 @@ class RawCharacterSubmit(Base):
 
 class RawMusicSubmit(Base):
     __tablename__ = "raw_music"
+    vote_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     vote_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     attempt: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -71,6 +73,7 @@ class RawMusicSubmit(Base):
 
 class RawCPSubmit(Base):
     __tablename__ = "raw_cp"
+    vote_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     vote_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     attempt: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -101,6 +104,7 @@ class RawCPSubmit(Base):
 
 class RawPaperSubmit(Base):
     __tablename__ = "raw_paper"
+    vote_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     vote_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     attempt: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -161,19 +165,23 @@ class RawDojinSubmit(Base):
 
 
 Index(
-    "idx_raw_character_vote_created",
-    RawCharacterSubmit.vote_id,
+    "idx_raw_character_year_vote_created",
+    RawCharacterSubmit.vote_year, RawCharacterSubmit.vote_id,
     RawCharacterSubmit.created_at.desc(),
 )
 Index(
-    "idx_raw_music_vote_created",
-    RawMusicSubmit.vote_id,
+    "idx_raw_music_year_vote_created",
+    RawMusicSubmit.vote_year, RawMusicSubmit.vote_id,
     RawMusicSubmit.created_at.desc(),
 )
-Index("idx_raw_cp_vote_created", RawCPSubmit.vote_id, RawCPSubmit.created_at.desc())
 Index(
-    "idx_raw_paper_vote_created",
-    RawPaperSubmit.vote_id,
+    "idx_raw_cp_year_vote_created",
+    RawCPSubmit.vote_year, RawCPSubmit.vote_id,
+    RawCPSubmit.created_at.desc(),
+)
+Index(
+    "idx_raw_paper_year_vote_created",
+    RawPaperSubmit.vote_year, RawPaperSubmit.vote_id,
     RawPaperSubmit.created_at.desc(),
 )
 Index(

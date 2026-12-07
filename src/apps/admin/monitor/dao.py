@@ -12,6 +12,7 @@ from sqlalchemy import Date, func, or_, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.apps.admin.monitor.scoring import AccountFeatures
+from src.common.config import get_settings
 from src.db_model.raw_submit import (
     RawCharacterSubmit,
     RawCPSubmit,
@@ -34,25 +35,34 @@ _SCRIPTED_UA_MARKERS = ("headless", "phantom", "selenium", "python-requests",
 
 
 class MonitorDAO:
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: AsyncSession, vote_year: int | None = None):
         self.session = session
+        self.vote_year = get_settings().vote_year if vote_year is None else vote_year
 
     # ── 概览 ────────────────────────────────────────────────────────────────
     async def category_totals(self) -> dict[str, int]:
         out: dict[str, int] = {}
         for name, model in CATEGORY_MODELS.items():
-            stmt = select(func.count(func.distinct(model.vote_id)))
+            stmt = select(func.count(func.distinct(model.vote_id))).where(
+                model.vote_year == self.vote_year
+            )
             out[name] = (await self.session.execute(stmt)).scalar_one()
         return out
 
     async def distinct_ip_count(self) -> int:
-        sub = union_all(*[select(m.user_ip.label("ip")) for m in _MODELS]).subquery()
+        sub = union_all(*[
+            select(m.user_ip.label("ip")).where(m.vote_year == self.vote_year)
+            for m in _MODELS
+        ]).subquery()
         stmt = select(func.count(func.distinct(sub.c.ip)))
         return (await self.session.execute(stmt)).scalar_one()
 
     async def distinct_device_count(self) -> int:
         sub = union_all(*[
-            select(m.additional_fingreprint.label("dev")) for m in _MODELS
+            select(m.additional_fingreprint.label("dev")).where(
+                m.vote_year == self.vote_year
+            )
+            for m in _MODELS
         ]).subquery()
         stmt = select(func.count(func.distinct(sub.c.dev))).where(
             sub.c.dev.isnot(None)
@@ -61,7 +71,8 @@ class MonitorDAO:
 
     async def submissions_by_day(self) -> list[dict]:
         sub = union_all(*[
-            select(m.created_at.label("ts")) for m in _MODELS
+            select(m.created_at.label("ts")).where(m.vote_year == self.vote_year)
+            for m in _MODELS
         ]).subquery()
         # func.date(...)(不是 SQL CAST)在 Postgres/SQLite 都编译为 date(...):
         # Postgres 的 date(timestamp) 是标准日期函数;SQLite 的 CAST(ts AS DATE) 会走数值
@@ -77,7 +88,7 @@ class MonitorDAO:
             select(
                 getattr(m, col_name).label("key"),
                 m.vote_id.label("vote_id"),
-            )
+            ).where(m.vote_year == self.vote_year)
             for m in _MODELS
         ]).subquery()
         cnt = func.count(func.distinct(sub.c.vote_id)).label("voter_count")
@@ -107,6 +118,7 @@ class MonitorDAO:
         col = "user_ip" if kind == "ip" else "additional_fingreprint"
         sub = union_all(*[
             select(getattr(m, col).label("key"), m.vote_id.label("vote_id"))
+            .where(m.vote_year == self.vote_year)
             for m in _MODELS
         ]).subquery()
         stmt = select(func.distinct(sub.c.vote_id)).where(sub.c.key == key)
@@ -124,7 +136,7 @@ class MonitorDAO:
         page_size: int,
     ) -> tuple[list[dict], int]:
         model = CATEGORY_MODELS[category]  # KeyError → 调用方(router)先校验
-        conds = []
+        conds = [model.vote_year == self.vote_year]
         if vote_id:
             conds.append(model.vote_id == vote_id)
         if user_ip:
@@ -163,7 +175,9 @@ class MonitorDAO:
     async def account_votes(self, vote_id: str) -> dict:
         out: dict[str, list] = {}
         for name, model in CATEGORY_MODELS.items():
-            stmt = select(model).where(model.vote_id == vote_id).order_by(
+            stmt = select(model).where(
+                model.vote_year == self.vote_year, model.vote_id == vote_id,
+            ).order_by(
                 model.created_at.desc()
             )
             objs = (await self.session.execute(stmt)).scalars().all()
@@ -202,7 +216,9 @@ class MonitorDAO:
                 conds.append(m.user_ip.in_(big_ips))
             if big_devs:
                 conds.append(m.additional_fingreprint.in_(big_devs))
-            stmt = select(func.distinct(m.vote_id)).where(or_(*conds)).limit(cap)
+            stmt = select(func.distinct(m.vote_id)).where(
+                m.vote_year == self.vote_year, or_(*conds),
+            ).limit(cap)
             vote_ids.update(r[0] for r in (await self.session.execute(stmt)).all())
             if len(vote_ids) >= cap:
                 break
@@ -217,7 +233,7 @@ class MonitorDAO:
         for m in _MODELS:
             stmt = select(
                 m.fill_duration_ms, m.client_env, m.created_at
-            ).where(m.vote_id == vote_id)
+            ).where(m.vote_year == self.vote_year, m.vote_id == vote_id)
             for fill, env, ts in (await self.session.execute(stmt)).all():
                 if fill is not None and (min_fill is None or fill < min_fill):
                     min_fill = fill
@@ -262,7 +278,9 @@ class MonitorDAO:
         的规模也算进去,虚高。必须按 key 分别 GROUP BY 计数,再取 max()。
         """
         keys_sub = union_all(*[
-            select(getattr(m, col).label("key")).where(m.vote_id == vote_id)
+            select(getattr(m, col).label("key")).where(
+                m.vote_year == self.vote_year, m.vote_id == vote_id,
+            )
             for m in _MODELS
         ]).subquery()
         key_conds = [keys_sub.c.key.isnot(None)]
@@ -276,6 +294,7 @@ class MonitorDAO:
             return 0
         all_sub = union_all(*[
             select(getattr(m, col).label("key"), m.vote_id.label("vote_id"))
+            .where(m.vote_year == self.vote_year)
             for m in _MODELS
         ]).subquery()
         stmt = (
@@ -291,7 +310,9 @@ class MonitorDAO:
         self, category: str, row_id: int, value: bool
     ) -> bool:
         model = CATEGORY_MODELS[category]
-        obj = await self.session.get(model, row_id)
+        obj = await self.session.scalar(select(model).where(
+            model.vote_year == self.vote_year, model.id == row_id,
+        ))
         if obj is None:
             return False
         obj.invalidated = value

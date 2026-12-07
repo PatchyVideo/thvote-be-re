@@ -80,7 +80,7 @@ def work(name: str, reason: str = "r") -> DojinSubmit:
 
 async def submit(maker, vote_id, items, scraper=None):
     async with maker() as session:
-        return await SubmitService(SubmitDAO(session)).submit_dojin_nominations(
+        return await SubmitService(SubmitDAO(session, YEAR)).submit_dojin_nominations(
             DojinSubmitRest(dojins=items, meta=SubmitMetadata(vote_id=vote_id)),
             SETTINGS, scraper or Scraper(), now=NOW,
         )
@@ -99,7 +99,7 @@ async def test_concurrent_ballots_are_complete_and_serialized(pg_account):
     assert left.accepted + right.accepted == 3
 
     async with maker() as session:
-        slots = await SubmitDAO(session).current_nominations(vote_id, YEAR)
+        slots = await SubmitDAO(session, YEAR).current_nominations(vote_id, YEAR)
         titles = [row.title for row in slots]
         assert titles in (["A", "B"], ["B", "C"])
         assert [row.slot for row in slots] == [1, 2]
@@ -118,7 +118,7 @@ async def test_reorder_preserves_reviews_and_edit_preserves_history(pg_account):
     result = await submit(maker, vote_id, [work("A"), work("B")])
     assert result.accepted == 2
     async with maker() as session:
-        dao = SubmitDAO(session)
+        dao = SubmitDAO(session, YEAR)
         a, b = await dao.current_nominations(vote_id, YEAR)
         a_id, b_id = a.id, b.id
         assert await dao.set_nomination_status(
@@ -130,7 +130,7 @@ async def test_reorder_preserves_reviews_and_edit_preserves_history(pg_account):
 
     await submit(maker, vote_id, [work("B"), work("A")])
     async with maker() as session:
-        dao = SubmitDAO(session)
+        dao = SubmitDAO(session, YEAR)
         b, a = await dao.current_nominations(vote_id, YEAR)
         assert (b.id, a.id) == (b_id, a_id)
         assert (b.status, a.status) == ("rejected", "approved")
@@ -138,7 +138,7 @@ async def test_reorder_preserves_reviews_and_edit_preserves_history(pg_account):
 
     await submit(maker, vote_id, [work("B"), work("A", reason="edited")])
     async with maker() as session:
-        dao = SubmitDAO(session)
+        dao = SubmitDAO(session, YEAR)
         b, edited = await dao.current_nominations(vote_id, YEAR)
         assert b.id == b_id and b.status == "rejected"
         assert edited.id != a_id and edited.status == "pending"

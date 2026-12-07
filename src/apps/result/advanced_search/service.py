@@ -2,7 +2,7 @@
 
 缓存 key 镜像预计算布局,多一段 infix:
     result:{year}:adv:{快照版本}:{指纹}:chars:ranking  (TTL 24h)
-快照版本由 compute_all 写入(定时重算后翻转,旧缓存自然失效)。
+快照版本由 compute_all 写入(人工重算后翻转,旧缓存自然失效)。
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from src.apps.result.advanced_search.subset import (
     resolve_names,
 )
 from src.apps.result.compute import (
+    attach_historical_ranks,
     build_segment_map,
     compute_completion_rates,
     compute_cp_ranking,
@@ -31,7 +32,6 @@ from src.apps.result.compute import (
     compute_ranking,
 )
 from src.apps.result.compute_dao import ComputeDAO
-from src.apps.result.dao import ResultDAO
 from src.apps.result.whitelist import load_whitelist_db
 from src.common.config import Settings
 from src.common.database import get_session_maker
@@ -128,7 +128,13 @@ async def ensure_filtered_results(
     """
     ast = parse_query(query_str)
     fp = fingerprint(ast)
-    version = await redis.get(snapshot_version_key(vote_year)) or "0"
+    # Read the version and its timeline together; a concurrent main recompute
+    # must not associate a new cutoff with an old cache namespace.
+    version, raw_timeline = await redis.mget(
+        snapshot_version_key(vote_year), f"result:{vote_year}:timeline",
+    )
+    version = version or "0"
+    timeline = json.loads(raw_timeline) if raw_timeline else None
     if isinstance(version, bytes):
         version = version.decode()
     infix = f"adv:{version}:{fp}"
@@ -168,7 +174,7 @@ async def ensure_filtered_results(
         # 走到这里 = 本调用者真的要执行重算 → 此刻才扣 miss 预算
         # (per-IP + 全局双层;等锁后从缓存拿到结果的路径在上面已 return)。
         await _check_miss_budget(redis, vote_year, client_ip_var.get())
-        await _compute_filtered(redis, settings, vote_year, ast, infix)
+        await _compute_filtered(redis, settings, vote_year, ast, infix, timeline)
         return infix
     finally:
         if got_lock:
@@ -181,6 +187,7 @@ async def _compute_filtered(
     vote_year: int,
     ast: Node,
     infix: str,
+    timeline: dict | None,
 ) -> None:
     """载票 → 圈子集 → 过滤后复用 compute 纯函数整包重算 → 写缓存。
 
@@ -195,10 +202,12 @@ async def _compute_filtered(
         vote_start = vote_start.replace(tzinfo=timezone.utc)
     if vote_end.tzinfo is None:
         vote_end = vote_end.replace(tzinfo=timezone.utc)
-    timeline = await ResultDAO(redis, settings).get_timeline(vote_year)
+    cutoff_at = None
     if timeline is not None:
         vote_start = datetime.fromisoformat(timeline["vote_start"])
         vote_end = datetime.fromisoformat(timeline["statistics_end"])
+        if timeline.get("cutoff_at"):
+            cutoff_at = datetime.fromisoformat(timeline["cutoff_at"])
     total_hours = max(1, math.ceil(
         (vote_end - vote_start).total_seconds() / 3600
     ))
@@ -212,16 +221,19 @@ async def _compute_filtered(
         resolved = resolve_names(ast, char_wl, music_wl)
 
         dao = ComputeDAO(session)
-        char_votes = await dao.load_char_votes()
-        music_votes = await dao.load_music_votes()
-        cp_votes = await dao.load_cp_votes()
-        q_votes = await dao.load_questionnaire_votes(vote_year)
-        q_completion = await dao.load_questionnaire_completion(vote_year)
+        archived = await dao.load_historical_ranks(vote_year)
+        char_votes = await dao.load_char_votes(vote_year, cutoff_at=cutoff_at)
+        music_votes = await dao.load_music_votes(vote_year, cutoff_at=cutoff_at)
+        cp_votes = await dao.load_cp_votes(vote_year, cutoff_at=cutoff_at)
+        q_votes = await dao.load_questionnaire_votes(vote_year, cutoff_at=cutoff_at)
+        q_completion = await dao.load_questionnaire_completion(
+            vote_year, cutoff_at=cutoff_at,
+        )
         # 全提交历史:子集 trend 也走真实净增量(与 compute_all 同口径)。
-        char_history = await dao.load_char_history()
-        music_history = await dao.load_music_history()
-        cp_history = await dao.load_cp_history()
-        q_history = await dao.load_questionnaire_history(vote_year)
+        char_history = await dao.load_char_history(vote_year, cutoff_at=cutoff_at)
+        music_history = await dao.load_music_history(vote_year, cutoff_at=cutoff_at)
+        cp_history = await dao.load_cp_history(vote_year, cutoff_at=cutoff_at)
+        q_history = await dao.load_questionnaire_history(vote_year, cutoff_at=cutoff_at)
 
     facts = build_facts(char_votes, music_votes, cp_votes, q_votes, char_wl, music_wl)
     subset = evaluate_subset(ast, facts, resolved)
@@ -247,11 +259,12 @@ async def _compute_filtered(
     q_history = [h for h in q_history if h[0] in subset]
 
     char_ranking, char_global = compute_ranking(
-        char_votes, char_wl, segment_map, {}, vote_start, total_hours,
+        char_votes, char_wl, segment_map, vote_start, total_hours,
         history=char_history)
     music_ranking, music_global = compute_ranking(
-        music_votes, music_wl, segment_map, {}, vote_start, total_hours,
+        music_votes, music_wl, segment_map, vote_start, total_hours,
         history=music_history)
+    attach_historical_ranks(vote_year, archived, char_ranking, music_ranking)
     cp_ranking, cp_global = compute_cp_ranking(
         cp_votes, char_wl, segment_map, {}, vote_start, total_hours,
         history=cp_history)

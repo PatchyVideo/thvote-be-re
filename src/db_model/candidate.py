@@ -7,7 +7,8 @@ After the voteable refactor, these tables are thin junction tables:
 Metadata (name, type, origin, album, ...) lives on the voteable_* tables.
 """
 
-from sqlalchemy import Column, Integer, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Column, Double, Integer, String, UniqueConstraint
 
 from .base import Base
 
@@ -50,11 +51,15 @@ class FinalRanking(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     vote_year = Column(Integer, nullable=False, index=True)
     category = Column(String(16), nullable=False)
-    rank = Column(Integer, nullable=False)
+    rank = Column(Integer, nullable=False)  # Unique ordinal within category/year.
+    display_rank = Column(Integer, nullable=True)  # Ties; NULL for legacy archives.
     name = Column(String(255), nullable=False)
     vote_count = Column(Integer, nullable=False)
     first_vote_count = Column(Integer, nullable=False)
     voteable_id = Column(Integer, nullable=True, index=True)
+
+    vote_percentage: Mapped[float | None] = mapped_column(Double)
+    first_vote_percentage: Mapped[float | None] = mapped_column(Double)
 
     __table_args__ = (
         UniqueConstraint(

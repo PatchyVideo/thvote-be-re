@@ -6,11 +6,13 @@ import json
 import logging
 import math
 import time
+import uuid
 from datetime import datetime, timezone
 
 import redis.asyncio as aioredis
 
 from src.apps.result.compute import (
+    attach_historical_ranks,
     build_segment_map,
     compute_completion_rates,
     compute_covote,
@@ -27,6 +29,10 @@ from src.common.exceptions import AppException
 logger = logging.getLogger(__name__)
 
 LOCK_TTL_MS = 300_000  # 5 minutes
+_UNLOCK_SCRIPT = (
+    "if redis.call('get', KEYS[1]) == ARGV[1] then "
+    "return redis.call('del', KEYS[1]) else return 0 end"
+)
 
 
 class ComputeInProgressError(AppException):
@@ -49,8 +55,13 @@ class ComputeService:
 
     async def compute_all(self, vote_year: int) -> dict:
         """Run full computation pipeline for vote_year. Writes results to Redis."""
+        if vote_year != self.settings.vote_year:
+            raise AppException("VOTE_YEAR_WINDOW_UNAVAILABLE", details=422)
         lock_key = self._lock_key(vote_year)
-        acquired = await self.redis.set(lock_key, "1", nx=True, px=LOCK_TTL_MS)
+        lock_token = uuid.uuid4().hex
+        acquired = await self.redis.set(
+            lock_key, lock_token, nx=True, px=LOCK_TTL_MS,
+        )
         if not acquired:
             raise ComputeInProgressError("Compute already in progress")
 
@@ -66,24 +77,42 @@ class ComputeService:
                 vote_start = vote_start.replace(tzinfo=timezone.utc)
             if vote_end.tzinfo is None:
                 vote_end = vote_end.replace(tzinfo=timezone.utc)
-            statistics_end = max(
-                vote_start, min(vote_end, datetime.now(timezone.utc))
-            )
+            cutoff_at = datetime.now(timezone.utc)
+            statistics_end = max(vote_start, min(vote_end, cutoff_at))
             total_hours = max(1, math.ceil(
                 (statistics_end - vote_start).total_seconds() / 3600
             ))
 
+            archived = await self.dao.load_historical_ranks(vote_year)
             # Load all data
-            char_votes = await self.dao.load_char_votes()
-            music_votes = await self.dao.load_music_votes()
-            cp_votes = await self.dao.load_cp_votes()
-            q_votes = await self.dao.load_questionnaire_votes(vote_year)
-            q_completion = await self.dao.load_questionnaire_completion(vote_year)
+            char_votes = await self.dao.load_char_votes(
+                vote_year, cutoff_at=cutoff_at,
+            )
+            music_votes = await self.dao.load_music_votes(
+                vote_year, cutoff_at=cutoff_at,
+            )
+            cp_votes = await self.dao.load_cp_votes(
+                vote_year, cutoff_at=cutoff_at,
+            )
+            q_votes = await self.dao.load_questionnaire_votes(
+                vote_year, cutoff_at=cutoff_at,
+            )
+            q_completion = await self.dao.load_questionnaire_completion(
+                vote_year, cutoff_at=cutoff_at,
+            )
             # 全提交历史(append-only,B-050-后补2):trend 真实净增量的数据源。
-            char_history = await self.dao.load_char_history()
-            music_history = await self.dao.load_music_history()
-            cp_history = await self.dao.load_cp_history()
-            q_history = await self.dao.load_questionnaire_history(vote_year)
+            char_history = await self.dao.load_char_history(
+                vote_year, cutoff_at=cutoff_at,
+            )
+            music_history = await self.dao.load_music_history(
+                vote_year, cutoff_at=cutoff_at,
+            )
+            cp_history = await self.dao.load_cp_history(
+                vote_year, cutoff_at=cutoff_at,
+            )
+            q_history = await self.dao.load_questionnaire_history(
+                vote_year, cutoff_at=cutoff_at,
+            )
 
             # 白名单（id→名/系统ID）；CP 成员是角色 → 用角色白名单。
             # 数据源是 DB（voteable_* JOIN candidate_*(vote_year)），不再读
@@ -92,10 +121,7 @@ class ComputeService:
                 self.dao.session, "character", vote_year)
             music_wl = await load_whitelist_db(
                 self.dao.session, "music", vote_year)
-            if not char_wl.entries and not music_wl.entries:
-                # 该年 candidate_* 一行都没有：不是"投票数据为空"这种正常
-                # 情况，是白名单/候选人配置压根没导入——继续跑只会算出一份
-                # 全员 dropped 的空结果，不如在这里明确报错。
+            if not char_wl.entries or not music_wl.entries:
                 raise AppException("WHITELIST_EMPTY", details=500)
 
             # Compute — gender 是"被指定为人口学轴心的那道问卷题"的分段，
@@ -109,13 +135,14 @@ class ComputeService:
                 q_votes, s.gender_question_code, label_by_option,
             )
             char_ranking, char_global = compute_ranking(
-                char_votes, char_wl, segment_map, {}, vote_start, total_hours,
+                char_votes, char_wl, segment_map, vote_start, total_hours,
                 history=char_history,
             )
             music_ranking, music_global = compute_ranking(
-                music_votes, music_wl, segment_map, {}, vote_start, total_hours,
+                music_votes, music_wl, segment_map, vote_start, total_hours,
                 history=music_history,
             )
+            attach_historical_ranks(vote_year, archived, char_ranking, music_ranking)
             cp_ranking, cp_global = compute_cp_ranking(
                 cp_votes, char_wl, segment_map, {}, vote_start, total_hours,
                 history=cp_history,
@@ -145,14 +172,42 @@ class ComputeService:
             char_covote = compute_covote(char_votes, char_wl, top_k=100)
             music_covote = compute_covote(music_votes, music_wl, top_k=100)
 
+            # Scan before the transaction; remove only obsolete main-snapshot keys.
+            current_paper_keys = {
+                self._key(vote_year, "paper", qid) for qid in paper_results
+            }
+            stale_paper_keys = []
+            async for key in self.redis.scan_iter(
+                match=self._key(vote_year, "paper", "*")
+            ):
+                decoded = key.decode() if isinstance(key, bytes) else key
+                if decoded not in current_paper_keys:
+                    stale_paper_keys.append(key)
+
             # Bulk write to Redis
             pipe = self.redis.pipeline()
+            if stale_paper_keys:
+                pipe.delete(*stale_paper_keys)
             pipe.set(self._key(vote_year, "timeline"), json.dumps({
                 "vote_start": vote_start.isoformat(),
                 "vote_end": vote_end.isoformat(),
                 "statistics_end": statistics_end.isoformat(),
+                "cutoff_at": cutoff_at.isoformat(),
                 "generated_at": datetime.now(timezone.utc).isoformat(),
             }))
+            # Freeze zero-vote participants with the same candidate list as the ranking.
+            zero_tail = {}
+            for category, wl, ranking in (
+                ("character", char_wl, char_ranking), ("music", music_wl, music_ranking)
+            ):
+                ranked = {e["voteable_id"] for e in ranking}
+                ordered = sorted(wl.entries, key=lambda e: (e.system_id, e.voteable_id))
+                zero_tail[category] = [
+                    [e.voteable_id, e.name]
+                    for e in ordered
+                    if e.voteable_id not in ranked
+                ]
+            pipe.set(self._key(vote_year, "archive_zero_tail"), json.dumps(zero_tail))
             pipe.set(self._key(vote_year, "chars", "ranking"), json.dumps(char_ranking))
             pipe.set(self._key(vote_year, "chars", "global"), json.dumps(char_global))
             pipe.set(
@@ -170,10 +225,10 @@ class ComputeService:
             for qid, data in paper_results.items():
                 pipe.set(self._key(vote_year, "paper", qid), json.dumps(data))
             # 快照版本:高级搜索缓存 key 的组成部分(advanced_search/service.py),
-            # 定时重算后版本翻转 → 旧筛选缓存自然失效。
+            # 人工重算后版本翻转 → 旧筛选缓存自然失效。
             pipe.set(
                 self._key(vote_year, "snapshot_version"),
-                str(int(time.time())),
+                uuid.uuid4().hex,
             )
             await pipe.execute()
 
@@ -193,4 +248,5 @@ class ComputeService:
                 },
             }
         finally:
-            await self.redis.delete(lock_key)
+            # A finished task must not release a different task's lease.
+            await self.redis.eval(_UNLOCK_SCRIPT, 1, lock_key, lock_token)

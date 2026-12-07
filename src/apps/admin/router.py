@@ -50,7 +50,7 @@ from src.apps.admin.voteable_import_service import (
 )
 from src.apps.admin.work_service import WorkService, clean_work_image_url
 from src.common.cache import invalidate_prefix
-from src.apps.result.compute_dao import ComputeDAO
+from src.apps.result.compute_dao import ComputeDAO, RankingAlreadyFinalized
 from src.apps.result.compute_service import ComputeInProgressError, ComputeService
 from src.apps.result.dao import ResultNotComputedError
 from src.common.config import Settings, get_settings
@@ -95,7 +95,7 @@ async def compute_results(
     settings: Settings = Depends(get_settings),
 ) -> ComputeResultsResponse:
     _check_admin_secret(settings, x_admin_secret)
-    year = vote_year or settings.vote_year
+    year = settings.vote_year if vote_year is None else vote_year
     try:
         result = await service.compute_results(year)
         return ComputeResultsResponse(**result)
@@ -127,6 +127,7 @@ async def import_candidates(
 @router.post("/finalize-ranking", response_model=FinalizeRankingResponse)
 async def finalize_ranking(
     vote_year: Optional[int] = None,
+    overwrite: bool = False,
     x_admin_secret: Optional[str] = Header(None),
     service: AdminService = Depends(get_admin_service),
     settings: Settings = Depends(get_settings),
@@ -134,7 +135,9 @@ async def finalize_ranking(
     _check_admin_secret(settings, x_admin_secret)
     year = vote_year or settings.vote_year
     try:
-        saved = await service.finalize_ranking(year)
+        saved = await service.finalize_ranking(year, overwrite=overwrite)
+    except RankingAlreadyFinalized:
+        raise HTTPException(status_code=409, detail="RANKING_ALREADY_FINALIZED")
     except ResultNotComputedError:
         raise HTTPException(status_code=503, detail="RESULT_NOT_COMPUTED")
     return FinalizeRankingResponse(vote_year=year, saved=saved)

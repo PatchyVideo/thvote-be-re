@@ -12,6 +12,7 @@ const { toast } = useToast()
 
 const cache = ref<CacheStatsResponse | null>(null)
 const cacheBusy = ref(false)
+const correctionYear = ref<number | null>(null)
 
 const CACHE_SCOPES: Array<{ key: string; label: string }> = [
   { key: 'vote_objects', label: '投票对象' },
@@ -34,21 +35,34 @@ function load(): void {
 }
 onMounted(load)
 
-async function quick(kind: 'compute' | 'finalize' | 'reload'): Promise<void> {
+async function finalize(year: number, overwrite?: true): Promise<void> {
+  const action = overwrite ? '更正' : '封存'
+  if (!confirm(`${action}第 ${year} 届正式榜？${overwrite ? '原归档将被整届替换。' : ''}`)) return
+  try {
+    await adminApi.finalizeRanking(year, overwrite)
+    correctionYear.value = null
+    toast(`已${action}第 ${year} 届正式榜`, 'success')
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409 && e.detail === 'RANKING_ALREADY_FINALIZED') {
+      correctionYear.value = year
+      toast(`第 ${year} 届已封榜，未覆盖。`, 'error')
+      return
+    }
+    toast(e instanceof ApiError ? e.detail : (e as Error).message, 'error')
+  }
+}
+
+async function quick(kind: 'compute' | 'reload'): Promise<void> {
   const msg =
     kind === 'compute'
       ? '触发排名计算？'
-      : kind === 'finalize'
-        ? '归档最终排名？'
-        : '热更新配置？'
+      : '热更新配置？'
   if (!confirm(msg)) return
   try {
     const r =
       kind === 'compute'
         ? await adminApi.computeResults()
-        : kind === 'finalize'
-          ? await adminApi.finalizeRanking()
-          : await adminApi.reloadConfig()
+        : await adminApi.reloadConfig()
     toast('完成: ' + JSON.stringify(r).slice(0, 100), 'success')
     load()
   } catch (e) {
@@ -99,7 +113,9 @@ async function flush(scope: string): Promise<void> {
       <div class="h2">操作</div>
       <div class="row">
         <button class="btn" @click="quick('compute')">Compute Results</button>
-        <button class="btn" @click="quick('finalize')">Finalize Ranking</button>
+        <button class="btn" @click="finalize(data.vote_year)">封存正式榜</button>
+        <button v-if="correctionYear === data.vote_year" class="btn danger"
+                @click="finalize(data.vote_year, true)">更正第 {{ data.vote_year }} 届正式榜</button>
         <button class="btn ghost" @click="quick('reload')">Reload Config</button>
       </div>
       <div class="muted small" style="margin-top: 0.5rem">

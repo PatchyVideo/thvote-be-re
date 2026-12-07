@@ -142,7 +142,7 @@ async def test_compute_dao_latest_per_vote_after_three_submits(session):
 
     # ComputeDAO should return only the newest payload
     compute_dao = ComputeDAO(session)
-    votes = await compute_dao.load_char_votes()
+    votes = await compute_dao.load_char_votes(2026)
     by_vote = {vid: items for vid, _, items in votes}
 
     assert "vmulti" in by_vote
@@ -157,9 +157,11 @@ async def test_get_submit_ties_on_created_at_broken_by_attempt(session):
     from datetime import datetime, timezone
     ts = datetime(2026, 1, 5, tzinfo=timezone.utc)
     session.add_all([
-        RawCharacterSubmit(vote_id="v-tie", attempt=1, created_at=ts, user_ip="",
+        RawCharacterSubmit(vote_year=2026, vote_id="v-tie", attempt=1,
+                           created_at=ts, user_ip="",
                            payload=[{"id": "old", "first": True}]),
-        RawCharacterSubmit(vote_id="v-tie", attempt=2, created_at=ts, user_ip="",
+        RawCharacterSubmit(vote_year=2026, vote_id="v-tie", attempt=2,
+                           created_at=ts, user_ip="",
                            payload=[{"id": "new", "first": True}]),
     ])
     await session.commit()

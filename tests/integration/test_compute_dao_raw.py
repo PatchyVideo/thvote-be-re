@@ -96,24 +96,24 @@ async def test_load_char_votes_latest_only_and_excludes_invalidated(session):
     base = datetime(2026, 1, 1, tzinfo=timezone.utc)
     session.add_all([
         # voteA 旧提交
-        RawCharacterSubmit(vote_id="voteA", attempt=1, created_at=base,
+        RawCharacterSubmit(vote_year=2026, vote_id="voteA", attempt=1, created_at=base,
                            user_ip="x", payload=[{"id": "aaaa1111", "first": False}]),
         # voteA 新提交（同 vote_id，更晚）→ 应只取这条
-        RawCharacterSubmit(vote_id="voteA", attempt=2,
+        RawCharacterSubmit(vote_year=2026, vote_id="voteA", attempt=2,
                            created_at=base + timedelta(hours=1),
                            user_ip="x", payload=[{"id": "bbbb2222", "first": True}]),
         # voteB 被作废 → 应排除
-        RawCharacterSubmit(vote_id="voteB", attempt=1, created_at=base,
+        RawCharacterSubmit(vote_year=2026, vote_id="voteB", attempt=1, created_at=base,
                            user_ip="x", invalidated=True,
                            payload=[{"id": "aaaa1111", "first": False}]),
         # voteC legacy list[str] payload → 归一化
-        RawCharacterSubmit(vote_id="voteC", attempt=1, created_at=base,
+        RawCharacterSubmit(vote_year=2026, vote_id="voteC", attempt=1, created_at=base,
                            user_ip="x", payload=["aaaa1111"]),
     ])
     await session.commit()
 
     dao = ComputeDAO(session)
-    votes = await dao.load_char_votes()
+    votes = await dao.load_char_votes(2026)
     by_vote = {vid: items for vid, _, items in votes}
 
     assert "voteB" not in by_vote  # invalidated 排除
@@ -127,16 +127,16 @@ async def test_invalidated_latest_row_drops_vote_no_fallback(session):
     """legacy 选民多行:最新行被作废 → 整个 vote_id 丢弃,不回退到更旧的合法行。"""
     base = datetime(2026, 1, 1, tzinfo=timezone.utc)
     session.add_all([
-        RawCharacterSubmit(vote_id="legacy", attempt=1, created_at=base,
+        RawCharacterSubmit(vote_year=2026, vote_id="legacy", attempt=1, created_at=base,
                            user_ip="x", payload=[{"id": "old_id", "first": False}]),
-        RawCharacterSubmit(vote_id="legacy", attempt=2,
+        RawCharacterSubmit(vote_year=2026, vote_id="legacy", attempt=2,
                            created_at=base + timedelta(hours=1),
                            user_ip="x", invalidated=True,
                            payload=[{"id": "new_id", "first": False}]),
     ])
     await session.commit()
     dao = ComputeDAO(session)
-    votes = await dao.load_char_votes()
+    votes = await dao.load_char_votes(2026)
     # 最新行作废 → 整票丢弃,不回退到 old_id
     assert all(vid != "legacy" for vid, _, _ in votes)
 
@@ -148,19 +148,19 @@ async def test_char_history_returns_all_rows_excluding_invalidated_voter(session
     (也是最新)行被作废 → 整个 vote_id 出局。"""
     base = datetime(2026, 1, 1, tzinfo=timezone.utc)
     session.add_all([
-        RawCharacterSubmit(vote_id="v1", attempt=1, created_at=base,
+        RawCharacterSubmit(vote_year=2026, vote_id="v1", attempt=1, created_at=base,
                            user_ip="x", payload=[{"id": "aaaa1111", "first": False}]),
-        RawCharacterSubmit(vote_id="v1", attempt=2,
+        RawCharacterSubmit(vote_year=2026, vote_id="v1", attempt=2,
                            created_at=base + timedelta(hours=1),
                            user_ip="x", payload=[{"id": "bbbb2222", "first": True}]),
-        RawCharacterSubmit(vote_id="v2", attempt=1, created_at=base,
+        RawCharacterSubmit(vote_year=2026, vote_id="v2", attempt=1, created_at=base,
                            user_ip="x", invalidated=True,
                            payload=[{"id": "cccc3333", "first": False}]),
     ])
     await session.commit()
 
     dao = ComputeDAO(session)
-    hist = await dao.load_char_history()
+    hist = await dao.load_char_history(2026)
     ids = {(vid, att) for vid, _, att, _ in hist}
     assert ids == {("v1", 1), ("v1", 2)}  # v2 整体出局(与 _latest_per_vote 同口径)
 
@@ -250,15 +250,18 @@ async def test_compute_dao_excludes_removed_users_across_votes_and_questionnaire
     for vid in ("active-u", "removed-u", "mock-no-user-row"):
         session.add_all([
             RawCharacterSubmit(
-                vote_id=vid, attempt=1, created_at=base, user_ip="1.1.1.1",
+                vote_year=vote_year, vote_id=vid, attempt=1,
+                created_at=base, user_ip="1.1.1.1",
                 payload=[{"id": "1", "first": True}],
             ),
             RawMusicSubmit(
-                vote_id=vid, attempt=1, created_at=base, user_ip="1.1.1.1",
+                vote_year=vote_year, vote_id=vid, attempt=1,
+                created_at=base, user_ip="1.1.1.1",
                 payload=[{"id": "10", "first": False}],
             ),
             RawCPSubmit(
-                vote_id=vid, attempt=1, created_at=base, user_ip="1.1.1.1",
+                vote_year=vote_year, vote_id=vid, attempt=1,
+                created_at=base, user_ip="1.1.1.1",
                 payload=[{"id_a": "1", "id_b": "2", "first": False}],
             ),
             PaperAnswer(
@@ -272,12 +275,12 @@ async def test_compute_dao_excludes_removed_users_across_votes_and_questionnaire
     dao = ComputeDAO(session)
     expected = {"active-u", "mock-no-user-row"}
 
-    assert {vid for vid, _, _ in await dao.load_char_votes()} == expected
-    assert {vid for vid, _, _ in await dao.load_music_votes()} == expected
-    assert {vid for vid, _, _ in await dao.load_cp_votes()} == expected
-    assert {vid for vid, _, _, _ in await dao.load_char_history()} == expected
-    assert {vid for vid, _, _, _ in await dao.load_music_history()} == expected
-    assert {vid for vid, _, _, _ in await dao.load_cp_history()} == expected
+    assert {vid for vid, _, _ in await dao.load_char_votes(vote_year)} == expected
+    assert {vid for vid, _, _ in await dao.load_music_votes(vote_year)} == expected
+    assert {vid for vid, _, _ in await dao.load_cp_votes(vote_year)} == expected
+    assert {vid for vid, _, _, _ in await dao.load_char_history(vote_year)} == expected
+    assert {vid for vid, _, _, _ in await dao.load_music_history(vote_year)} == expected
+    assert {vid for vid, _, _, _ in await dao.load_cp_history(vote_year)} == expected
     assert {vid for vid, _ in await dao.load_questionnaire_votes(vote_year)} == expected
     assert (await dao.load_questionnaire_completion(vote_year))["main"] == expected
     assert {
@@ -287,7 +290,8 @@ async def test_compute_dao_excludes_removed_users_across_votes_and_questionnaire
     # Unban restores the account's votes on next read
     await UserDAO(session).set_removed("removed-u", removed=False)
     expected_after_unban = expected | {"removed-u"}
-    assert {vid for vid, _, _ in await dao.load_char_votes()} == expected_after_unban
+    char_votes = await dao.load_char_votes(vote_year)
+    assert {vid for vid, _, _ in char_votes} == expected_after_unban
     assert (
         await dao.load_questionnaire_completion(vote_year)
     )["main"] == expected_after_unban
@@ -303,20 +307,76 @@ async def test_latest_per_vote_prefers_higher_attempt_over_future_created_at(ses
     now = datetime(2026, 6, 1, tzinfo=timezone.utc)
     session.add_all([
         RawCharacterSubmit(
-            vote_id="v-skew", attempt=1, created_at=future, user_ip="1.1.1.1",
+            vote_year=2026, vote_id="v-skew", attempt=1,
+            created_at=future, user_ip="1.1.1.1",
             payload=[{"id": "forged_first", "first": True}],
         ),
         RawCharacterSubmit(
-            vote_id="v-skew", attempt=2, created_at=now, user_ip="1.1.1.1",
+            vote_year=2026, vote_id="v-skew", attempt=2,
+            created_at=now, user_ip="1.1.1.1",
             payload=[{"id": "real_second", "first": True}],
         ),
     ])
     await session.commit()
 
-    votes = dict((vid, items) for vid, _, items in await ComputeDAO(session).load_char_votes())
+    rows = await ComputeDAO(session).load_char_votes(2026)
+    votes = {vid: items for vid, _, items in rows}
     assert votes["v-skew"] == [{"id": "real_second", "first": True}]
 
     latest = await SubmitDAO(session).get_character_submit("v-skew")
     assert latest is not None
     assert latest["attempt"] == 2
     assert latest["payload"] == [{"id": "real_second", "first": True}]
+
+
+@pytest.mark.asyncio
+async def test_cutoff_applies_before_latest_selection_and_to_all_histories(session):
+    from src.db_model.raw_submit import RawCPSubmit, RawMusicSubmit
+
+    cutoff = datetime(2026, 6, 1, tzinfo=timezone.utc)
+    session.add_all([
+        QuestionnaireDef(id=1, key="main", title="主问卷"),
+        QuestionGroupDef(id=10, questionnaire_id=1, order=1),
+        QuestionDef(id=100, group_id=10, code="100", type="Single"),
+        OptionDef(id=1000, question_id=100, code="1000"),
+    ])
+    for model in (RawCharacterSubmit, RawMusicSubmit, RawCPSubmit):
+        session.add_all([
+            model(vote_year=12, vote_id="v", attempt=1, created_at=cutoff,
+                  user_ip="", payload=[{"id": "before"}]),
+            model(vote_year=12, vote_id="v", attempt=2,
+                  created_at=cutoff + timedelta(seconds=1),
+                  user_ip="", payload=[{"id": "after"}]),
+        ])
+    session.add_all([
+        PaperAnswer(
+            vote_id="v", vote_year=12, attempt=1, created_at=cutoff,
+            questionnaire_id=1, group_id=10, active_question_id=100,
+            selected_option_ids=[1000],
+        ),
+        PaperAnswer(
+            vote_id="v", vote_year=12, attempt=2,
+            created_at=cutoff + timedelta(seconds=1),
+            questionnaire_id=1, group_id=10, active_question_id=100,
+            selected_option_ids=[],
+        ),
+    ])
+    await session.commit()
+    dao = ComputeDAO(session)
+    for load_votes, load_history in (
+        (dao.load_char_votes, dao.load_char_history),
+        (dao.load_music_votes, dao.load_music_history),
+        (dao.load_cp_votes, dao.load_cp_history),
+    ):
+        votes = await load_votes(12, cutoff_at=cutoff)
+        assert votes[0][2] == [{"id": "before"}]
+        assert [h[2] for h in await load_history(12, cutoff_at=cutoff)] == [1]
+    assert dict(await dao.load_questionnaire_votes(12, cutoff_at=cutoff))[
+        "v"
+    ][0]["answer"] == ["1000"]
+    assert await dao.load_questionnaire_completion(12, cutoff_at=cutoff) == {
+        "main": {"v"},
+    }
+    assert [
+        h[2] for h in await dao.load_questionnaire_history(12, cutoff_at=cutoff)
+    ] == [1]
