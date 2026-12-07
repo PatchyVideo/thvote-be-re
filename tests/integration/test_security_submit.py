@@ -49,6 +49,8 @@ async def test_character_gate_blocks_without_paper(session):
         SubmitService,
     )
 
+    session.add(User(id="u1"))
+    await session.commit()
     svc = SubmitService(SubmitDAO(session))
     data = CharacterSubmitRest(
         characters=[CharacterSubmit(id="c1")],
@@ -67,6 +69,8 @@ async def test_legacy_paper_does_not_unlock_voting_or_write_votes(session, kind)
     from src.apps.submit.service import QuestionnaireNotCompletedError, SubmitService
     from src.db_model.raw_submit import RawCharacterSubmit, RawCPSubmit, RawMusicSubmit
 
+    session.add(User(id="u2"))
+    await session.commit()
     dao = SubmitDAO(session)
     svc = SubmitService(dao)
     await svc.submit_paper(
@@ -77,9 +81,18 @@ async def test_legacy_paper_does_not_unlock_voting_or_write_votes(session, kind)
     )
     meta = SubmitMetadata(vote_id="u2")
     data, model = {
-        "character": (CharacterSubmitRest(characters=[CharacterSubmit(id="c1")], meta=meta), RawCharacterSubmit),
-        "music": (MusicSubmitRest(music=[MusicSubmit(id="m1")], meta=meta), RawMusicSubmit),
-        "cp": (CPSubmitRest(cps=[CPSubmit(id_a="c1", id_b="c2")], meta=meta), RawCPSubmit),
+        "character": (
+            CharacterSubmitRest(characters=[CharacterSubmit(id="c1")], meta=meta),
+            RawCharacterSubmit,
+        ),
+        "music": (
+            MusicSubmitRest(music=[MusicSubmit(id="m1")], meta=meta),
+            RawMusicSubmit,
+        ),
+        "cp": (
+            CPSubmitRest(cps=[CPSubmit(id_a="c1", id_b="c2")], meta=meta),
+            RawCPSubmit,
+        ),
     }[kind]
     with pytest.raises(QuestionnaireNotCompletedError):
         await getattr(svc, f"submit_{kind}")(data)
@@ -100,6 +113,7 @@ async def test_empty_paper_does_not_unlock_gate(session):
     )
     from src.db_model.raw_submit import RawPaperSubmit
 
+    session.add_all([User(id="u-legacy-empty"), User(id="u-legacy-voided")])
     session.add(RawPaperSubmit(
         vote_year=2026, vote_id="u-legacy-empty", papers_json="{}", invalidated=False,
     ))
@@ -157,6 +171,19 @@ async def test_nomination_all_accepted(session):
     )
     assert result.accepted == 1
     assert result.rejected == []
+    from sqlalchemy import select
+    from src.db_model.raw_submit import RawDojinSubmit
+    current = await svc.submit_dao.current_nominations("n1", svc.submit_dao.vote_year)
+    await svc.submit_dao.set_nomination_status(
+        current[0].id, "approved", "reviewer", None, vote_year=svc.submit_dao.vote_year
+    )
+    retry = await svc.submit_dojin_nominations(
+        data, _settings(), _scraper_returning("udid-1", "2026-03-01"), now=now
+    )
+    assert retry.accepted == 0 and len(retry.skipped) == 1
+    assert (await session.scalars(select(RawDojinSubmit.attempt))).all() == [1]
+    current = await svc.submit_dao.current_nominations("n1", svc.submit_dao.vote_year)
+    assert current[0].status == "approved"
 
 
 @pytest.mark.asyncio

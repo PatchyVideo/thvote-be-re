@@ -307,3 +307,82 @@ async def test_review_upsert(app, db_session, admin_secret):
         detail = await ac.get(
             "/api/v1/admin/monitor/account/u1", headers=h)
     assert detail.json()["review"]["status"] == "cleared"
+
+
+@pytest.mark.asyncio
+async def test_monitor_aggregates_signals_across_categories(db_session):
+    from datetime import UTC, datetime, timedelta
+
+    from src.apps.admin.monitor.dao import MonitorDAO
+    from src.apps.admin.monitor.scoring import score_account
+    from src.db_model.raw_submit import RawCharacterSubmit, RawMusicSubmit
+    from src.db_model.user import User
+
+    now = datetime(2026, 7, 1, tzinfo=UTC)
+    db_session.add_all([
+        User(id="recent", register_date=now - timedelta(seconds=1)),
+        User(id="no-votes", register_date=now),
+    ])
+
+    def row(model, vid, env, **kwargs):
+        return model(
+            vote_year=2026, vote_id=vid, user_ip="<unknown>",
+            client_env=env, fill_duration_ms=9000, created_at=now,
+            payload=[1], **kwargs,
+        )
+
+    db_session.add_all([
+        row(RawCharacterSubmit, "recent", {"ua": "Browser"}),
+        row(RawMusicSubmit, "scripted", {"ua": "Headless test"}),
+        row(RawMusicSubmit, "no-env", {"lang": "en"}),
+        row(RawCharacterSubmit, "mixed", {}),
+        row(RawMusicSubmit, "mixed", {"ua": "Browser"}),
+        row(RawCharacterSubmit, "empty-ua", {"ua": ""}),
+        row(RawMusicSubmit, "null-ua", {"ua": None}),
+    ])
+    await db_session.commit()
+
+    dao = MonitorDAO(db_session, vote_year=2026)
+    candidates = await dao.candidate_features(5, 2000)
+    assert [vid for vid, _ in candidates] == [
+        "empty-ua", "no-env", "null-ua", "recent", "scripted",
+    ]
+    for vid, features in candidates:
+        assert features == await dao.account_features(vid)
+        assert score_account(features).score > 0
+
+
+@pytest.mark.asyncio
+async def test_suspect_pagination_includes_accounts_beyond_old_cap(db_session):
+    import fakeredis
+
+    from src.apps.admin.monitor.service import MonitorService
+    from src.common.config import get_settings
+    from src.db_model.raw_submit import RawCharacterSubmit, RawMusicSubmit
+
+    # A later category must remain reachable even if the first category is large.
+    db_session.add_all([
+        RawCharacterSubmit(
+            vote_year=2026, vote_id=f"a{i:04d}", user_ip="<unknown>",
+            client_env=None, payload=[1],
+        )
+        for i in range(2001)
+    ])
+    db_session.add(RawMusicSubmit(
+        vote_year=2026, vote_id="z", user_ip="<unknown>",
+        client_env=None, payload=[1],
+    ))
+    await db_session.commit()
+    redis = fakeredis.aioredis.FakeRedis(decode_responses=True)
+    try:
+        svc = MonitorService(db_session, redis, get_settings())
+        first = await svc.suspects(page=1, page_size=200)
+        final = await svc.suspects(page=11, page_size=200)
+        assert first.total == final.total == 2002
+        assert not first.truncated and not final.truncated
+        assert [item.vote_id for item in first.items] == [
+            f"a{i:04d}" for i in range(200)
+        ]
+        assert [item.vote_id for item in final.items] == ["a2000", "z"]
+    finally:
+        await redis.aclose()

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from src.apps.submit.dao import SubmitDAO
 from src.db_model.base import Base
+from src.db_model.user import User
 from src.db_model.raw_submit import RawCharacterSubmit
 
 
@@ -17,6 +18,8 @@ async def session():
         await conn.run_sync(Base.metadata.create_all)
     maker = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
     async with maker() as s:
+        s.add_all(User(id=uid) for uid in ("v1", "vn", "a", "b", "vmulti"))
+        await s.commit()
         yield s
     await engine.dispose()
 
@@ -90,7 +93,9 @@ async def test_null_first_fill_stays_null_across_resubmits(session):
     assert len(rows) == 1
     assert rows[0].fill_duration_ms is None
 
-    await dao.create_character_submit(_row("vn", duration=5000))
+    changed = _row("vn", duration=5000)
+    changed["payload"][0]["reason"] = "edited"
+    await dao.create_character_submit(changed)
     rows = (
         await session.execute(
             select(RawCharacterSubmit).where(RawCharacterSubmit.vote_id == "vn")
@@ -168,3 +173,18 @@ async def test_get_submit_ties_on_created_at_broken_by_attempt(session):
     dao = SubmitDAO(session)
     got = await dao.get_character_submit("v-tie")
     assert got is not None and got["payload"][0]["id"] == "new"
+
+
+@pytest.mark.asyncio
+async def test_identical_retry_preserves_attempt_and_voided_retry_appends(session):
+    dao = SubmitDAO(session)
+    original = await dao.create_character_submit(_row("v1", duration=100))
+    assert await dao.create_character_submit(_row("v1", duration=500)) == original
+    row = await _current(session, "v1")
+    assert row.attempt == 1
+    assert row.fill_duration_ms == 100
+    row.invalidated = True
+    await session.commit()
+    new_id = await dao.create_character_submit(_row("v1", duration=500))
+    assert new_id != original
+    assert (await session.get(RawCharacterSubmit, new_id)).attempt == 2

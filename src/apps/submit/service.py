@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timezone
 
 from src.apps.submit.dao import SubmitDAO
+from src.apps.submit.locking import lock_active_voter
 from src.apps.submit.nomination_service import (
     domain_allowed,
     publish_date_eligible,
@@ -70,8 +71,11 @@ class SubmitValidator:
     CP_MAX_MEMBERS = 3
     CP_MAX_ITEMS = 4
 
-    def validate_character(self, data: CharacterSubmitRest) -> CharacterSubmitRest:
+    def validate_character(
+        self, data: CharacterSubmitRest, canonical_ids: dict[str, str] | None = None,
+    ) -> CharacterSubmitRest:
         """Validate character submit data."""
+        canonical_ids = canonical_ids or {}
         chset: set[str] = set()
         first_set = False
         if len(data.characters) < 1 or len(data.characters) > 8:
@@ -85,13 +89,17 @@ class SubmitValidator:
                 if first_set:
                     raise ValueError("多个本命")
                 first_set = True
-            if c.id in chset:
+            candidate_id = canonical_ids.get(c.id, c.id)
+            if candidate_id in chset:
                 raise ValueError(f"{c.id}已存在")
-            chset.add(c.id)
+            chset.add(candidate_id)
         return data
 
-    def validate_music(self, data: MusicSubmitRest) -> MusicSubmitRest:
+    def validate_music(
+        self, data: MusicSubmitRest, canonical_ids: dict[str, str] | None = None,
+    ) -> MusicSubmitRest:
         """Validate music submit data."""
+        canonical_ids = canonical_ids or {}
         chset: set[str] = set()
         first_set = False
         if len(data.music) < 1 or len(data.music) > 12:
@@ -105,12 +113,15 @@ class SubmitValidator:
                 if first_set:
                     raise ValueError("多个本命")
                 first_set = True
-            if c.id in chset:
+            candidate_id = canonical_ids.get(c.id, c.id)
+            if candidate_id in chset:
                 raise ValueError(f"{c.id}已存在")
-            chset.add(c.id)
+            chset.add(candidate_id)
         return data
 
-    def validate_cp(self, data: CPSubmitRest) -> CPSubmitRest:
+    def validate_cp(
+        self, data: CPSubmitRest, canonical_ids: dict[str, str] | None = None,
+    ) -> CPSubmitRest:
         """Validate CP submit data against PRD 2.5.4 combination rules.
 
         Rejects (message pinpoints the offending combination, as the PRD asks):
@@ -129,6 +140,7 @@ class SubmitValidator:
         recount key (``src/apps/result/compute.py``) so dedupe can't disagree
         with the tally.
         """
+        canonical_ids = canonical_ids or {}
         first_set = False
         if len(data.cps) < 1 or len(data.cps) > self.CP_MAX_ITEMS:
             raise ValueError(f"数量{len(data.cps)}不在范围内[1,{self.CP_MAX_ITEMS}]")
@@ -149,6 +161,7 @@ class SubmitValidator:
                     f"第{idx}个组合人数{len(members)}不在范围内"
                     f"[{self.CP_MIN_MEMBERS},{self.CP_MAX_MEMBERS}]"
                 )
+            members = [canonical_ids.get(member, member) for member in members]
             # 2 人组合允许 A×A（PRD「可选取两个相同的角色」）；
             # 3 人组合不允许任何重复成员（A,A,B / A,A,A 拒绝）。
             if (
@@ -162,7 +175,10 @@ class SubmitValidator:
                 raise ValueError(f"第{idx}个组合与前面的组合重复")
             seen_keys.add(key)
 
-            if c.active is not None and c.active not in members:
+            if (
+                c.active is not None
+                and canonical_ids.get(c.active, c.active) not in members
+            ):
                 raise ValueError(f"第{idx}个组合的主动方{c.active}不存在")
         return data
 
@@ -239,19 +255,28 @@ class SubmitService:
         from src.apps.questionnaire.dao import QuestionnaireDAO
         from src.apps.questionnaire.service import QuestionnaireService
 
+        await lock_active_voter(self.submit_dao.session, vote_id)
         year = self.submit_dao.vote_year
         qsvc = QuestionnaireService(QuestionnaireDAO(self.submit_dao.session))
         answers = await qsvc.get_answers(vote_id, year)
         if not answers or not await qsvc.is_complete(vote_id, year, answers=answers):
             raise QuestionnaireNotCompletedError(vote_id)
 
-    async def _require_candidates(self, category: str, tokens: list[str]) -> None:
-        """Reject ids that are not candidates of the current vote year (R-04).
+    async def _require_candidates(
+        self,
+        category: str,
+        tokens: list[str],
+        *,
+        extra_tokens: list[str] | None = None,
+    ) -> dict[str, str]:
+        """Reject unknown candidates and resolve identities for validation.
 
         The tally drops unknown ids (``compute.dropped``) while the submit is
         stored, so callers saw "submitted" for a ballot that counted nothing.
         Tokens are matched exactly like the tally does (canonical ``candidate_id``
         or the legacy 8-hex ``old_id``).
+        Extra references (e.g. CP active members) are resolved when known but
+        checked against the actual members by the ballot validator.
 
         Fail-open only when the year has **no** candidates imported at all —
         there is no whitelist to check against, and such a deployment cannot
@@ -263,20 +288,24 @@ class SubmitService:
             self.submit_dao.session, category, self.submit_dao.vote_year
         )
         if not whitelist.entries:
-            return
+            return {}
         unknown = sorted(
             {token for token in tokens if token and token not in whitelist}
         )
         if unknown:
             raise InvalidCandidateError(f"候选{unknown[0]}不存在")
+        return {
+            token: canonical for token in [*tokens, *(extra_tokens or [])]
+            if (canonical := whitelist.canonical(token)) is not None
+        }
 
     async def submit_character(self, data: CharacterSubmitRest) -> int:
         """Submit character votes."""
         await self._require_questionnaire(data.meta.vote_id)
-        validated = self.validator.validate_character(data)
-        await self._require_candidates(
-            "character", [c.id for c in validated.characters]
+        canonical_ids = await self._require_candidates(
+            "character", [c.id for c in data.characters]
         )
+        validated = self.validator.validate_character(data, canonical_ids)
         row_data = {
             "vote_id": validated.meta.vote_id,
             "attempt": validated.meta.attempt,
@@ -310,8 +339,10 @@ class SubmitService:
     async def submit_music(self, data: MusicSubmitRest) -> int:
         """Submit music votes."""
         await self._require_questionnaire(data.meta.vote_id)
-        validated = self.validator.validate_music(data)
-        await self._require_candidates("music", [c.id for c in validated.music])
+        canonical_ids = await self._require_candidates(
+            "music", [c.id for c in data.music]
+        )
+        validated = self.validator.validate_music(data, canonical_ids)
         row_data = {
             "vote_id": validated.meta.vote_id,
             "attempt": validated.meta.attempt,
@@ -345,16 +376,17 @@ class SubmitService:
     async def submit_cp(self, data: CPSubmitRest) -> int:
         """Submit CP votes."""
         await self._require_questionnaire(data.meta.vote_id)
-        validated = self.validator.validate_cp(data)
-        await self._require_candidates(
+        canonical_ids = await self._require_candidates(
             "character",
             [
                 member
-                for cp in validated.cps
+                for cp in data.cps
                 for member in (cp.id_a, cp.id_b, cp.id_c)
                 if member
             ],
+            extra_tokens=[cp.active for cp in data.cps if cp.active],
         )
+        validated = self.validator.validate_cp(data, canonical_ids)
         row_data = {
             "vote_id": validated.meta.vote_id,
             "attempt": validated.meta.attempt,

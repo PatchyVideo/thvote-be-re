@@ -1,5 +1,5 @@
 """监控编排 + 轻缓存(B-049)。贵的聚合(概览/分组/可疑名单)缓存 60s;
-按需实时算,数据陈旧 60s 对监控可接受。可疑名单只给命中廉价信号的候选打分。
+按需实时算,数据陈旧 60s 对监控可接受。可疑名单仅对聚合命中已启用信号的候选打分。
 """
 
 from __future__ import annotations
@@ -29,7 +29,6 @@ from src.common.config import Settings
 _logger = logging.getLogger(__name__)
 
 _CACHE_TTL = 60
-_SUSPECT_CAP = 2000  # 候选账号封顶,超出记日志(不静默截断)
 
 
 class MonitorService:
@@ -80,27 +79,21 @@ class MonitorService:
 
     async def suspects(self, page: int, page_size: int) -> SuspectsResponse:
         async def _compute():
-            candidates = await self.dao.candidate_vote_ids(
-                CLUSTER_MIN_SIZE, FAST_FILL_MS, _SUSPECT_CAP
+            candidates = await self.dao.candidate_features(
+                CLUSTER_MIN_SIZE, FAST_FILL_MS
             )
-            truncated = len(candidates) >= _SUSPECT_CAP
-            if truncated:
-                _logger.warning(
-                    "suspect candidates hit cap %s; list truncated", _SUSPECT_CAP
-                )
             scored = []
-            for vid in candidates:
-                features = await self.dao.account_features(vid)
+            for vid, features in candidates:
                 result = score_account(features)
                 if result.score > 0:
                     scored.append(
                         {"vote_id": vid, "score": result.score,
                          "reasons": result.reasons}
                     )
-            scored.sort(key=lambda s: s["score"], reverse=True)
-            return {"scored": scored, "truncated": truncated}
+            scored.sort(key=lambda s: (-s["score"], s["vote_id"]))
+            return {"scored": scored, "truncated": False}
 
-        data = await self._cached("admin:monitor:suspects", _compute)
+        data = await self._cached("admin:monitor:suspects:v2", _compute)
         scored = data["scored"]
         total = len(scored)
         start = (page - 1) * page_size

@@ -1,13 +1,13 @@
 """Submit API routes."""
 
-import uuid
-
 import redis.asyncio as aioredis
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.apps.scraper.service import ScraperService
 from src.apps.submit.dao import SubmitDAO
+from src.apps.submit.locking import submission_lock
+from src.apps.submit.metadata import build_client_env
 from src.apps.submit.schemas import (
     CharacterSubmitRest,
     CPSubmitRest,
@@ -75,7 +75,7 @@ async def _verify_vote_token(
 
 
 async def _bind_submit_identity(
-    meta: SubmitMetadata, client_ip: str, session: AsyncSession
+    meta: SubmitMetadata, client_ip: str, session: AsyncSession, request: Request
 ) -> VoteTokenPayload:
     """Verify the vote_token and pin server-controlled metadata fields.
 
@@ -90,6 +90,9 @@ async def _bind_submit_identity(
     meta.user_ip = client_ip
     meta.created_at = utcnow()
     meta.attempt = None
+    meta.client_env = build_client_env(
+        meta.client_env, request.headers.get("user-agent")
+    )
     return payload
 
 
@@ -100,132 +103,120 @@ async def _readback(
     return SubmitService(SubmitDAO(session, claims.vote_year)), claims.user_id
 
 
-async def _acquire_vote_lock(user_id: str) -> tuple[str, str]:
-    redis_client = await get_redis_client()
-    lock_key = f"lock-submit-{user_id}"
-    lock_value = str(uuid.uuid4())
-    acquired = await redis_client.set(lock_key, lock_value, nx=True, px=10_000)
-    if not acquired:
-        raise HTTPException(status_code=429, detail="SUBMIT_LOCKED")
-    return lock_key, lock_value
-
-
-async def _release_vote_lock(lock_key: str, lock_value: str) -> None:
-    redis_client = await get_redis_client()
-    current = await redis_client.get(lock_key)
-    if current == lock_value:
-        await redis_client.delete(lock_key)
-
-
 @router.post("/character/", response_model=EmptyJSON)
 async def submit_character_v1(
     body: CharacterSubmitRest,
+    request: Request,
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
-    payload = await _bind_submit_identity(body.meta, client_ip, session)
+    payload = await _bind_submit_identity(body.meta, client_ip, session, request)
     service = SubmitService(SubmitDAO(session, payload.vote_year))
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
-    lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
     try:
-        await service.submit_character(body)
+        async with submission_lock(payload.user_id, redis_client):
+            await service.submit_character(body)
     except QuestionnaireNotCompletedError as exc:
         raise HTTPException(
             status_code=422, detail="QUESTIONNAIRE_NOT_COMPLETED"
         ) from exc
+    except AppException as exc:
+        raise HTTPException(status_code=exc.details, detail=exc.message) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    finally:
-        await _release_vote_lock(lock_key, lock_value)
     return EmptyJSON()
 
 
 @router.post("/music/", response_model=EmptyJSON)
 async def submit_music_v1(
     body: MusicSubmitRest,
+    request: Request,
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
-    payload = await _bind_submit_identity(body.meta, client_ip, session)
+    payload = await _bind_submit_identity(body.meta, client_ip, session, request)
     service = SubmitService(SubmitDAO(session, payload.vote_year))
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
-    lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
     try:
-        await service.submit_music(body)
+        async with submission_lock(payload.user_id, redis_client):
+            await service.submit_music(body)
     except QuestionnaireNotCompletedError as exc:
         raise HTTPException(
             status_code=422, detail="QUESTIONNAIRE_NOT_COMPLETED"
         ) from exc
+    except AppException as exc:
+        raise HTTPException(status_code=exc.details, detail=exc.message) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    finally:
-        await _release_vote_lock(lock_key, lock_value)
     return EmptyJSON()
 
 
 @router.post("/cp/", response_model=EmptyJSON)
 async def submit_cp_v1(
     body: CPSubmitRest,
+    request: Request,
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
-    payload = await _bind_submit_identity(body.meta, client_ip, session)
+    payload = await _bind_submit_identity(body.meta, client_ip, session, request)
     service = SubmitService(SubmitDAO(session, payload.vote_year))
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
-    lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
     try:
-        await service.submit_cp(body)
+        async with submission_lock(payload.user_id, redis_client):
+            await service.submit_cp(body)
     except QuestionnaireNotCompletedError as exc:
         raise HTTPException(
             status_code=422, detail="QUESTIONNAIRE_NOT_COMPLETED"
         ) from exc
+    except AppException as exc:
+        raise HTTPException(status_code=exc.details, detail=exc.message) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    finally:
-        await _release_vote_lock(lock_key, lock_value)
     return EmptyJSON()
 
 
 @router.post("/paper/", response_model=EmptyJSON)
 async def submit_paper_v1(
     body: PaperSubmitRest,
+    request: Request,
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
-    payload = await _bind_submit_identity(body.meta, client_ip, session)
+    payload = await _bind_submit_identity(body.meta, client_ip, session, request)
     service = SubmitService(SubmitDAO(session, payload.vote_year))
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
-    lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
     try:
-        await service.submit_paper(body)
+        async with submission_lock(payload.user_id, redis_client):
+            await service.submit_paper(body)
+    except AppException as exc:
+        raise HTTPException(status_code=exc.details, detail=exc.message) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    finally:
-        await _release_vote_lock(lock_key, lock_value)
     return EmptyJSON()
 
 
 @router.post("/dojin/", response_model=NominationSubmitResult)
 async def submit_dojin_v1(
     body: DojinSubmitRest,
+    request: Request,
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> NominationSubmitResult:
-    payload = await _bind_submit_identity(body.meta, client_ip, session)
+    payload = await _bind_submit_identity(body.meta, client_ip, session, request)
     service = SubmitService(SubmitDAO(session, payload.vote_year))
     redis_client = await get_redis_client()
     await rate_limit(payload.user_id, redis_client)
-    lock_key, lock_value = await _acquire_vote_lock(payload.user_id)
     try:
-        result = await service.submit_dojin_nominations(
-            body, get_settings(), ScraperService(),
-        )
-        if result.approved_list_changed:
-            await invalidate_prefix(redis_client, "nominations:approved:")
+        async with submission_lock(payload.user_id, redis_client):
+            result = await service.submit_dojin_nominations(
+                body, get_settings(), ScraperService(),
+            )
+            if result.approved_list_changed:
+                await invalidate_prefix(redis_client, "nominations:approved:")
     except NominationClosedError as exc:
         raise HTTPException(status_code=422, detail="NOMINATION_CLOSED") from exc
     except NominationNotConfiguredError as exc:
@@ -236,8 +227,6 @@ async def submit_dojin_v1(
         raise HTTPException(status_code=exc.details, detail=exc.message) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    finally:
-        await _release_vote_lock(lock_key, lock_value)
     return result
 
 

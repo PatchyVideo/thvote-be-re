@@ -50,6 +50,10 @@ def fixed_vote_year(monkeypatch):
 
 
 async def seed_structure(session):
+    from src.db_model.user import User
+    session.add_all(
+        User(id=uid) for uid in ("u-empty", "u-ok", "u-incomplete", "u-complete")
+    )
     session.add(QuestionnaireDef(
         id=REQUIRED_QN, key="main_required", category="main",
         title="必填", introduction="", required=True, order=1,

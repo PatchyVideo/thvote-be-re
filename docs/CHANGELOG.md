@@ -14,6 +14,13 @@
 - **Fixed**：测试/生产部署 workflow 写入对应环境标记，Compose 透传 `APP_ENVIRONMENT`，两个示例文件同步说明。
 - **兼容性影响 / 数据迁移 / 配置变更**：无数据库迁移。新增 `APP_ENVIRONMENT`（默认 `production`）、`SEND_CODE_DAILY_CONTACT_LIMIT`（默认 10）、`SMS_DAILY_SEND_WARNING_THRESHOLD`、`EMAIL_DAILY_SEND_WARNING_THRESHOLD`（默认 50000，0 关闭对应告警）。非生产 Captcha 例外须声明 `development` 或 `test`；运维需结合实际计费预算配置告警阈值并接入日志告警。
 
+## [2026-12-07] 投票并发、幂等与风险监控加固
+
+- **Fixed**：角色、音乐及 CP 按 canonical candidateId 校验身份重复及组合成员；REST、GraphQL 与 V2 问卷统一提交锁并原子释放，投票取证元数据实施统一内容和大小约束。
+- **Fixed**：投票和问卷关键写入增加 PostgreSQL 账号行事务锁；相同最新有效内容重试不创建重复历史，真实修改及必要的提名变更继续追加。
+- **Fixed**：监控可疑账号使用跨类别 SQL 聚合，预筛覆盖所有已启用的评分维度；移除固定候选数截断，按分数及账号 ID 确定性分页。
+- **兼容性影响 / 数据迁移 / 配置变更**：无数据库迁移、无新增配置或日改票限制。合法候选 ID 表示继续兼容，异常可选遥测字段忽略。下一轮取证和处置方向见 BACKLOG。
+
 ## [2026-12-07] 换届读写与封榜校验
 
 - **Fixed**：结果查询不跨届回落，主榜拒绝使用当前窗口重算往届；角色、音乐任一部门缺候选不发布快照，空部门不可封榜或覆盖正式榜（有候选但零票仍合法）。

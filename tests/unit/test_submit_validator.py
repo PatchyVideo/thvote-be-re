@@ -50,6 +50,21 @@ def test_validate_character_duplicate():
         v.validate_character(CharacterSubmitRest(characters=chars, meta=META))
 
 
+def test_character_and_music_share_canonical_candidate_identity():
+    identities = {"ALPHA": "1", "1": "1"}
+    characters = CharacterSubmitRest(
+        characters=[CharacterSubmit(id="ALPHA"), CharacterSubmit(id="1")],
+        meta=META,
+    )
+    music = MusicSubmitRest(
+        music=[MusicSubmit(id="ALPHA"), MusicSubmit(id="1")], meta=META,
+    )
+    with pytest.raises(ValueError, match="已存在"):
+        v.validate_character(characters, identities)
+    with pytest.raises(ValueError, match="已存在"):
+        v.validate_music(music, identities)
+
+
 def test_validate_character_multiple_first():
     chars = [CharacterSubmit(id="A", first=True), CharacterSubmit(id="B", first=True)]
     with pytest.raises(ValueError, match="多个本命"):
@@ -82,6 +97,19 @@ def test_validate_cp_ok():
     cps = [CPSubmit(id_a="A", id_b="B", active="A", first=True)]
     data = CPSubmitRest(cps=cps, meta=META)
     assert v.validate_cp(data) is data
+
+
+def test_cp_validation_uses_canonical_member_identity():
+    identities = {"ALPHA": "1", "1": "1", "2": "2"}
+    valid = CPSubmitRest(
+        cps=[CPSubmit(id_a="ALPHA", id_b="2", active="1")], meta=META,
+    )
+    assert v.validate_cp(valid, identities) is valid
+    invalid = CPSubmitRest(
+        cps=[CPSubmit(id_a="ALPHA", id_b="1", id_c="2")], meta=META,
+    )
+    with pytest.raises(ValueError, match="相同角色"):
+        v.validate_cp(invalid, identities)
 
 
 def test_validate_cp_invalid_active():
