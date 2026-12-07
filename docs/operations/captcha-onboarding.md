@@ -13,7 +13,7 @@
 你要在阿里云控制台做的事:  开通服务 → 建场景(拿 SceneId + prefix) → RAM 子账号发 AK
 你要在 Nacos 填的东西:     ALIYUN_CAPTCHA_* 六个键 → 重启后端容器
 前端要拿到的东西:          prefix + SceneId(前端初始化 AliyunCaptcha.js 用)
-后端代码:                  已就绪(ALIYUN_CAPTCHA_ENABLED=false 时零行为变化)
+后端代码:                  已就绪（生产强制开启，失败时拒绝发码）
 ```
 
 计费提醒：按量 0.005 元/次、场景 3 个内免费，我们的量级下**成本可忽略**，不用买资源包。
@@ -57,7 +57,8 @@
 
 说明：
 - `ENABLED` 是总闸：`false`（默认）＝完全不启用，行为与接入前一致——**可以先把其他五个键填好、最后再拨 true**。
-- `FAIL_MODE`：`closed`（默认）＝阿里云验证服务异常时**拒绝发码**；`open`＝异常时放行。**只在确认阿里云大面积故障时才临时切 open**，切记事后改回。
+- 运行环境由宿主进程启动配置 `APP_ENVIRONMENT` 指定，默认 `production`。生产必须开启 Captcha 并使用 `closed`；关闭或 fail-open 时拒绝启动及配置重载。只有明确声明 `development` 或 `test` 的非生产环境才允许例外。
+- `FAIL_MODE`：`closed`（默认）＝阿里云验证服务异常时**拒绝发码**。生产环境故障时应恢复验证码服务，而不是切换到 `open`。
 - ⚠️ 改完 Nacos **必须重启后端容器**才生效（配置是启动时拉进环境变量的，B-017）：GitHub Actions 手动触发一次 `Test & Deploy Backend`（workflow_dispatch 会 `--force-recreate`），或在服务器 `docker restart thvote-backend`。
 
 ## 五、验证链路（smoke）
@@ -74,7 +75,7 @@ curl -s -X POST http://154.37.215.62:18000/graphql -H 'content-type: application
 ```
 
 2. **真人链路**（前端接好 widget 后）：测试页点"获取验证码" → 弹出/无感通过验证 → 收到验证码。控制台"数据统计"里应能看到验证请求。
-3. **反向验证（必须）**：把 Nacos 里 `ENABLED` 改回 `false` + 重启，确认旧行为恢复（不带参数也能发码）——这是应急降级通道，要演练过才算数。
+3. **安全配置验证（必须）**：仅在隔离的非生产环境核对例外配置；生产保持开启、失败拒绝，关闭或 fail-open 的配置应被启动检查拒绝。
 
 ## 六、⚠️ 个人账户 → 公家账户切换清单（上线前必做）
 

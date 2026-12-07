@@ -23,6 +23,7 @@ os.environ.setdefault("VOTE_START_ISO", "2020-01-01T00:00:00+00:00")
 os.environ.setdefault("VOTE_END_ISO", "2099-12-31T23:59:59+00:00")
 # Unit/integration suites mock Aliyun; explicitly opt out of the default-on
 # CAPTCHA gate unless a test specifically exercises it.
+os.environ.setdefault("APP_ENVIRONMENT", "test")
 os.environ.setdefault("ALIYUN_CAPTCHA_ENABLED", "false")
 
 # PII 字段级加密需要一个 DEK。测试进程用一个一次性随机密钥写入临时文件，

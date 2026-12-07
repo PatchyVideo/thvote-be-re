@@ -14,6 +14,7 @@ a migration.  Nothing else in the codebase should branch on provider names.
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 
 from src.common.config import get_settings
@@ -27,27 +28,38 @@ class IdentityProvider(StrEnum):
 
 
 PROVIDER_VALUES: tuple[str, ...] = tuple(p.value for p in IdentityProvider)
+_MAINLAND_PHONE = re.compile(r"1[3-9][0-9]{9}")
 
 
 def normalize_subject(provider: IdentityProvider, raw: str) -> str:
     """Return the canonical subject for *raw* under *provider*.
 
     - email: trimmed + lower-cased (the legacy Rust gateway lower-cased too).
-    - phone: trimmed.
+    - phone: mainland China mobile number, with optional +86, stored as 11 digits.
     - qq / thbwiki: opaque provider-issued ids, kept verbatim.
 
     Raises ``ValueError`` on an empty subject so a blank never reaches the
     unique constraint.
     """
-    if provider in (IdentityProvider.EMAIL, IdentityProvider.PHONE):
+    if provider is IdentityProvider.PHONE:
+        subject = raw.strip().removeprefix("+86").strip()
+        if not _MAINLAND_PHONE.fullmatch(subject):
+            raise ValueError("invalid mainland mobile phone number")
+    elif provider is IdentityProvider.EMAIL:
         subject = raw.strip()
-        if provider is IdentityProvider.EMAIL:
-            subject = subject.lower()
+        subject = subject.lower()
     else:
         subject = raw
     if not subject:
         raise ValueError(f"empty subject for provider {provider.value}")
     return subject
+
+
+def subject_lookup_forms(provider: str, canonical: str) -> tuple[str, ...]:
+    """Also find historical identities stored with the documented +86 prefix."""
+    if provider == IdentityProvider.PHONE and _MAINLAND_PHONE.fullmatch(canonical):
+        return (canonical, f"+86{canonical}", f"+86 {canonical}")
+    return (canonical,)
 
 
 def vote_eligible_providers() -> set[IdentityProvider]:

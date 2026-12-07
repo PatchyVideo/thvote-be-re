@@ -70,3 +70,23 @@ def test_no_trusted_config_returns_peer():
     req = _req("172.20.0.2", {"X-Real-IP": "203.0.113.9"})
     with _with_trusted([]):
         assert get_client_ip(req) == "172.20.0.2"
+
+
+def test_client_ip_canonicalizes_ipv6_addresses():
+    req = _req("2001:0DB8:0000:0000:0000:0000:0000:0001")
+    with _with_trusted([]):
+        assert get_client_ip(req) == "2001:db8::1"
+    req = _req("172.20.0.2", {"X-Real-IP": "2001:0DB8:0000:0000:0000:0000:0000:0001"})
+    with _with_trusted(["172.16.0.0/12"]):
+        assert get_client_ip(req) == "2001:db8::1"
+
+
+def test_invalid_forwarded_address_falls_back_to_peer():
+    req = _req("172.20.0.2", {"X-Real-IP": "unknown"})
+    with _with_trusted(["172.16.0.0/12"]):
+        assert get_client_ip(req) == "172.20.0.2"
+
+
+def test_non_ip_peer_remains_compatible():
+    with _with_trusted([]):
+        assert get_client_ip(_req("testclient")) == "testclient"

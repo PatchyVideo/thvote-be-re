@@ -3,7 +3,8 @@
 Mirrors Rust user-manager behavior:
     code key:     email-verify-{email}           TTL 3600s
     guard key:    email-verify-guard-{email}     TTL 120s
-    attempts key: email-verify-attempts-{email}  TTL 3600s (added 2026-09-13)
+    attempts key: email-verify-attempts-{email}  expires with code
+    issue key:    email-code-issue-{email}     TTL 3600s
 
 The guard prevents resends within 120s; the code itself lives for 1 hour
 to give users time to switch tabs / open mail clients.
@@ -24,13 +25,14 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from src.common.aliyun.dm_smtp_client import AliyunDmSmtpClient, get_dm_smtp_client
-from src.common.exceptions import RateLimitError, ValidationError
+from src.common.exceptions import ValidationError
 from src.common.redis import get_redis
+from src.common.verification.send_budget import SEND_COOLDOWN_SECONDS, reserve_send
 
 logger = logging.getLogger(__name__)
 
 CODE_TTL_SECONDS = 3600
-GUARD_TTL_SECONDS = 120
+GUARD_TTL_SECONDS = SEND_COOLDOWN_SECONDS
 CODE_LENGTH = 6
 MAX_WRONG_ATTEMPTS = 5
 
@@ -45,6 +47,54 @@ def _guard_key(email: str) -> str:
 
 def _attempts_key(email: str) -> str:
     return f"email-verify-attempts-{email}"
+
+
+def _issue_key(email: str) -> str:
+    return f"email-code-issue-{email}"
+
+
+# All code state changes are atomic, including renewal and failure cleanup.
+_SEND_SCRIPT = """
+redis.call('SET', KEYS[5], ARGV[5], 'EX', ARGV[6])
+redis.call('SET', KEYS[7], ARGV[7], 'EX', ARGV[6])
+redis.call('DEL', KEYS[6])
+"""
+
+_ROLLBACK_SCRIPT = """
+if redis.call('GET', KEYS[3]) == ARGV[1] then
+    return redis.call('DEL', KEYS[1], KEYS[2], KEYS[3])
+end
+return 0
+"""
+
+_CONSUME_SCRIPT = """
+local expected = redis.call('GET', KEYS[1])
+if not expected then
+    redis.call('DEL', KEYS[2], KEYS[3])
+    return 0
+end
+local attempts = tonumber(redis.call('GET', KEYS[2]) or '0')
+if not attempts or attempts < 0 or attempts >= tonumber(ARGV[2]) then
+    redis.call('DEL', KEYS[1], KEYS[2], KEYS[3])
+    return -1
+end
+if expected == ARGV[1] then
+    redis.call('DEL', KEYS[1], KEYS[2], KEYS[3])
+    return 1
+end
+attempts = redis.call('INCR', KEYS[2])
+if attempts >= tonumber(ARGV[2]) then
+    redis.call('DEL', KEYS[1], KEYS[2], KEYS[3])
+    return -1
+end
+local remaining = redis.call('PTTL', KEYS[1])
+if remaining >= 0 then
+    redis.call('PEXPIRE', KEYS[2], remaining)
+elseif attempts == 1 then
+    redis.call('EXPIRE', KEYS[2], ARGV[3])
+end
+return 0
+"""
 
 
 def _generate_code() -> str:
@@ -62,28 +112,31 @@ class EmailCodeService:
         """Generate a code, persist to Redis, and dispatch via SMTP.
 
         Raises:
-            RateLimitError("REQUEST_TOO_FREQUENT") if guard key still alive.
+            RateLimitError("REQUEST_TOO_FREQUENT") if cooldown or daily quota
+                blocks sending.
             ExternalAPIError("EMAIL_SEND_FAILED") if SMTP delivery fails;
                 in that case the freshly written code is removed from
                 Redis to avoid ghost codes.
 
-        Concurrency: the guard key is written with ``SET NX EX`` so two
+        Concurrency: the guard and daily quota are reserved atomically, so two
         concurrent sends to the same address resolve to one winner; the
-        loser sees its NX fail and raises ``REQUEST_TOO_FREQUENT``.
+        loser raises ``REQUEST_TOO_FREQUENT``.
         Without this, a fast double-tap would generate two codes, send
         two emails (paying twice) and the second code would silently
         overwrite the first in Redis.
         """
         redis = await get_redis()
-        won_guard = await redis.set(
-            _guard_key(email), "guard", ex=GUARD_TTL_SECONDS, nx=True
-        )
-        if not won_guard:
-            raise RateLimitError("REQUEST_TOO_FREQUENT", details=429)
-
         code = _generate_code()
-        await redis.set(_code_key(email), code, ex=CODE_TTL_SECONDS)
-        await redis.delete(_attempts_key(email))  # fresh code, fresh guess budget
+        issue_id = secrets.token_hex(16)
+        await reserve_send(
+            redis,
+            "email",
+            email,
+            guard_key=_guard_key(email),
+            state_script=_SEND_SCRIPT,
+            state_keys=(_code_key(email), _attempts_key(email), _issue_key(email)),
+            state_args=(code, CODE_TTL_SECONDS, issue_id),
+        )
 
         try:
             await self.smtp_client.send_verification_email(recipient=email, code=code)
@@ -93,7 +146,16 @@ class EmailCodeService:
             # guard alive: anti-spam still wanted, and the failure may
             # be transient (next attempt after 120s succeeds).
             try:
-                await redis.delete(_code_key(email))
+                # Only remove this send's state, even if a newer code has
+                # already been issued after the resend guard expired.
+                await redis.eval(
+                    _ROLLBACK_SCRIPT,
+                    3,
+                    _code_key(email),
+                    _attempts_key(email),
+                    _issue_key(email),
+                    issue_id,
+                )
             except Exception:
                 logger.exception("failed to roll back email code key after SMTP error")
             raise
@@ -108,24 +170,22 @@ class EmailCodeService:
         the client contract is unchanged.
         """
         redis = await get_redis()
-        expected = await redis.get(_code_key(email))
-        if expected is None:
+        result = await redis.eval(
+            _CONSUME_SCRIPT,
+            3,
+            _code_key(email),
+            _attempts_key(email),
+            _issue_key(email),
+            submitted_code,
+            MAX_WRONG_ATTEMPTS,
+            CODE_TTL_SECONDS,
+        )
+        if result == -1:
+            logger.warning(
+                "email code invalidated after %d wrong attempts", MAX_WRONG_ATTEMPTS
+            )
+        if result != 1:
             raise ValidationError("INCORRECT_VERIFY_CODE", details=400)
-        if expected != submitted_code:
-            await self._record_wrong_attempt(redis, email)
-            raise ValidationError("INCORRECT_VERIFY_CODE", details=400)
-        await redis.delete(_code_key(email))
-        await redis.delete(_attempts_key(email))
-
-    async def _record_wrong_attempt(self, redis, email: str) -> None:
-        """Count a mismatch; on the last allowed one, burn the code."""
-        attempts = await redis.incr(_attempts_key(email))
-        if attempts == 1:
-            await redis.expire(_attempts_key(email), CODE_TTL_SECONDS)
-        if attempts >= MAX_WRONG_ATTEMPTS:
-            await redis.delete(_code_key(email))
-            await redis.delete(_attempts_key(email))
-            logger.warning("email code invalidated after %d wrong attempts", attempts)
 
 
 @lru_cache(maxsize=1)

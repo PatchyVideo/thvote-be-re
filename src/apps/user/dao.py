@@ -16,11 +16,14 @@ from __future__ import annotations
 from typing import Any
 
 from sqlalchemy import and_, func, select
-from sqlalchemy.exc import InvalidRequestError
+from sqlalchemy.exc import InvalidRequestError, MultipleResultsFound
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from src.apps.user.identity import IdentityProvider, normalize_subject
+from src.apps.user.identity import (
+    IdentityProvider, normalize_subject, subject_lookup_forms,
+)
 from src.common.crypto import aad_for, blind_index, decrypt_text, encrypt_text
+from src.common.exceptions import ValidationError
 from src.db_model.activity_log import ActivityLog
 from src.db_model.user import User
 from src.db_model.user_identity import UserIdentity
@@ -117,7 +120,10 @@ class UserDAO:
             try:
                 canonical = normalize_subject(IdentityProvider.PHONE, phone)
             except ValueError:
-                return [], 0
+                # Admins may still look up historical non-standard identifiers.
+                canonical = phone.strip()
+                if not canonical:
+                    return [], 0
             query = query.where(_has_identity_exact("phone", canonical))
         count_result = await self.session.execute(
             select(func.count()).select_from(query.subquery())
@@ -141,11 +147,16 @@ class UserDAO:
 def _has_identity_exact(provider: str, subject: str):
     """EXISTS(...) over the blind index — encrypted subjects cannot be
     fuzzy-matched, so admin search is exact on the canonical identifier."""
-    return User.identities.any(
-        and_(
-            UserIdentity.provider == provider,
-            UserIdentity.subject_idx == blind_index(provider, subject),
-        )
+    return User.identities.any(_identity_subject_match(provider, subject))
+
+
+def _identity_subject_match(provider: str, subject: str):
+    return and_(
+        UserIdentity.provider == provider,
+        UserIdentity.subject_idx.in_([
+            blind_index(provider, form)
+            for form in subject_lookup_forms(provider, subject)
+        ]),
     )
 
 
@@ -162,24 +173,25 @@ class UserIdentityDAO:
 
     async def find_identity(self, provider: str, subject: str) -> UserIdentity | None:
         result = await self.session.execute(
-            select(UserIdentity).where(
-                UserIdentity.provider == provider,
-                UserIdentity.subject_idx == blind_index(provider, subject),
-            )
+            select(UserIdentity).where(_identity_subject_match(provider, subject))
         )
-        return result.scalar_one_or_none()
+        try:
+            return result.scalar_one_or_none()
+        except MultipleResultsFound as exc:
+            # Legacy collisions require human resolution, never auto-merge.
+            raise ValidationError("USER_ALREADY_EXIST", details=409) from exc
 
     async def find_user(self, provider: str, subject: str) -> User | None:
         """The account owning ``(provider, subject)``, removed or not."""
         result = await self.session.execute(
             select(User)
             .join(User.identities)
-            .where(
-                UserIdentity.provider == provider,
-                UserIdentity.subject_idx == blind_index(provider, subject),
-            )
+            .where(_identity_subject_match(provider, subject))
         )
-        return result.scalar_one_or_none()
+        try:
+            return result.scalar_one_or_none()
+        except MultipleResultsFound as exc:
+            raise ValidationError("USER_ALREADY_EXIST", details=409) from exc
 
 
 ACTIVITY_LOG_ENCRYPTED_FIELDS: tuple[str, ...] = (

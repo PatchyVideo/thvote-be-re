@@ -38,6 +38,8 @@ RUN pip install --no-cache-dir --target=/app/deps -e .
 # ---- Development Stage ----
 FROM base AS development
 
+ENV APP_ENVIRONMENT=development
+
 # Copy virtual environment from deps
 COPY --from=deps /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
 COPY --from=deps /usr/local/bin /usr/local/bin

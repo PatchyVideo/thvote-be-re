@@ -15,9 +15,22 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
+
+from src.apps.user.identity import IdentityProvider, normalize_subject
+
+# Use the persisted identity's existing representation before any verification
+# or rate-limit service sees the contact, for both REST and GraphQL.
+ContactEmail = Annotated[
+    EmailStr,
+    AfterValidator(lambda value: normalize_subject(IdentityProvider.EMAIL, value)),
+]
+ContactPhone = Annotated[
+    str, Field(min_length=1, max_length=32),
+    AfterValidator(lambda value: normalize_subject(IdentityProvider.PHONE, value)),
+]
 
 # ── shared building blocks ───────────────────────────────────────────
 
@@ -52,14 +65,14 @@ class EmptyResponse(BaseModel):
 
 
 class LoginEmailPasswordRequest(BaseModel):
-    email: EmailStr
+    email: ContactEmail
     password: str = Field(..., min_length=1)
     meta: Meta = Field(default_factory=Meta)
     sid: Optional[str] = None
 
 
 class LoginEmailRequest(BaseModel):
-    email: EmailStr
+    email: ContactEmail
     nickname: Optional[str] = Field(None, max_length=64)
     verify_code: str = Field(..., min_length=4, max_length=8)
     meta: Meta = Field(default_factory=Meta)
@@ -67,7 +80,7 @@ class LoginEmailRequest(BaseModel):
 
 
 class LoginPhoneRequest(BaseModel):
-    phone: str = Field(..., min_length=1, max_length=32)
+    phone: ContactPhone
     nickname: Optional[str] = Field(None, max_length=64)
     verify_code: str = Field(..., min_length=4, max_length=8)
     meta: Meta = Field(default_factory=Meta)
@@ -75,28 +88,28 @@ class LoginPhoneRequest(BaseModel):
 
 
 class SendEmailCodeRequest(BaseModel):
-    email: EmailStr
+    email: ContactEmail
     # 前端人机验证回调参数(B-043);ALIYUN_CAPTCHA_ENABLED=true 时必填
     captcha_verify_param: Optional[str] = Field(None, max_length=8192)
     meta: Meta = Field(default_factory=Meta)
 
 
 class SendSmsCodeRequest(BaseModel):
-    phone: str = Field(..., min_length=1, max_length=32)
+    phone: ContactPhone
     captcha_verify_param: Optional[str] = Field(None, max_length=8192)
     meta: Meta = Field(default_factory=Meta)
 
 
 class UpdateEmailRequest(BaseModel):
     user_token: str
-    email: EmailStr
+    email: ContactEmail
     verify_code: str = Field(..., min_length=4, max_length=8)
     meta: Meta = Field(default_factory=Meta)
 
 
 class UpdatePhoneRequest(BaseModel):
     user_token: str
-    phone: str = Field(..., min_length=1, max_length=32)
+    phone: ContactPhone
     verify_code: str = Field(..., min_length=4, max_length=8)
     meta: Meta = Field(default_factory=Meta)
 

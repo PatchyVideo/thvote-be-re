@@ -23,6 +23,7 @@ services:
     env_file:
       - .env
     environment:
+      APP_ENVIRONMENT: "${APP_ENVIRONMENT:-production}"
       NACOS_ENABLED: "true"
       NACOS_SERVER_ADDRS: "${NACOS_SERVER_ADDRS}"
       NACOS_NAMESPACE: "${NACOS_NAMESPACE}"

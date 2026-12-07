@@ -275,6 +275,7 @@ jobs:
 
             # 写入 .env
             {
+              echo "APP_ENVIRONMENT=test"
               echo "NACOS_ENABLED=true"
               echo "NACOS_SERVER_ADDRS=${NACOS_SERVER_ADDRS}"
               echo "NACOS_NAMESPACE=${NACOS_NAMESPACE}"
@@ -413,9 +414,10 @@ jobs:
             fi
             echo "nacos 就绪"
 
-            # .env 只放 Nacos 连接信息 + 镜像地址,业务配置全在 Nacos
+            # .env 只放运行环境、Nacos 连接信息和镜像地址，业务配置全在 Nacos
             umask 077
             {
+              echo "APP_ENVIRONMENT=production"
               echo "NACOS_ENABLED=true"
               echo "NACOS_SERVER_ADDRS=${NACOS_SERVER_ADDRS}"
               echo "NACOS_NAMESPACE=${NACOS_NAMESPACE}"

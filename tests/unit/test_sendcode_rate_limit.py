@@ -1,4 +1,4 @@
-"""Send-code rate limiting wiring (B-043): per-IP before captcha, per-phone after.
+"""Send-code rate limiting wiring (B-043): per-IP before captcha, contact budget after.
 
 The choke is in UserService.send_*_code so both the GraphQL mutations and the
 REST endpoints are covered at once. rate_limit raises HTTPException(429,
@@ -50,13 +50,20 @@ async def test_sms_order_ip_then_captcha_then_phone(monkeypatch):
     captcha = SimpleNamespace(
         verify_or_raise=AsyncMock(side_effect=lambda p: calls.append(("captcha", p)))
     )
+    monkeypatch.setattr(service_mod.common_redis, "get_redis", AsyncMock())
+    monkeypatch.setattr(
+        service_mod, "reserve_send",
+        AsyncMock(side_effect=lambda redis, channel, contact: calls.append(
+            ("budget", channel, contact)
+        )),
+    )
     svc = _service(captcha)
     await svc.send_sms_code(_sms_req())
     kinds = [c[0] for c in calls]
     # per-IP limit BEFORE captcha (protects Aliyun captcha cost), per-phone AFTER
-    assert kinds == ["ratelimit", "captcha", "ratelimit"]
+    assert kinds == ["ratelimit", "captcha", "budget"]
     assert calls[0][1] == "sendcode-ip-1.2.3.4"
-    assert calls[2][1] == "sendcode-phone-13800000000"
+    assert calls[2] == ("budget", "sms", "13800000000")
 
 
 @pytest.mark.asyncio

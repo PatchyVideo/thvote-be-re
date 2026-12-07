@@ -33,10 +33,11 @@ META = Meta(user_ip="203.0.113.7", additional_fingureprint="device-A")
 
 
 async def _login_email(user_service, patch_redis, email, *, meta=META, nickname=None):
-    await patch_redis.set(f"email-verify-{email}", "123456", ex=3600)
-    return await user_service.login_with_email_code(
-        LoginEmailRequest(email=email, nickname=nickname, verify_code="123456", meta=meta)
+    request = LoginEmailRequest(
+        email=email, nickname=nickname, verify_code="123456", meta=meta
     )
+    await patch_redis.set(f"email-verify-{request.email}", "123456", ex=3600)
+    return await user_service.login_with_email_code(request)
 
 
 async def _login_phone(user_service, phone, *, meta=META):
@@ -51,7 +52,9 @@ async def test_first_login_creates_account_and_identity_with_same_meta(
 ):
     await _login_email(user_service, patch_redis, "new@example.com", nickname="n")
 
-    user = await user_service.identities.resolve(IdentityProvider.EMAIL, "new@example.com")
+    user = await user_service.identities.resolve(
+        IdentityProvider.EMAIL, "new@example.com"
+    )
     assert user.register_ip_plain == "203.0.113.7"
     assert user.register_device_id == "device-A"
     [identity] = user.identities
@@ -67,11 +70,15 @@ async def test_second_login_reuses_account_and_touches_last_login(
     user_service, patch_redis
 ):
     first = await _login_email(user_service, patch_redis, "again@example.com")
-    user = await user_service.identities.resolve(IdentityProvider.EMAIL, "again@example.com")
+    user = await user_service.identities.resolve(
+        IdentityProvider.EMAIL, "again@example.com"
+    )
     before = user.identity("email").last_login_at
 
     second = await _login_email(user_service, patch_redis, "again@example.com")
-    user = await user_service.identities.resolve(IdentityProvider.EMAIL, "again@example.com")
+    user = await user_service.identities.resolve(
+        IdentityProvider.EMAIL, "again@example.com"
+    )
 
     assert first.user.created_at == second.user.created_at
     assert len(user.identities) == 1
@@ -80,19 +87,45 @@ async def test_second_login_reuses_account_and_touches_last_login(
 
 @pytest.mark.asyncio
 async def test_email_subject_is_case_insensitive(user_service, patch_redis):
-    # Only the local part varies: pydantic's EmailStr already lower-cases the
-    # domain, and the verification-code key must match what the client sent.
+    # Both the identity and the verification service use the canonical address.
     await _login_email(user_service, patch_redis, "MIXED@example.com")
     await _login_email(user_service, patch_redis, "mixed@example.com")
 
-    user = await user_service.identities.resolve(IdentityProvider.EMAIL, "Mixed@EXAMPLE.COM")
+    user = await user_service.identities.resolve(
+        IdentityProvider.EMAIL, "Mixed@EXAMPLE.COM"
+    )
     assert user is not None
     assert user.identity("email").subject_plain == "mixed@example.com"
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("phone", ["+8613800000001", "+86 13800000001"])
+async def test_existing_prefixed_phone_keeps_its_original_account(
+    user_service, session, phone,
+):
+    existing = await make_user(session, phone=phone)
+    await _login_phone(user_service, "13800000001")
+    resolved = await user_service.identities.resolve(
+        IdentityProvider.PHONE, "+8613800000001"
+    )
+    assert resolved.id == existing.id
+
+
+@pytest.mark.asyncio
+async def test_ambiguous_historical_phone_requires_manual_resolution(
+    user_service, session,
+):
+    await make_user(session, phone="+8613800000001")
+    await make_user(session, phone="13800000001")
+    with pytest.raises(ValidationError, match="USER_ALREADY_EXIST"):
+        await user_service.identities.resolve(IdentityProvider.PHONE, "13800000001")
+
+
+@pytest.mark.asyncio
 @pytest.mark.usefixtures("after_voting")
-async def test_rebind_phone_replaces_row_with_new_meta(user_service, patch_redis, session):
+async def test_rebind_phone_replaces_row_with_new_meta(
+    user_service, patch_redis, session,
+):
     login = await _login_phone(user_service, "13800000001")
     new_meta = Meta(user_ip="198.51.100.9", additional_fingureprint="device-B")
 
@@ -107,12 +140,16 @@ async def test_rebind_phone_replaces_row_with_new_meta(user_service, patch_redis
     assert [(r.provider, r.subject_plain) for r in rows] == [("phone", "13800000002")]
     assert rows[0].created_ip_plain == "198.51.100.9"
     assert rows[0].created_device_id == "device-B"
-    assert await user_service.identities.resolve(IdentityProvider.PHONE, "13800000001") is None
+    assert await user_service.identities.resolve(
+        IdentityProvider.PHONE, "13800000001"
+    ) is None
 
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("after_voting")
-async def test_bind_email_to_phone_account_adds_second_identity(user_service, patch_redis):
+async def test_bind_email_to_phone_account_adds_second_identity(
+    user_service, patch_redis,
+):
     login = await _login_phone(user_service, "13800000003")
     await patch_redis.set("email-verify-add@example.com", "123456", ex=3600)
 
@@ -175,7 +212,9 @@ async def test_removed_account_then_same_email_gets_new_account(
 
 
 @pytest.mark.asyncio
-async def test_banned_account_cannot_login_or_reregister(user_service, patch_redis, session):
+async def test_banned_account_cannot_login_or_reregister(
+    user_service, patch_redis, session,
+):
     """Admin ban keeps identity rows (unban must restore); so the subject is
     neither usable for login nor free for a new account."""
     await make_user(session, email="banned@example.com", removed=True, password="pw")
@@ -187,7 +226,9 @@ async def test_banned_account_cannot_login_or_reregister(user_service, patch_red
 
     with pytest.raises(UnauthorizedError):
         await user_service.login_with_email_password(
-            LoginEmailPasswordRequest(email="banned@example.com", password="pw", meta=META)
+            LoginEmailPasswordRequest(
+                email="banned@example.com", password="pw", meta=META
+            )
         )
 
 
@@ -196,14 +237,17 @@ async def test_password_login_uses_email_identity(user_service, patch_redis, ses
     await make_user(session, email="pw@example.com", password="hunter22")
 
     resp = await user_service.login_with_email_password(
-        LoginEmailPasswordRequest(email="PW@example.com", password="hunter22", meta=META)
+        LoginEmailPasswordRequest(email="PW@example.com", password="hunter22",
+                                  meta=META)
     )
     assert resp.user.email == "pw@example.com"
     assert resp.user.password is True
 
     with pytest.raises(ValidationError):
         await user_service.login_with_email_password(
-            LoginEmailPasswordRequest(email="pw@example.com", password="nope", meta=META)
+            LoginEmailPasswordRequest(
+                email="pw@example.com", password="nope", meta=META
+            )
         )
 
 
