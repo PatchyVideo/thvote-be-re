@@ -113,7 +113,9 @@ async def test_login_email_wrong_code_error_kind(gql_schema):
     # 没先写验证码，consume 必然失败 → INCORRECT_VERIFY_CODE
     result = await gql_schema.execute(
         LOGIN_EMAIL,
-        variable_values={"email": "dave@example.com", "verifyCode": "000000", "nickname": None},
+        variable_values={
+            "email": "dave@example.com", "verifyCode": "000000", "nickname": None,
+        },
         context_value=CTX,
     )
     assert result.errors is not None
@@ -126,7 +128,9 @@ async def test_login_email_registers_new_user_after_valid_code(gql_schema, patch
     await patch_redis.set("email-verify-erin@example.com", "123456")
     result = await gql_schema.execute(
         LOGIN_EMAIL,
-        variable_values={"email": "erin@example.com", "verifyCode": "123456", "nickname": "Erin"},
+        variable_values={
+            "email": "erin@example.com", "verifyCode": "123456", "nickname": "Erin",
+        },
         context_value=CTX,
     )
     assert result.errors is None, result.errors
@@ -151,14 +155,28 @@ async def test_login_phone_success_with_mocked_pnvs(gql_schema):
     # so any verifyCode passes and a new phone registers a user.
     result = await gql_schema.execute(
         LOGIN_PHONE,
-        variable_values={"phone": "13800000000", "verifyCode": "123456", "nickname": None},
+        variable_values={
+            "phone": "13800000000", "verifyCode": "123456", "nickname": None,
+        },
         context_value=CTX,
     )
     assert result.errors is None, result.errors
     assert result.data["loginPhone"]["user"]["phone"] == "13800000000"
     assert result.data["loginPhone"]["sessionToken"]
-    # voteToken is always a string ("" outside the vote window); assert the field resolves.
+    # voteToken is always a string ("" outside the vote window).
     assert isinstance(result.data["loginPhone"]["voteToken"], str)
+
+
+@pytest.mark.asyncio
+async def test_non_mainland_phone_returns_contact_validation_error(gql_schema):
+    result = await gql_schema.execute(
+        LOGIN_PHONE,
+        variable_values={
+            "phone": "+441234567890", "verifyCode": "123456", "nickname": None,
+        },
+        context_value=CTX,
+    )
+    assert result.errors[0].extensions["error_kind"] == "INVALID_PHONE"
 
 
 @pytest.mark.asyncio
@@ -170,7 +188,9 @@ async def test_login_rate_limited_on_6th_request(gql_schema):
     for _ in range(6):
         last = await gql_schema.execute(
             LOGIN_PHONE,
-            variable_values={"phone": "13800000001", "verifyCode": "123456", "nickname": None},
+            variable_values={
+                "phone": "13800000001", "verifyCode": "123456", "nickname": None,
+            },
             context_value=CTX,
         )
     assert last.errors is not None

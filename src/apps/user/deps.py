@@ -59,20 +59,28 @@ def get_client_ip(request: Request) -> str:
     is a trusted proxy we therefore read ``X-Real-IP`` — which nginx sets to
     the true peer via ``$remote_addr`` and *overwrites*, so (unlike a
     client-supplied ``X-Forwarded-For`` prefix) it cannot be spoofed.  Direct
-    callers (peer not trusted) are returned as-is.
+    callers (peer not trusted) use the canonical peer IP. Non-IP peers
+    are preserved for transports such as Unix sockets.
     """
     peer = request.client.host if request.client else ""
     settings = get_settings()
     if _peer_is_trusted_proxy(peer, settings.trusted_proxy_ips):
         real_ip = request.headers.get("X-Real-IP", "").strip()
-        if real_ip:
-            return real_ip
-        # Fallback: rightmost XFF entry is the hop nginx appended (the true
-        # peer); the leftmost is client-controlled and must not be trusted.
-        xff = request.headers.get("X-Forwarded-For", "")
-        if xff:
-            return xff.split(",")[-1].strip()
-    return peer
+        if not real_ip:
+            # Fallback: only the rightmost hop nginx appended is trusted.
+            xff = request.headers.get("X-Forwarded-For", "")
+            real_ip = xff.split(",")[-1].strip()
+        if real_ip and "%" not in real_ip:
+            try:
+                return str(ipaddress.ip_address(real_ip))
+            except ValueError:
+                pass
+
+    # Invalid forwarded values cannot become identity/limit keys.
+    try:
+        return str(ipaddress.ip_address(peer)).split("%", 1)[0]
+    except ValueError:
+        return peer
 
 
 def get_user_dao(

@@ -16,6 +16,9 @@ from src.db_model.raw_submit import RawCharacterSubmit, RawDojinSubmit
 
 @pytest.mark.asyncio
 async def test_rollover_read_write_count_invalidate_and_export(session, patch_redis):
+    from src.db_model.user import User
+    session.add(User(id="alice"))
+    await session.commit()
     old = SubmitDAO(session, 12)
     current = SubmitDAO(session, 13)
     row = {"vote_id": "alice", "user_ip": "test-ip", "payload": [{"id": "1"}],
@@ -30,7 +33,8 @@ async def test_rollover_read_write_count_invalidate_and_export(session, patch_re
     new_id = await current.create_character_submit({**row, "fill_duration_ms": 200})
     first = await current.get_character_submit("alice")
     assert first["attempt"] == 1
-    last_id = await current.create_character_submit({**row, "fill_duration_ms": 300})
+    last_id = await current.create_character_submit({**row, "fill_duration_ms": 300,
+                                                     "payload": [{"id": "2"}]})
     last = await current.get_character_submit("alice")
     assert last["attempt"] == 2
     assert (await session.get(RawCharacterSubmit, last_id)).fill_duration_ms == 200

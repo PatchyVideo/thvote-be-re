@@ -8,8 +8,6 @@
 
 from __future__ import annotations
 
-import json
-import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from enum import Enum
@@ -32,6 +30,8 @@ from src.api.graphql.types import (
     pydantic_to_graphql_musics,
 )
 from src.apps.submit.dao import SubmitDAO
+from src.apps.submit.locking import submission_lock
+from src.apps.submit.metadata import build_client_env
 from src.apps.submit.schemas import CharacterSubmit as CharacterSubmitPydantic
 from src.apps.submit.schemas import CPSubmit as CPSubmitPydantic
 from src.apps.submit.schemas import DojinSubmit as DojinSubmitPydantic
@@ -57,7 +57,6 @@ from src.common.cache import invalidate_prefix
 from src.common.config import get_settings
 from src.common.database import get_db_session
 from src.common.exceptions import (
-    RateLimitError,
     ServiceUnavailableError,
     UnauthorizedError,
     ValidationError,
@@ -213,33 +212,12 @@ def _request_from_info(info: "strawberry.Info"):
     return ctx["request"] if isinstance(ctx, dict) else getattr(ctx, "request", None)
 
 
-# 客户端只允许上报这几个环境键;其余一律丢弃(防塞垃圾/PII)
-_CLIENT_ENV_KEYS = ("tz", "screen", "lang")
-
-
 def _build_client_env(
     info: "strawberry.Info", client_env_raw: str | None
 ) -> dict | None:
-    """组装环境指纹 {ua(服务端从请求头取), tz, screen, lang}。
-    ua 服务端读取(连纯 API 机器人也跑不掉);tz/screen/lang 由前端 JSON 上报,
-    只白名单取键、值截断,防塞垃圾。反刷票取证,不作拦截门。"""
-    env: dict[str, str] = {}
     request = _request_from_info(info)
-    if request is not None:
-        ua = request.headers.get("user-agent")
-        if ua:
-            env["ua"] = ua[:512]
-    if client_env_raw and len(client_env_raw) <= 2048:
-        try:
-            obj = json.loads(client_env_raw)
-        except (ValueError, TypeError):
-            obj = None
-        if isinstance(obj, dict):
-            for k in _CLIENT_ENV_KEYS:
-                v = obj.get(k)
-                if v is not None:
-                    env[k] = str(v)[:128]
-    return env or None
+    ua = request.headers.get("user-agent") if request is not None else None
+    return build_client_env(client_env_raw, ua)
 
 
 def _server_meta(
@@ -264,21 +242,8 @@ def _server_meta(
 
 @asynccontextmanager
 async def _submit_lock(user_id: str) -> AsyncIterator[None]:
-    """同一用户的并发提交互斥。冲突抛 AppException(SUBMIT_LOCKED),
-    走 map_app_errors 出正确 extensions(旧 resolver 抛裸 Exception 会被全局
-    格式化器脱敏,这里刻意不复用)。"""
-    redis_client = await get_redis_client()
-    lock_key = f"lock-submit-{user_id}"
-    lock_value = str(uuid.uuid4())
-    acquired = await redis_client.set(lock_key, lock_value, nx=True, px=10_000)
-    if not acquired:
-        raise RateLimitError("SUBMIT_LOCKED", details=429)
-    try:
+    async with submission_lock(user_id, await get_redis_client()):
         yield
-    finally:
-        current = await redis_client.get(lock_key)
-        if current == lock_value:
-            await redis_client.delete(lock_key)
 
 
 async def _run_submit(body, service_method_name: str, vote_year: int) -> bool:

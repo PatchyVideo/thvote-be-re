@@ -13,6 +13,7 @@ from typing import AsyncIterator, Optional
 import strawberry
 from fastapi import HTTPException
 from graphql import GraphQLError
+from pydantic import ValidationError as PydanticValidationError
 
 from src.apps.user.deps import get_client_ip
 from src.common.exceptions import AppException
@@ -115,6 +116,21 @@ async def map_app_errors(
         raise GraphQLError(
             "Error", extensions=_extensions(service, str(exc.detail))
         ) from exc
+    except PydanticValidationError as exc:
+        # Do not include rejected contact values in application logs.
+        fields = {
+            error["loc"][0]
+            for error in exc.errors(
+                include_url=False, include_context=False, include_input=False
+            )
+            if error["loc"]
+        }
+        kind = (
+            "INVALID_PHONE" if "phone" in fields
+            else "INVALID_EMAIL" if "email" in fields
+            else "INTERNAL_ERROR"
+        )
+        raise GraphQLError("Error", extensions=_extensions(service, kind)) from None
     except GraphQLError:
         raise  # already-mapped error — pass through unchanged
     except Exception as exc:

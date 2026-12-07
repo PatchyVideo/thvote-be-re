@@ -31,9 +31,11 @@ from .api.graphql.schema import schema as graphql_schema
 from .api.rest.legacy import legacy_router
 from .api.rest.v1 import api_router
 from .common.config import (
+    Settings,
     get_settings,
     nacos_config_change_callback,
     reload_settings,
+    validate_captcha_security,
 )
 from .common.crypto import fingerprint as pii_dek_fingerprint
 from .common.database import get_db_session, get_session_maker, reload_engine
@@ -46,51 +48,18 @@ from .common.redis import close_redis
 _MIN_SECRET_LENGTH = 32
 
 
-def validate_startup_security(settings) -> None:
-    """Enforce startup security gates and emit loud warnings for dev overrides.
-
-    Hard gate (fail-fast):
-    - When ``ALIYUN_CAPTCHA_ENABLED=true`` (the default), the Aliyun Captcha
-      credentials and scene ID must all be present so a misconfigured instance
-      never boots only to fail every verification code request with 503.
-
-    Loud warnings (non-blocking so dev/test environments can still start):
-    - ``ALIYUN_CAPTCHA_ENABLED=false`` or ``ALIYUN_CAPTCHA_FAIL_MODE!=closed``
-    - Missing/short ``JWT_SECRET_KEY`` (HS256 without key file) or ``ADMIN_SECRET``
-    - Empty ``ADMIN_ALLOWED_IPS`` or wildcard ``CORS_ALLOWED_ORIGINS``
-    """
-    if settings.aliyun_captcha_enabled:
-        missing = [
-            env_name
-            for env_name, val in (
-                ("ALIYUN_CAPTCHA_ACCESS_KEY_ID", settings.aliyun_captcha_access_key_id),
-                (
-                    "ALIYUN_CAPTCHA_ACCESS_KEY_SECRET",
-                    settings.aliyun_captcha_access_key_secret,
-                ),
-                (
-                    "ALIYUN_CAPTCHA_SCENE_ID_SEND_CODE",
-                    settings.aliyun_captcha_scene_id_send_code,
-                ),
-            )
-            if not (val and str(val).strip())
-        ]
-        if missing:
-            raise RuntimeError(
-                "Startup security gate failed: ALIYUN_CAPTCHA_ENABLED=true "
-                f"but required settings are missing: {', '.join(missing)}. "
-                "Configure Aliyun Captcha credentials or explicitly set "
-                "ALIYUN_CAPTCHA_ENABLED=false in non-production environments."
-            )
-        if settings.aliyun_captcha_fail_mode != "closed":
-            logger.warning(
-                "SECURITY WARNING: ALIYUN_CAPTCHA_FAIL_MODE=%r (expected 'closed')",
-                settings.aliyun_captcha_fail_mode,
-            )
-    else:
+def validate_startup_security(settings: Settings) -> None:
+    """Enforce CAPTCHA startup requirements and warn about other weak settings."""
+    validate_captcha_security(settings)
+    if not settings.aliyun_captcha_enabled:
         logger.warning(
             "SECURITY WARNING: ALIYUN_CAPTCHA_ENABLED=false — "
             "verification-code sending has no CAPTCHA gate (non-production only)"
+        )
+    elif settings.aliyun_captcha_fail_mode != "closed":
+        logger.warning(
+            "SECURITY WARNING: ALIYUN_CAPTCHA_FAIL_MODE=%r (non-production only)",
+            settings.aliyun_captcha_fail_mode,
         )
 
     if (
@@ -123,6 +92,9 @@ def validate_startup_security(settings) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan handler."""
+    settings = get_settings()
+    validate_startup_security(settings)
+
     # Fail fast if the PII DEK is missing — encrypted columns cannot be read
     # without it, so a missing DEK must never degrade into a running service.
     logger.info("PII DEK loaded: fp=%s", pii_dek_fingerprint())
@@ -136,8 +108,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         raise RuntimeError(f"Database connection failed at startup: {exc}") from exc
 
     # Start Nacos config watcher for hot reload
-    settings = get_settings()
-    validate_startup_security(settings)
     if settings.nacos_enabled:
         from .common.nacos import (
             register_service_to_nacos,

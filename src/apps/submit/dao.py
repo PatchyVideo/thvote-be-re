@@ -1,10 +1,12 @@
 """Submit data access objects."""
 
+import json
 from datetime import datetime, timezone
 
 from sqlalchemy import RowMapping, case, desc, func, or_, select, union, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.apps.submit.locking import lock_active_voter
 from src.apps.submit.models import (
     RawCharacterSubmit,
     RawCPSubmit,
@@ -13,7 +15,6 @@ from src.apps.submit.models import (
     RawPaperSubmit,
 )
 from src.common.config import get_settings
-from src.common.exceptions import UnauthorizedError
 from src.db_model.dojin_nomination import DojinNomination
 from src.db_model.user import User
 
@@ -26,17 +27,18 @@ class SubmitDAO:
         self.vote_year = get_settings().vote_year if vote_year is None else vote_year
 
     async def _upsert(self, model, data: dict) -> int:
+        await lock_active_voter(self.session, data["vote_id"])
         row_id = await self._append_raw(model, data)
         await self.session.commit()
         return row_id
 
-    async def _append_raw(self, model, data: dict) -> int:
-        """Append-only: every submit inserts a new row, never deletes (B-050-后补2).
+    async def _append_raw(self, model, data: dict, *, unchanged: bool = True) -> int:
+        """Append-only: changed submissions insert a new row, never delete (B-050-后补2).
 
         Two server-authoritative anti-abuse fields are preserved across attempts:
 
         - ``attempt`` = previous count + 1 (first submit = 1, each edit = 2, 3…).
-          Increments on every submission, immutable once set.
+          Increments on every changed submission, immutable once set.
         - ``fill_duration_ms`` = the **first** submit's reported fill time,
           **preserved** on every re-submit. The client sends this session's
           duration, but on an edit we keep the original: the "filled too fast"
@@ -54,12 +56,17 @@ class SubmitDAO:
         # Highest attempt = newest (legacy-synced rows carry attempt=NULL).
         prev = (
             await self.session.execute(
-                select(model.attempt, model.fill_duration_ms)
+                select(model)
                 .where(model.vote_year == self.vote_year, model.vote_id == vote_id)
-                .order_by(func.coalesce(model.attempt, 0).desc())
-                .limit(1)
+                .order_by(func.coalesce(model.attempt, 0).desc(),
+                          model.created_at.desc(), model.id.desc())
+                .limit(1).execution_options(populate_existing=True)
             )
-        ).first()
+        ).scalars().first()
+
+        if prev is not None and not prev.invalidated and unchanged:
+            if await self._same_content(model, prev, data):
+                return prev.id
 
         if prev is None or prev.attempt is None:
             # No prior submit (or only legacy rows) → this IS the first submit.
@@ -81,6 +88,65 @@ class SubmitDAO:
         self.session.add(row)
         await self.session.flush()
         return row.id
+
+    async def _same_content(self, model, prev, data: dict) -> bool:
+        if model is RawPaperSubmit:
+            try:
+                return (
+                    json.dumps(json.loads(prev.papers_json), sort_keys=True)
+                    == json.dumps(json.loads(data["papers_json"]), sort_keys=True)
+                )
+            except (TypeError, ValueError):
+                return False
+        if model is RawDojinSubmit:
+            return prev.payload == data["payload"]
+        # Client telemetry is outside the payload. The common exact-retry
+        # case needs no second candidate query; alias comparison does.
+        if (
+            json.dumps(prev.payload, sort_keys=True)
+            == json.dumps(data["payload"], sort_keys=True)
+        ):
+            return True
+        from src.apps.result.whitelist import load_whitelist_db
+
+        category = "music" if model is RawMusicSubmit else "character"
+        whitelist = await load_whitelist_db(self.session, category, self.vote_year)
+        keys = ("id_a", "id_b", "id_c", "active") if model is RawCPSubmit else ("id",)
+
+        def normalized(payload: list) -> list:
+            if not isinstance(payload, list) or not all(
+                isinstance(item, dict) for item in payload
+            ):
+                raise TypeError("Malformed historical payload")
+            for item in payload:
+                if any(item.get(key) is not None and not isinstance(item[key], str)
+                       for key in keys):
+                    raise TypeError("Malformed historical candidate ID")
+                if (
+                    item.get("first") is not None
+                    and not isinstance(item["first"], bool)
+                ):
+                    raise TypeError("Malformed historical preference")
+                if (
+                    item.get("reason") is not None
+                    and not isinstance(item["reason"], str)
+                ):
+                    raise TypeError("Malformed historical reason")
+            return [
+                (
+                    tuple(whitelist.canonical(item.get(key)) or item.get(key)
+                          for key in keys),
+                    item.get("reason") or "",
+                    bool(item.get("first")),
+                )
+                for item in payload
+            ]
+
+        try:
+            return normalized(prev.payload) == normalized(data["payload"])
+        except (AttributeError, TypeError):
+            # A malformed historical payload is not equivalent to a valid retry.
+            return False
 
     async def create_character_submit(self, data: dict) -> int:
         """Upsert a character submit (replace existing for same vote_id)."""
@@ -202,12 +268,7 @@ class SubmitDAO:
         self, vote_id: str, vote_year: int, *, for_update: bool = False,
     ) -> list[DojinNomination]:
         if for_update:
-            # Serializes even first submissions with no existing slots to lock.
-            user = await self.session.scalar(select(User.id).where(
-                User.id == vote_id, User.removed.is_(False)
-            ).with_for_update())
-            if user is None:
-                raise UnauthorizedError("INVALID_TOKEN", details=401)
+            await lock_active_voter(self.session, vote_id)
         query = select(DojinNomination).where(
             DojinNomination.vote_id == vote_id, DojinNomination.vote_year == vote_year,
             DojinNomination.slot.is_not(None),
@@ -220,6 +281,7 @@ class SubmitDAO:
         self, current: list[DojinNomination], desired: list[DojinNomination],
         archive: dict,
     ) -> None:
+        await lock_active_voter(self.session, archive["vote_id"])
         if current != desired:
             # Free old positions first so swapping two approved rows keeps their IDs.
             for row in current:
@@ -228,7 +290,7 @@ class SubmitDAO:
             for slot, row in enumerate(desired, start=1):
                 row.slot = slot
                 self.session.add(row)
-        await self._append_raw(RawDojinSubmit, archive)
+        await self._append_raw(RawDojinSubmit, archive, unchanged=current == desired)
         await self.session.commit()
 
     async def latest_dojin_metadata(

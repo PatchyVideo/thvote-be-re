@@ -8,6 +8,8 @@ Provides a singleton-style Redis connection used across the application:
 
 from __future__ import annotations
 
+import uuid
+
 import redis.asyncio as aioredis
 
 from src.common.config import get_settings
@@ -37,18 +39,24 @@ async def close_redis() -> None:
 
 # ── Distributed lock helpers ────────────────────────────────────────
 
-import uuid
+_UNLOCK_SCRIPT = (
+    "if redis.call('get', KEYS[1]) == ARGV[1] then "
+    "return redis.call('del', KEYS[1]) else return 0 end"
+)
 
 
 async def acquire_lock(
     key: str,
     timeout_ms: int = 10_000,
+    *,
+    conn: aioredis.Redis | None = None,
 ) -> str | None:
     """Try to acquire a Redis-based distributed lock.
 
     Returns the lock value on success, None if already held.
     """
-    conn = await get_redis()
+    if conn is None:
+        conn = await get_redis()
     lock_value = str(uuid.uuid4())
     acquired = await conn.set(key, lock_value, nx=True, px=timeout_ms)
     if not acquired:
@@ -56,9 +64,10 @@ async def acquire_lock(
     return lock_value
 
 
-async def release_lock(key: str, lock_value: str) -> None:
-    """Release a distributed lock only if we still own it."""
-    conn = await get_redis()
-    current = await conn.get(key)
-    if current == lock_value:
-        await conn.delete(key)
+async def release_lock(
+    key: str, lock_value: str, *, conn: aioredis.Redis | None = None,
+) -> None:
+    """Atomically release a distributed lock only if we still own it."""
+    if conn is None:
+        conn = await get_redis()
+    await conn.eval(_UNLOCK_SCRIPT, 1, key, lock_value)

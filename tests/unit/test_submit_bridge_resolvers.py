@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
+from fakeredis.aioredis import FakeRedis
 from graphql import GraphQLError
 
 import src.api.graphql.resolvers.submit_bridge as bridge
@@ -21,30 +22,6 @@ VOTE_END = datetime(2026, 12, 31, tzinfo=UTC)
 
 def _token(user_id: str = "user-7") -> str:
     return create_vote_token(user_id, VOTE_START, VOTE_END)
-
-
-class _FakeRedis:
-    def __init__(self):
-        self.store = {}
-
-    async def set(self, key, value, nx=False, px=None):
-        if nx and key in self.store:
-            return None
-        self.store[key] = value
-        return True
-
-    async def get(self, key):
-        return self.store.get(key)
-
-    async def delete(self, key):
-        self.store.pop(key, None)
-
-    async def incr(self, key):
-        self.store[key] = int(self.store.get(key, 0)) + 1
-        return self.store[key]
-
-    async def expire(self, key, ttl):
-        return True
 
 
 class _FakeService:
@@ -112,7 +89,7 @@ class _Info:
 def fake_env(monkeypatch):
     """统一替换 redis / db / Service;返回可注入的 fake service 容器。"""
     holder = {"service": _FakeService(), "active": True}
-    redis = _FakeRedis()
+    redis = FakeRedis(decode_responses=True)
 
     async def fake_get_redis_client():
         return redis
@@ -259,7 +236,7 @@ async def test_lock_released_after_success(fake_env):
     await bridge.SubmitBridgeMutation().submit_character_vote(
         info=_Info(), content=_character_content(_token("user-7"))
     )
-    assert "lock-submit-user-7" not in redis.store  # finally 释放
+    assert await redis.get("lock-submit-user-7") is None  # finally 释放
 
 
 @pytest.mark.asyncio
@@ -270,7 +247,7 @@ async def test_lock_released_after_value_error(fake_env):
         await bridge.SubmitBridgeMutation().submit_character_vote(
             info=_Info(), content=_character_content(_token("user-7"))
         )
-    assert "lock-submit-user-7" not in redis.store  # 异常路径也释放
+    assert await redis.get("lock-submit-user-7") is None  # 异常路径也释放
 
 
 # ── Query 测试 ──────────────────────────────────────────────────────────

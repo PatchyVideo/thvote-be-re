@@ -3,7 +3,8 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import logging
-from typing import Annotated, Optional, Set
+import os
+from typing import Annotated, Literal, Optional, Set
 
 from pydantic import Field, TypeAdapter, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -44,6 +45,9 @@ async def _load_nacos_config_async() -> None:
 # 可热更新的配置键集合（从 Nacos 加载时会动态更新）
 _hot_reloadable_keys: Set[str] = set()
 _nacos_loaded: bool = False
+# Read once before Nacos populates os.environ. Config-center changes must not
+# change the process's deployment environment or grant non-production opt-outs.
+_startup_app_environment = os.getenv("APP_ENVIRONMENT", "production")
 
 
 def _mark_reloadable_keys(keys: set[str]) -> None:
@@ -349,6 +353,18 @@ class Settings(BaseSettings):
     app_host: str = Field("0.0.0.0")
     app_port: int = Field(8000)
 
+    # 单联系方式的北京时间自然日发送额度（短信与邮箱共用配置口径）。
+    send_code_daily_contact_limit: int = Field(
+        10, ge=1, validation_alias="SEND_CODE_DAILY_CONTACT_LIMIT"
+    )
+    # 发码渠道日累计告警阈值；0 关闭告警但仍累计计数，不限制全站发送。
+    sms_daily_send_warning_threshold: int = Field(
+        50_000, ge=0, validation_alias="SMS_DAILY_SEND_WARNING_THRESHOLD"
+    )
+    email_daily_send_warning_threshold: int = Field(
+        50_000, ge=0, validation_alias="EMAIL_DAILY_SEND_WARNING_THRESHOLD"
+    )
+
     # 阿里云短信配置
     aliyun_pnvs_access_key_id: Optional[str] = Field(
         None, validation_alias="ALIYUN_PNVS_ACCESS_KEY_ID"
@@ -378,7 +394,7 @@ class Settings(BaseSettings):
         None, validation_alias="ALIYUN_PNVS_VALID_TIME"
     )
     aliyun_pnvs_interval: Optional[int] = Field(
-        None, validation_alias="ALIYUN_PNVS_INTERVAL"
+        120, validation_alias="ALIYUN_PNVS_INTERVAL"
     )
     # 短信模板参数 JSON。``##code##`` 是 PNVS 自动填充验证码的占位符。
     # 默认只含 code；若模板还有别的变量（如有效期 min），需在此提供匹配的 JSON，
@@ -422,9 +438,13 @@ class Settings(BaseSettings):
         None, validation_alias="ALIYUN_DM_SMTP_PASSWORD"
     )
 
-    # 人机验证(阿里云验证码 2.0,B-043 / S-2)。默认开启(secure-by-default):
-    # 启动期会强制校验 AK/Secret/SceneId 齐全;仅开发/测试环境显式设
-    # ALIYUN_CAPTCHA_ENABLED=false 关闭(启动会打 WARNING)。
+    # 运行环境默认为生产；开发/测试必须明确声明才能关闭安全门。
+    app_environment: Literal["production", "development", "test"] = Field(
+        "production", validation_alias="APP_ENVIRONMENT"
+    )
+
+    # 人机验证(阿里云验证码 2.0,B-043 / S-2)。默认开启、失败时拒绝。
+    # 仅显式 development/test 环境才允许关闭或 fail-open。
     aliyun_captcha_enabled: bool = Field(
         True, validation_alias="ALIYUN_CAPTCHA_ENABLED"
     )
@@ -442,8 +462,8 @@ class Settings(BaseSettings):
         None, validation_alias="ALIYUN_CAPTCHA_SCENE_ID_SEND_CODE"
     )
     # 阿里云侧服务异常时的策略:closed=拒绝发码(默认,防"打挂验证码就能刷"),
-    # open=放行(仅限确认阿里云大面积故障时人工临时切换)。
-    aliyun_captcha_fail_mode: str = Field(
+    # open=放行(仅 development/test 环境可用)。
+    aliyun_captcha_fail_mode: Literal["closed", "open"] = Field(
         "closed", validation_alias="ALIYUN_CAPTCHA_FAIL_MODE"
     )
 
@@ -467,6 +487,45 @@ class Settings(BaseSettings):
         return self.database.db_echo
 
 
+def validate_captcha_security(settings: Settings) -> None:
+    """Reject unsafe production CAPTCHA configuration before publishing it."""
+    if settings.app_environment == "production":
+        if not settings.aliyun_captcha_enabled:
+            raise RuntimeError(
+                "Startup security gate failed: ALIYUN_CAPTCHA_ENABLED "
+                "must be true in production."
+            )
+        if settings.aliyun_captcha_fail_mode != "closed":
+            raise RuntimeError(
+                "Startup security gate failed: ALIYUN_CAPTCHA_FAIL_MODE "
+                "must be closed in production."
+            )
+
+    if settings.aliyun_captcha_enabled:
+        missing = [
+            name
+            for name, value in (
+                ("ALIYUN_CAPTCHA_ACCESS_KEY_ID", settings.aliyun_captcha_access_key_id),
+                (
+                    "ALIYUN_CAPTCHA_ACCESS_KEY_SECRET",
+                    settings.aliyun_captcha_access_key_secret,
+                ),
+                (
+                    "ALIYUN_CAPTCHA_SCENE_ID_SEND_CODE",
+                    settings.aliyun_captcha_scene_id_send_code,
+                ),
+            )
+            if not (value and value.strip())
+        ]
+        if missing:
+            raise RuntimeError(
+                "Startup security gate failed: ALIYUN_CAPTCHA_ENABLED=true "
+                f"but required settings are missing: {', '.join(missing)}. "
+                "Configure Aliyun Captcha credentials or explicitly disable "
+                "CAPTCHA in a development/test environment."
+            )
+
+
 # 缓存的设置实例
 _settings_instance: Optional[Settings] = None
 
@@ -478,7 +537,7 @@ def get_settings() -> Settings:
         if not _nacos_loaded:
             _load_nacos_sync()
             _nacos_loaded = True
-        _settings_instance = Settings()
+        _settings_instance = Settings(APP_ENVIRONMENT=_startup_app_environment)
     return _settings_instance
 
 
@@ -490,7 +549,9 @@ def reload_settings() -> Settings:
     对于需要完全重启的配置（如 JWT 算法变更），需要重启应用。
     """
     global _settings_instance
-    _settings_instance = Settings()
+    new_settings = Settings(APP_ENVIRONMENT=_startup_app_environment)
+    validate_captcha_security(new_settings)
+    _settings_instance = new_settings
     logger.info("Settings reloaded")
     return _settings_instance
 
@@ -506,7 +567,8 @@ def reload_from_env(keys: set[str]) -> Settings:
         重新加载后的 Settings 实例
     """
     global _settings_instance
-    new_settings = Settings()
+    new_settings = Settings(APP_ENVIRONMENT=_startup_app_environment)
+    validate_captcha_security(new_settings)
     _settings_instance = new_settings
     logger.info("Partial settings reloaded for keys: %s", keys)
     return new_settings

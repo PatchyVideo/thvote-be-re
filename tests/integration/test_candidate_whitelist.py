@@ -65,6 +65,10 @@ async def unlock_gate(svc: SubmitService, vote_id: str) -> None:
     )
 
     await seed_structure(svc.submit_dao.session)
+    from src.db_model.user import User
+    if await svc.submit_dao.session.get(User, vote_id) is None:
+        svc.submit_dao.session.add(User(id=vote_id))
+        await svc.submit_dao.session.commit()
     qsvc = QuestionnaireService(QuestionnaireDAO(svc.submit_dao.session))
     await qsvc.submit_answers(vote_id, VOTE_YEAR, [answer(), answer(
         questionnaire_id=OTHER_QN, group_id=OTHER_GROUP,
@@ -93,7 +97,9 @@ async def test_legacy_old_id_accepted(session):
     await seed_candidates(session)
     svc = SubmitService(SubmitDAO(session))
     await unlock_gate(svc, "u-old")
-    assert await svc.submit_character(_chars("u-old", [CHAR_OLD_ID])) > 0
+    first = await svc.submit_character(_chars("u-old", [CHAR_OLD_ID]))
+    assert first > 0
+    assert await svc.submit_character(_chars("u-old", [str(CHAR_CANDIDATE)])) == first
 
 
 @pytest.mark.asyncio

@@ -7,6 +7,8 @@ from src.db_model.questionnaire_def import (
 
 
 async def _seed(session):
+    from src.db_model.user import User
+    session.add_all(User(id=uid) for uid in ("u1", "u2", "v-empty"))
     session.add(QuestionnaireDef(
         id=1, key="main_required", title="必填", introduction="",
         category="main", required=True, order=1,
@@ -84,8 +86,12 @@ async def test_invalidated_batches_gate_feed_history_and_resubmit(session):
     from src.db_model.questionnaire_def import PaperAnswer
 
     await _seed(session)
-    await session.execute(update(QuestionDef).where(QuestionDef.id == 100).values(code="11011"))
-    await session.execute(update(OptionDef).where(OptionDef.id == 1000).values(code="1101101"))
+    await session.execute(
+        update(QuestionDef).where(QuestionDef.id == 100).values(code="11011")
+    )
+    await session.execute(
+        update(OptionDef).where(OptionDef.id == 1000).values(code="1101101")
+    )
     await session.commit()
     svc = QuestionnaireService(QuestionnaireDAO(session))
     compute = ComputeDAO(session)
@@ -96,7 +102,7 @@ async def test_invalidated_batches_gate_feed_history_and_resubmit(session):
          "input": "回答"},
     ]
     await svc.submit_answers("u1", 12, answers)
-    await svc.submit_answers("u1", 12, answers)
+    await svc.submit_answers("u1", 12, [{**answers[0]}, {**answers[1], "input": "修改"}])
     await svc.submit_answers("u1", 11, answers)
     await session.execute(update(PaperAnswer).where(
         PaperAnswer.vote_id == "u1", PaperAnswer.vote_year == 12,
@@ -112,7 +118,9 @@ async def test_invalidated_batches_gate_feed_history_and_resubmit(session):
     assert await svc.is_complete("u1", 11) is True
     assert await compute.load_questionnaire_votes(12) == []
     assert await compute.load_questionnaire_history(12) == []
-    assert await compute.load_questionnaire_completion(12) == {"main_required": set(), "extra": set()}
+    assert await compute.load_questionnaire_completion(12) == {
+        "main_required": set(), "extra": set(),
+    }
 
     await session.execute(update(PaperAnswer).where(
         PaperAnswer.vote_year == 12, PaperAnswer.attempt == 2,
@@ -123,7 +131,9 @@ async def test_invalidated_batches_gate_feed_history_and_resubmit(session):
     await session.commit()
     assert await svc.is_complete("u1", 12) is True
     assert [row[2] for row in await compute.load_questionnaire_history(12)] == [2]
-    assert dict(await compute.load_questionnaire_votes(12))["u1"][0]["answer"] == ["1101101"]
+    assert dict(await compute.load_questionnaire_votes(12))["u1"][0]["answer"] == [
+        "1101101"
+    ]
     assert (await compute.load_questionnaire_completion(12))["extra"] == {"u1"}
 
     # A new legal submission is effective even after the previous latest was voided.
@@ -154,10 +164,16 @@ async def test_resubmit_appends_batch_and_reads_latest(session):
     from src.apps.questionnaire.dao import QuestionnaireDAO
     from src.db_model.questionnaire_def import PaperAnswer
 
+    from src.db_model.user import User
+    session.add(User(id="v1"))
+    await session.commit()
     dao = QuestionnaireDAO(session)
     await dao.replace_answers(
         "v1", 12, [_row(group_id=1, opts=[11]), _row(group_id=2, opts=[21])]
     )
+    await dao.replace_answers(
+        "v1", 12, [_row(group_id=2, opts=[21]), _row(group_id=1, opts=[11])]
+    )  # identical state in different array order
     await dao.replace_answers("v1", 12, [_row(group_id=1, opts=[12])])  # 撤掉组2
 
     all_rows = (await session.execute(select(PaperAnswer))).scalars().all()

@@ -3,7 +3,9 @@
 from datetime import datetime, timezone
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from src.apps.submit.metadata import normalize_device_id, normalize_fill_duration
 
 
 def utcnow() -> datetime:
@@ -19,6 +21,21 @@ class SubmitMetadata(BaseModel):
     additional_fingreprint: str | None = None
     fill_duration_ms: int | None = None
     client_env: dict | None = None
+
+    @field_validator("additional_fingreprint", mode="before")
+    @classmethod
+    def validate_device_id(cls, value: object) -> str | None:
+        return normalize_device_id(value)
+
+    @field_validator("fill_duration_ms", mode="before")
+    @classmethod
+    def validate_fill_duration(cls, value: object) -> int | None:
+        return normalize_fill_duration(value)
+
+    @field_validator("client_env", mode="before")
+    @classmethod
+    def validate_client_env(cls, value: object) -> dict | None:
+        return value if isinstance(value, dict) else None
 
 
 class CharacterSubmit(BaseModel):

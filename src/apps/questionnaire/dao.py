@@ -1,11 +1,13 @@
 """Questionnaire domain DAO — structure tables + paper_answer."""
 from __future__ import annotations
 
+from collections import Counter
 from datetime import datetime
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.apps.submit.locking import lock_active_voter
 from src.db_model.questionnaire_def import (
     OptionDef,
     PaperAnswer,
@@ -99,13 +101,42 @@ class QuestionnaireDAO:
         历史批次保留供审计/趋势分析,读方(get_answers/load_questionnaire_votes)
         经 latest_batch 只取最新批。
         """
+        await lock_active_voter(self.session, vote_id)
+        # Latest snapshot only, including voided batches so attempts remain monotonic.
         prev = (await self.session.execute(
             select(func.max(PaperAnswer.attempt)).where(
                 PaperAnswer.vote_id == vote_id,
                 PaperAnswer.vote_year == vote_year,
             )
-        )).scalar_one_or_none() or 0
-        attempt = prev + 1
+        )).scalar_one_or_none()
+        latest = (await self.session.scalars(
+            select(PaperAnswer).where(
+                PaperAnswer.vote_id == vote_id,
+                PaperAnswer.vote_year == vote_year,
+                PaperAnswer.attempt == prev,
+            ).execution_options(populate_existing=True)
+        )).all()
+
+        def content(row: dict) -> tuple:
+            return (
+                row["questionnaire_id"], row["group_id"],
+                row.get("active_question_id"),
+                tuple(sorted(row.get("selected_option_ids") or [])),
+                row.get("input_text") or "",
+            )
+
+        if latest and not any(row.invalidated for row in latest):
+            try:
+                unchanged = Counter(map(content, rows)) == Counter(
+                    content(_row_to_dict(r)) for r in latest
+                )
+            except (TypeError, ValueError):
+                # Legacy malformed rows must not prevent a valid resubmission.
+                unchanged = False
+            if unchanged:
+                await self.session.commit()
+                return len(rows)
+        attempt = (prev or 0) + 1
         for r in rows:
             self.session.add(
                 PaperAnswer(
@@ -122,7 +153,7 @@ class QuestionnaireDAO:
             select(PaperAnswer).where(
                 PaperAnswer.vote_id == vote_id,
                 PaperAnswer.vote_year == vote_year,
-            )
+            ).execution_options(populate_existing=True)
         )).scalars().all()
         batch = effective_latest_batch(rows) if effective else latest_batch(rows)
         return [_row_to_dict(r) for r in batch]

@@ -27,7 +27,9 @@ async def client(session_maker):
         _env_file=None, admin_secret="test-admin-secret", vote_year=12,
         admin_allowed_ips=[],
     )
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
         yield ac
 
 
@@ -56,10 +58,14 @@ async def seed(session):
 
 @pytest.mark.asyncio
 async def test_latest_list_filter_detail_and_whole_batch_toggle(client, session):
+    from src.db_model.user import User
+    session.add_all([User(id="u1"), User(id="u2")])
     rows = await seed(session)
     dao = QuestionnaireDAO(session)
     await dao.replace_answers("u1", 12, rows)
-    await dao.replace_answers("u1", 12, rows)
+    await dao.replace_answers(
+        "u1", 12, [{**rows[0]}, {**rows[1], "input_text": "更新留言"}]
+    )
     await dao.replace_answers("u1", 11, rows)
     await dao.replace_answers("u2", 12, rows)
 
@@ -74,7 +80,9 @@ async def test_latest_list_filter_detail_and_whole_batch_toggle(client, session)
     assert answer["question_content"] == "喜欢的季节"
     assert answer["selected_options"] == [{"id": 1000, "content": "春天"}]
 
-    changed = await client.patch(BASE + "/12/u1/2", headers=HEADERS, json={"invalidated": True})
+    changed = await client.patch(
+        BASE + "/12/u1/2", headers=HEADERS, json={"invalidated": True}
+    )
     assert changed.status_code == 200
     assert changed.json()["affected_rows"] == 2
     valid = (await client.get(BASE + "?invalidated=false", headers=HEADERS)).json()
@@ -90,9 +98,12 @@ async def test_latest_list_filter_detail_and_whole_batch_toggle(client, session)
         ).where(PaperAnswer.vote_id == "u1"))).all()
     assert sum(bool(r.invalidated) for r in flags) == 2
     assert all(not r.invalidated for r in flags if r.vote_year == 11 or r.attempt == 1)
-    restored = await client.patch(BASE + "/12/u1/2", headers=HEADERS, json={"invalidated": False})
+    restored = await client.patch(
+        BASE + "/12/u1/2", headers=HEADERS, json={"invalidated": False}
+    )
     assert restored.status_code == 200
-    assert (await client.get(BASE + "?vote_id=u1", headers=HEADERS)).json()["items"][0]["eligible"] is True
+    response = await client.get(BASE + "?vote_id=u1", headers=HEADERS)
+    assert response.json()["items"][0]["eligible"] is True
 
 
 @pytest.mark.asyncio
@@ -121,4 +132,6 @@ async def test_orphaned_answers_and_legacy_batch_are_manageable(client, session)
 async def test_answer_admin_requires_admin(client):
     assert (await client.get(BASE)).status_code == 403
     assert (await client.get(BASE + "/12/u1")).status_code == 403
-    assert (await client.patch(BASE + "/12/u1/1", json={"invalidated": True})).status_code == 403
+    assert (await client.patch(
+        BASE + "/12/u1/1", json={"invalidated": True}
+    )).status_code == 403

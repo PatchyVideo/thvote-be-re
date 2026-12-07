@@ -5,13 +5,16 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import timedelta
 from typing import Optional
 
-from sqlalchemy import Date, func, or_, select, union_all
+from sqlalchemy import Date, case, func, or_, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.apps.admin.monitor.scoring import AccountFeatures
+from src.apps.admin.monitor.scoring import (
+    INSTANT_VOTE_SECONDS,
+    AccountFeatures,
+)
 from src.common.config import get_settings
 from src.db_model.raw_submit import (
     RawCharacterSubmit,
@@ -202,108 +205,124 @@ class MonitorDAO:
     async def candidate_vote_ids(
         self, cluster_min: int, fast_fill_ms: int, cap: int
     ) -> list[str]:
-        """只挑已命中廉价 SQL 信号的账号(在大组里 / 首投过快 / 无 client_env),
-        避免给全部投票人算分。结果去重、封顶(封顶记日志,见 service)。"""
-        big_ips = [g["key"] for g in await self.ip_groups(cluster_min, cap)]
-        big_devs = [g["key"] for g in await self.device_groups(cluster_min, cap)]
-        vote_ids: set[str] = set()
-        for m in _MODELS:
-            conds = [
-                (m.fill_duration_ms.isnot(None)) & (m.fill_duration_ms < fast_fill_ms),
-                m.client_env.is_(None),
-            ]
-            if big_ips:
-                conds.append(m.user_ip.in_(big_ips))
-            if big_devs:
-                conds.append(m.additional_fingreprint.in_(big_devs))
-            stmt = select(func.distinct(m.vote_id)).where(
-                m.vote_year == self.vote_year, or_(*conds),
-            ).limit(cap)
-            vote_ids.update(r[0] for r in (await self.session.execute(stmt)).all())
-            if len(vote_ids) >= cap:
-                break
-        return list(vote_ids)[:cap]
+        return [vid for vid, _ in await self.candidate_features(
+            cluster_min, fast_fill_ms, cap=cap
+        )]
+
+    async def candidate_features(
+        self, cluster_min: int, fast_fill_ms: int, *, cap: int | None = None,
+    ) -> list[tuple[str, AccountFeatures]]:
+        """跨类别聚合全部已启用信号，仅返回需要评分的候选。"""
+        return await self._account_feature_rows(
+            cluster_min=cluster_min, fast_fill_ms=fast_fill_ms, cap=cap
+        )
 
     async def account_features(self, vote_id: str) -> AccountFeatures:
-        # 各类别最小首投耗时 + 是否有 client_env/ua + ua 是否脚本特征
-        min_fill: Optional[int] = None
-        has_env = False
-        ua_scripted = False
-        first_vote_ts: Optional[datetime] = None
-        for m in _MODELS:
-            stmt = select(
-                m.fill_duration_ms, m.client_env, m.created_at
-            ).where(m.vote_year == self.vote_year, m.vote_id == vote_id)
-            for fill, env, ts in (await self.session.execute(stmt)).all():
-                if fill is not None and (min_fill is None or fill < min_fill):
-                    min_fill = fill
-                if env:
-                    ua = str((env or {}).get("ua", "")).lower()
-                    if ua:
-                        has_env = True  # 有 env 且有 ua 才算"像真人浏览器"
-                        if any(k in ua for k in _SCRIPTED_UA_MARKERS):
-                            ua_scripted = True
-                if ts is not None and (first_vote_ts is None or ts < first_vote_ts):
-                    first_vote_ts = ts
+        rows = await self._account_feature_rows(vote_id=vote_id)
+        if rows:
+            return rows[0][1]
+        return AccountFeatures(None, False, False, None, 0, 0, False)
 
-        seconds: Optional[float] = None
-        reg = (await self.session.execute(
-            select(User.register_date).where(User.id == vote_id)
-        )).scalar_one_or_none()
-        if reg is not None and first_vote_ts is not None:
-            try:
-                seconds = (first_vote_ts - reg).total_seconds()
-            except (TypeError, ValueError):
-                seconds = None
+    async def _account_feature_rows(
+        self, *, cluster_min: int = 0, fast_fill_ms: int = 0,
+        vote_id: str | None = None, cap: int | None = None,
+    ) -> list[tuple[str, AccountFeatures]]:
+        sqlite = self.session.get_bind().dialect.name == "sqlite"
 
-        ip_size = await self._max_group_size("user_ip", vote_id)
-        dev_size = await self._max_group_size("additional_fingreprint", vote_id)
-
-        return AccountFeatures(
-            min_fill_duration_ms=min_fill,
-            has_client_env=has_env,
-            ua_is_scripted=ua_scripted,
-            seconds_register_to_first_vote=seconds,
-            max_ip_group_size=ip_size,
-            max_device_group_size=dev_size,
-            # 跨账号 payload 雷同检测较贵,初版不算(恒 False),留作后续信号。
-            has_duplicate_payload=False,
-        )
-
-    async def _max_group_size(self, col: str, vote_id: str) -> int:
-        """该账号所在的各 IP/设备组各自的规模(不同账号数),取其中最大的一个。
-
-        注意:不能把该账号所在的所有 key 合并成一个 IN(...) 后一次性数 distinct
-        vote_id —— 那样数出来的是这些组的 UNION(并集),会把账号自己"跨组搭桥"
-        的规模也算进去,虚高。必须按 key 分别 GROUP BY 计数,再取 max()。
-        """
-        keys_sub = union_all(*[
-            select(getattr(m, col).label("key")).where(
-                m.vote_year == self.vote_year, m.vote_id == vote_id,
+        def raw_rows(model):
+            ua = model.client_env["ua"].as_string()
+            # 仅非空字符串 UA 是有效浏览器环境；兼容历史空值和缺字段。
+            ua_type = (
+                func.json_type(model.client_env, "$.ua") == "text" if sqlite
+                else func.json_typeof(model.client_env["ua"]) == "string"
             )
-            for m in _MODELS
-        ]).subquery()
-        key_conds = [keys_sub.c.key.isnot(None)]
-        if col == "user_ip":
-            # 同 _groups:"<unknown>" 是抓取失败兜底值,不是真实分组依据。
-            key_conds.append(keys_sub.c.key != "<unknown>")
-        keys = [r[0] for r in (await self.session.execute(
-            select(func.distinct(keys_sub.c.key)).where(*key_conds)
-        )).all()]
-        if not keys:
-            return 0
-        all_sub = union_all(*[
-            select(getattr(m, col).label("key"), m.vote_id.label("vote_id"))
-            .where(m.vote_year == self.vote_year)
-            for m in _MODELS
-        ]).subquery()
-        stmt = (
-            select(func.count(func.distinct(all_sub.c.vote_id)).label("n"))
-            .where(all_sub.c.key.in_(keys))
-            .group_by(all_sub.c.key)
+            valid_ua = case((ua_type, ua), else_="")
+            scripted = or_(*[
+                func.lower(valid_ua).contains(marker)
+                for marker in _SCRIPTED_UA_MARKERS
+            ])
+            return select(
+                model.vote_id.label("vote_id"),
+                model.created_at.label("ts"),
+                model.fill_duration_ms.label("fill"),
+                model.user_ip.label("ip"),
+                model.additional_fingreprint.label("dev"),
+                case((valid_ua != "", 1), else_=0).label("has_env"),
+                case((scripted, 1), else_=0).label("scripted"),
+            ).where(model.vote_year == self.vote_year)
+
+        raw = union_all(*(raw_rows(m) for m in _MODELS)).cte("monitor_raw")
+
+        def group_sizes(key, *, exclude_unknown: bool = False):
+            conditions = [key.isnot(None)]
+            if exclude_unknown:
+                conditions.append(key != "<unknown>")
+            return select(
+                key.label("key"),
+                func.count(func.distinct(raw.c.vote_id)).label("size"),
+            ).where(*conditions).group_by(key).subquery()
+
+        ips = group_sizes(raw.c.ip, exclude_unknown=True)
+        devices = group_sizes(raw.c.dev)
+        accounts = select(
+            raw.c.vote_id,
+            func.min(raw.c.ts).label("first_vote"),
+            func.min(raw.c.fill).label("min_fill"),
+            func.max(raw.c.has_env).label("has_env"),
+            func.max(raw.c.scripted).label("scripted"),
+            func.coalesce(func.max(ips.c.size), 0).label("ip_size"),
+            func.coalesce(func.max(devices.c.size), 0).label("device_size"),
+        ).select_from(
+            raw.outerjoin(ips, raw.c.ip == ips.c.key)
+            .outerjoin(devices, raw.c.dev == devices.c.key)
+        ).group_by(raw.c.vote_id).subquery()
+
+        stmt = select(accounts, User.register_date).outerjoin(
+            User, accounts.c.vote_id == User.id,
         )
-        sizes = [r.n for r in (await self.session.execute(stmt)).all()]
-        return max(sizes) if sizes else 0
+        if vote_id is not None:
+            stmt = stmt.where(accounts.c.vote_id == vote_id)
+        else:
+            if sqlite:
+                # SQLite 日期函数只保留毫秒精度；扩大预筛范围以避免
+                # 阈值附近误漏，最终评分使用 Python 的准确时间差。
+                instant = (
+                    (func.julianday(accounts.c.first_vote)
+                     - func.julianday(User.register_date)) * 86400
+                    < INSTANT_VOTE_SECONDS + 0.002
+                )
+            else:
+                instant = (
+                    accounts.c.first_vote
+                    < User.register_date + timedelta(seconds=INSTANT_VOTE_SECONDS)
+                )
+            stmt = stmt.where(or_(
+                accounts.c.min_fill < fast_fill_ms,
+                accounts.c.has_env == 0,
+                accounts.c.scripted == 1,
+                instant,
+                accounts.c.ip_size >= cluster_min,
+                accounts.c.device_size >= cluster_min,
+            ))
+        stmt = stmt.order_by(accounts.c.vote_id)
+        if cap is not None:
+            stmt = stmt.limit(cap)
+
+        output = []
+        for row in (await self.session.execute(stmt)).all():
+            seconds = None
+            if row.register_date is not None and row.first_vote is not None:
+                seconds = (row.first_vote - row.register_date).total_seconds()
+            output.append((row.vote_id, AccountFeatures(
+                min_fill_duration_ms=row.min_fill,
+                has_client_env=bool(row.has_env),
+                ua_is_scripted=bool(row.scripted),
+                seconds_register_to_first_vote=seconds,
+                max_ip_group_size=row.ip_size,
+                max_device_group_size=row.device_size,
+                has_duplicate_payload=False,  # 尚未启用。
+            )))
+        return output
 
     # ── 处置动作（更新标记，不触发重新计票）──────────────────────────────────
     async def set_invalidated(

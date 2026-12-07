@@ -21,6 +21,7 @@
 
 | 项目 | 要求与说明 |
 | --- | --- |
+| **运行环境** | `APP_ENVIRONMENT=production`（默认），测试部署写入 `test`，生产部署写入 `production`，Compose 透传到容器；该启动环境标记不由 Nacos 覆盖。 |
 | **后端监听端口隔离** | 宿主机 `18000` 仅绑定 `127.0.0.1` 或受控内网，公网流量只能经宿主 HTTPS 网关（TLS + HSTS）反代进入，禁止绕过 Nginx 明文直连 `:18000`。 |
 | **Redis 加固** | 启用 `requirepass` / ACL，不对外暴露端口，仅 `thvote-net` 内网可达。 |
 | **Nacos / R-Nacos 加固** | 保持鉴权开启、关闭无鉴权控制台；优先 TLS/内网隔离；**确认历史外泄过的测试 Nacos 口令已轮换**。 |
@@ -43,16 +44,23 @@
 ### 2. 人机验证（默认开启，缺凭据拒绝启动）
 | 键名 | 生产要求 | 说明 |
 | --- | --- | --- |
-| `ALIYUN_CAPTCHA_ENABLED` | **`true`**（代码默认即为 `true`） | 非生产环境才可显式设为 `false`；关闭会在启动日志打印 `SECURITY WARNING` |
-| `ALIYUN_CAPTCHA_FAIL_MODE` | **`closed`**（默认） | 阿里云异常时拒绝发码；仅确认大面积故障时才可人工临时切 `open` |
+| `ALIYUN_CAPTCHA_ENABLED` | **`true`**（默认） | 生产关闭时拒绝启动；显式声明非生产环境才可设为 `false` |
+| `ALIYUN_CAPTCHA_FAIL_MODE` | **`closed`**（默认） | 阿里云异常时拒绝发码；生产不允许 `open`，不安全的配置重载也会被拒绝 |
 | `ALIYUN_CAPTCHA_ACCESS_KEY_ID` / `SECRET` | 正式阿里云公用账号 RAM AK | **开启状态下缺失任意一项将直接阻止容器启动**（见 [验证码接入手册](../captcha-onboarding.md)） |
 | `ALIYUN_CAPTCHA_SCENE_ID_SEND_CODE` | 正式发码场景 ID | 同上，缺失拒绝启动 |
 
 ### 3. 短信与邮件发码
 | 键名 | 生产要求 | 说明 |
 | --- | --- | --- |
+| `SEND_CODE_DAILY_CONTACT_LIMIT` | 默认 10 | 单个规范化手机号或邮箱在北京时间自然日内可发送的次数，正整数；重发冷却固定为 120 秒。 |
+| `ALIYUN_PNVS_INTERVAL` | 默认 120 秒 | 阿里云短信服务重发间隔；应用侧仍统一执行 120 秒冷却。 |
+| `SMS_DAILY_SEND_WARNING_THRESHOLD` | 按预算设定，默认 50000 | 北京时间自然日内全站短信发送尝试量告警阈值；达到阈值记录一次 WARNING，不停止发送；0 关闭告警。 |
+| `EMAIL_DAILY_SEND_WARNING_THRESHOLD` | 按预算设定，默认 50000 | 同上，独立统计邮件发送量。 |
 | `ALIYUN_PNVS_*` | 正式短信签名、模板、RAM AK | 详见 [登录配置清单](../login-config-checklist.md) |
 | `ALIYUN_DM_*` | 正式发信域名、SMTP 账号与口令 | 同上 |
+
+发送量告警事件为 `verification_send_daily_threshold`，包含渠道、日期、累计尝试量和阈值，不含联系方式。
+运维按供应商实际计费单价和日预算换算各渠道的发送量阈值，并将该日志事件纳入值班通知；应用不因全站预算告警暂停认证。
 
 ### 4. 访问面与防刷护栏
 | 键名 | 生产要求 | 说明 |
