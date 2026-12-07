@@ -428,8 +428,12 @@ class ComputeDAO:
         *, overwrite: bool = False,
     ) -> int:
         await self._lock_final_ranking_year(vote_year, overwrite)
-        if not departments:
-            raise ResultNotComputedError("Recompute before archiving this snapshot")
+        for category in ("character", "music"):
+            if category not in departments:
+                raise ResultNotComputedError(f"Missing {category} snapshot")
+            ranking, _, tail = departments[category]
+            if not ranking and not tail:
+                raise ResultNotComputedError(f"Empty {category} archive")
         total = 0
         for category, (ranking, voters, tail) in departments.items():
             total += await self._replace_final_department(

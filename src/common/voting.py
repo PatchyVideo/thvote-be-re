@@ -24,10 +24,12 @@ def ensure_contact_changes_allowed() -> None:
         raise VoteWindowError("VOTE_CONTACT_LOCKED", details=403)
 
 
-def ensure_vote_write_allowed(payload: VoteTokenPayload) -> None:
+def ensure_vote_token_allowed(payload: VoteTokenPayload, *, writing: bool) -> None:
     settings = get_settings()
     if payload.vote_year != settings.vote_year:
         raise JWTValidationError("INVALID_TOKEN")
+    if not writing:
+        return
     if settings.vote_submissions_paused:
         raise VoteWindowError("VOTE_SUBMISSIONS_PAUSED", details=403)
     start, end = vote_window(settings)

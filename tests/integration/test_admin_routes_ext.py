@@ -235,7 +235,7 @@ async def test_finalize_requires_explicit_correction(
 
     prefix = "result:13:"
     await patch_redis.set(prefix + "archive_zero_tail", json.dumps({
-        "character": [[1, "first"]], "music": [],
+        "character": [[1, "first"]], "music": [[3, "song"]],
     }))
     for cat in ("chars", "musics", "cps"):
         await patch_redis.set(prefix + cat + ":ranking", "[]")
@@ -245,12 +245,20 @@ async def test_finalize_requires_explicit_correction(
                            headers={"X-Admin-Secret": admin_secret}) as client:
         assert (await client.post(url)).status_code == 200
         await patch_redis.set(prefix + "archive_zero_tail", json.dumps({
-            "character": [[2, "corrected"]], "music": [],
+            "character": [[2, "corrected"]], "music": [[3, "song"]],
         }))
+        valid_tail = await patch_redis.get(prefix + "archive_zero_tail")
+        for missing in ("character", "music"):
+            partial = json.loads(valid_tail)
+            partial[missing] = []
+            await patch_redis.set(prefix + "archive_zero_tail", json.dumps(partial))
+            assert (await client.post(url + "&overwrite=true")).status_code == 503
+        await patch_redis.set(prefix + "archive_zero_tail", valid_tail)
         rejected = await client.post(url)
         assert rejected.status_code == 409
         assert rejected.json()["detail"] == "RANKING_ALREADY_FINALIZED"
-        assert (await db_session.scalars(select(FinalRanking.name))).all() == ["first"]
+        names = await db_session.scalars(select(FinalRanking.name))
+        assert set(names) == {"first", "song"}
         assert (await client.post(url + "&overwrite=true")).status_code == 200
         names = await db_session.scalars(select(FinalRanking.name))
-        assert names.all() == ["corrected"]
+        assert set(names) == {"corrected", "song"}

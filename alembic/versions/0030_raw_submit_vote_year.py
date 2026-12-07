@@ -20,6 +20,15 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute(f"LOCK TABLE {', '.join(TABLES)} IN ACCESS EXCLUSIVE MODE")
+    for table in TABLES:
+        op.execute(f"""
+            DO $$ BEGIN
+                IF EXISTS (SELECT 1 FROM {table} WHERE vote_year IS NOT NULL) THEN
+                    RAISE EXCEPTION 'Cannot downgrade: year-scoped ballots in {table}';
+                END IF;
+            END $$;
+        """)
     for table in TABLES:
         op.drop_index(f"idx_{table}_year_vote_created", table_name=table)
         op.create_index(f"idx_{table}_vote_created", table,

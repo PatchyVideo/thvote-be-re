@@ -561,3 +561,27 @@ async def test_nomination_routes_share_slots_and_remove_withdrawn_approvals(
     monkeypatch.setattr(settings, "vote_year", settings.vote_year + 1)
     result = await client.post("/api/v1/get-dojin/", json={"vote_token": _make_vote_token(voter)})
     assert result.json()["dojins"] == []
+
+
+@pytest.mark.asyncio
+async def test_old_vote_token_cannot_read_ballots(client, monkeypatch):
+    from src.common.config import get_settings
+    from src.common.security.jwt import create_session_token
+
+    token = _make_vote_token()
+    monkeypatch.setattr(get_settings(), "vote_year", 2027)
+    response = await client.post("/api/v1/get-character/", json={"vote_token": token})
+    assert response.status_code == 401
+    assert response.json()["detail"] == "INVALID_TOKEN"
+    response = await client.post("/graphql", json={
+        "query": """query($t: String!) {
+            getSubmitCharacterVote(voteToken: $t) { characters { id } }
+        }""", "variables": {"t": token},
+    })
+    assert response.json()["errors"][0]["extensions"]["error_kind"] == "INVALID_TOKEN"
+    response = await client.post("/user-token-status", json={
+        "user_token": create_session_token("user-test-001"), "vote_token": token,
+    })
+    assert response.json() == {
+        "status": "valid", "voting_status": None, "papers_json": None,
+    }

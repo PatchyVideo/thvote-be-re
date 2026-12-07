@@ -84,6 +84,7 @@ async def _seed_data(session: AsyncSession) -> None:
     task-6-brief.md 的 CRITICAL BEHAVIORAL INVARIANT)。
     """
     await seed_voteables_from_snapshot(session, "character", 2026)
+    await seed_voteables_from_snapshot(session, "music", 2026)
     wl = await load_whitelist_db(session, "character", 2026)
     id1 = sorted(wl.ids)[0]
     id1_old = wl.get(id1).old_id
@@ -230,6 +231,7 @@ async def test_trend_is_net_delta_with_edit_history(session, fake_redis, setting
     可见;且每个实体全桶净和 == 终榜 vote_count(核心不变量)。
     """
     await seed_voteables_from_snapshot(session, "character", 2026)
+    await seed_voteables_from_snapshot(session, "music", 2026)
     wl = await load_whitelist_db(session, "character", 2026)
     id1, id2 = sorted(wl.ids)[0], sorted(wl.ids)[1]
     session.add_all([
@@ -295,7 +297,10 @@ async def test_finalize_tied_ranking_and_reordered_snapshot(session, fake_redis,
     from src.db_model.candidate import FinalRanking
 
     await seed_voteables_from_snapshot(session, "character", 2026)
+    await seed_voteables_from_snapshot(session, "music", 2026)
     wl = await load_whitelist_db(session, "character", 2026)
+    music = await load_whitelist_db(session, "music", 2026)
+    total = len(wl.entries) + len(music.entries)
     a, b = sorted(wl.ids)[:2]
     session.add(RawCharacterSubmit(
         vote_year=2026, vote_id="v", attempt=1,
@@ -307,10 +312,11 @@ async def test_finalize_tied_ranking_and_reordered_snapshot(session, fake_redis,
     compute = ComputeService(dao, fake_redis, settings)
     admin = AdminService(compute, dao)
     await compute.compute_all(2026)
-    assert await admin.finalize_ranking(2026) == len(wl.entries)
-    entries = (await session.execute(
-        select(FinalRanking).order_by(FinalRanking.rank)
-    )).scalars().all()
+    assert await admin.finalize_ranking(2026) == total
+    characters = select(FinalRanking).where(
+        FinalRanking.category == "character"
+    ).order_by(FinalRanking.rank)
+    entries = (await session.scalars(characters)).all()
     assert [e.rank for e in entries] == list(range(1, len(wl.entries) + 1))
     assert [e.display_rank for e in entries[:2]] == [1, 1]
     assert {e.display_rank for e in entries[2:]} == {3}
@@ -339,10 +345,8 @@ async def test_finalize_tied_ranking_and_reordered_snapshot(session, fake_redis,
     from src.apps.result.compute_dao import RankingAlreadyFinalized
     with pytest.raises(RankingAlreadyFinalized):
         await admin.finalize_ranking(2026)
-    assert await admin.finalize_ranking(2026, overwrite=True) == len(wl.entries)
-    entries = (await session.execute(
-        select(FinalRanking).order_by(FinalRanking.rank)
-    )).scalars().all()
+    assert await admin.finalize_ranking(2026, overwrite=True) == total
+    entries = (await session.scalars(characters)).all()
     assert entries[0].voteable_id == wl.get(b).voteable_id
     assert len(entries) == len(wl.entries)
     assert entries[0].vote_percentage == 1.0
@@ -371,13 +375,26 @@ async def test_archive_legacy_entries_resolves_known_id_and_keeps_unknown_nullab
 
 
 @pytest.mark.asyncio
-async def test_compute_releases_own_lock_on_error(session, fake_redis, settings):
+@pytest.mark.parametrize("only_department", ["character", "music"])
+async def test_compute_rejects_partial_candidates(
+    session, fake_redis, settings, only_department,
+):
     # Empty whitelist makes the normal compute pipeline fail before publishing.
     from src.common.exceptions import AppException
 
+    await seed_voteables_from_snapshot(session, only_department, 2026)
     with pytest.raises(AppException, match="WHITELIST_EMPTY"):
         await ComputeService(ComputeDAO(session), fake_redis, settings).compute_all(2026)
-    assert not await fake_redis.exists("compute_lock:2026")
+    assert not await fake_redis.exists("compute_lock:2026", "result:2026:global_stats")
+
+
+@pytest.mark.asyncio
+async def test_historical_compute_rejected_before_redis(session, fake_redis, settings):
+    from src.common.exceptions import AppException
+
+    with pytest.raises(AppException, match="VOTE_YEAR_WINDOW_UNAVAILABLE"):
+        await ComputeService(ComputeDAO(session), fake_redis, settings).compute_all(11)
+    assert await fake_redis.dbsize() == 0
 
 
 @pytest.mark.asyncio

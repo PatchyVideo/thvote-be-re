@@ -782,10 +782,8 @@ URL 仅允许 `http(s)` 且 ≤ 2048；character 忽略 `music_url` / `include`�
 
 #### `POST /admin/compute-results`
 
-```typescript
-// Request: { "vote_year": 2025 }
-// Response: { "ok": true, "vote_year": 2025, "duration_seconds": 3.5, "counts": { ... } }
-```
+查询参数 `vote_year` 默认当前届。非当前届没有独立的时间窗口，返回 422 `VOTE_YEAR_WINDOW_UNAVAILABLE`；
+角色或音乐任一部门没有有效候选时返回 500 `WHITELIST_EMPTY`，不发布新快照。
 
 #### `GET /admin/ranking/preview`
 
@@ -798,7 +796,7 @@ Query: category?, vote_year?
 
 查询参数：`vote_year`（默认当前届）、`overwrite`（默认 false）。成功返回
 `{"vote_year": 12, "saved": 150}`。该届已存在归档时默认 409 `RANKING_ALREADY_FINALIZED`；
-更正须显式 `overwrite=true`，使用整届同一份快照。缺少完整计票快照返回 503 `RESULT_NOT_COMPUTED`。
+更正须显式 `overwrite=true`，使用整届同一份快照。缺少完整计票快照或角色／音乐任一部门无归档行（含零票候选）时返回 503 `RESULT_NOT_COMPUTED`。
 
 ### 9.7 安全监控
 

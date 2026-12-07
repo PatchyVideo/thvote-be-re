@@ -1,4 +1,4 @@
-"""排名查询契约桥行为集成测:voteYear 回落 / 高级搜索筛选子集重算 / 未计算错误 / CP 适配。
+"""排名查询契约桥行为集成测:指定届次隔离 / 高级搜索筛选子集重算 / 未计算错误 / CP 适配。
 
 session 用 tests/integration/conftest.py 的共享 fixture;fake_redis/settings
 照抄 tests/integration/test_result_compute.py 顶部。用真实白名单 id 起
@@ -98,13 +98,14 @@ async def _seed_and_compute(session: AsyncSession, fake_redis, settings) -> None
     """两个真实白名单角色 + 三条角色投票 + 两组 CP 投票(2 人/3 人各一) + 一条
     性别问卷答案 -> compute_all 落 Redis(2026)。
 
-    落到 result:2026:*;result:11:* 故意留空,用于验证 voteYear 回落行为。
+    落到 result:2026:*;result:11:* 故意留空,用于验证指定届次隔离行为。
 
     白名单先走 Task 4 导入通道种子进 DB（seed_voteables_from_snapshot，
     dogfooding scripts/whitelist_to_import.convert）——Task 6 起
     compute_service 只读 DB 白名单，不再读 JSON 快照。
     """
     await seed_voteables_from_snapshot(session, "character", 2026)
+    await seed_voteables_from_snapshot(session, "music", 2026)
     wl = await load_whitelist_db(session, "character", 2026)
     id1, id2, id3 = sorted(wl.ids)[:3]
     session.add_all([
@@ -234,15 +235,11 @@ async def test_query_character_ranking_returns_entries(gql_schema) -> None:
 
 
 @pytest.mark.asyncio
-async def test_query_character_ranking_vote_year_fallback(gql_schema) -> None:
-    """前端硬编码 voteYear: 11(该年无计算数据) -> 回落 settings.vote_year(2026) 仍有数据。"""
+async def test_missing_requested_year_never_uses_current_ranking(gql_schema) -> None:
     result = await gql_schema.execute(
         QUERY_CHARACTER_RANKING, variable_values={"voteYear": 11, "query": None}
     )
-    assert result.errors is None
-    ranking = result.data["queryCharacterRanking"]
-    assert len(ranking["entries"]) == 2
-    assert ranking["global"]["totalVotes"] == 3
+    assert result.errors[0].extensions["error_kind"] == "RESULT_NOT_COMPUTED"
 
 
 @pytest.mark.asyncio
@@ -274,7 +271,7 @@ async def test_query_character_ranking_with_query_filters_subset(
 async def test_query_character_ranking_not_computed_is_stable_and_leak_free(
     gql_schema_uncomputed,
 ) -> None:
-    """该年(含回落后的 settings.vote_year)确实没算过时:错误 kind 必须稳定
+    """该年(含默认届次)确实没算过时:错误 kind 必须稳定
     可辨识(不是 dao.py 里那条含年份/Redis key 的原始 message),且响应里不能
     出现内部 Redis key 布局(如 "result:2026:chars:ranking")。"""
     result = await gql_schema_uncomputed.execute(

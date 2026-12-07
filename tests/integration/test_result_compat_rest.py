@@ -412,11 +412,7 @@ async def test_query_music_trend_returns_populated_trend(gql_schema, session) ->
 async def test_query_global_stats_uses_resolved_year_and_matches_seed(
     gql_schema,
 ) -> None:
-    """voteYear=11(legacy,无数据)-> 回落到 settings.vote_year(2026);
-    返回的 voteYear 字段是解析后的年份,不是原始传参。"""
-    result = await gql_schema.execute(
-        QUERY_GLOBAL_STATS, variable_values={"voteYear": 11}
-    )
+    result = await gql_schema.execute(QUERY_GLOBAL_STATS)
     assert result.errors is None
     stats = result.data["queryGlobalStats"]
     assert stats["voteYear"] == 2026

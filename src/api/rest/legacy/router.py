@@ -10,12 +10,15 @@ import logging
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.apps.submit.router import get_submit_service
+from src.apps.submit.dao import SubmitDAO
 from src.apps.submit.schemas import VotingStatus
 from src.apps.submit.service import SubmitService
 from src.apps.user.dao import UserDAO
 from src.apps.user.deps import get_user_dao
+from src.common.database import get_db_session
+from src.common.voting import ensure_vote_token_allowed
 from src.common.security import (
     JWTValidationError,
     decode_session_token,
@@ -54,7 +57,7 @@ class TokenStatusOutput(BaseModel):
 @router.post("/user-token-status", response_model=TokenStatusOutput)
 async def user_token_status(
     body: TokenStatusInputs,
-    service: SubmitService = Depends(get_submit_service),
+    session: AsyncSession = Depends(get_db_session),
     user_dao: UserDAO = Depends(get_user_dao),
 ) -> TokenStatusOutput:
     """Validate the session token; if valid, attach voting status + papers.
@@ -85,6 +88,7 @@ async def user_token_status(
         return out
     try:
         vote = decode_vote_token(body.vote_token)
+        ensure_vote_token_allowed(vote, writing=False)
     except JWTValidationError:
         # Logged in, but no usable vote token (e.g. outside the vote window).
         # Still "valid" — there is simply nothing to pre-fill.
@@ -93,6 +97,7 @@ async def user_token_status(
     if vote.user_id != session_payload.user_id:
         return out
 
+    service = SubmitService(SubmitDAO(session, vote.vote_year))
     voting_status = await service.get_voting_status(vote.user_id)
     out.voting_status = voting_status
     if voting_status.papers:

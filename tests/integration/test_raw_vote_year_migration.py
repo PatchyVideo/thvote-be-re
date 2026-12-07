@@ -6,7 +6,9 @@ from types import SimpleNamespace
 
 from alembic import command
 from alembic.config import Config
+import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from src.apps.result.compute_dao import ComputeDAO, RankingAlreadyFinalized
@@ -48,6 +50,15 @@ def test_raw_year_upgrade_downgrade_and_first_publication(local_pg, monkeypatch)
                      f"where indexname='idx_{table}_year_vote_created'")
         assert "(vote_year, vote_id, created_at DESC)" in index
         assert "UNIQUE" not in index
+    for table in tables:
+        field = "papers_json" if table == "raw_paper" else "payload"
+        sql(f"insert into {table}(vote_id, {field}, vote_year) "
+            "values ('scoped', '[]', 12)")
+        with pytest.raises(DBAPIError, match=f"year-scoped ballots in {table}"):
+            command.downgrade(cfg, parent)
+        assert sql("select version_num from alembic_version") == [target]
+        assert sql(f"select vote_year from {table} where vote_id='scoped'") == ["12"]
+        sql(f"delete from {table} where vote_id='scoped'")
     command.downgrade(cfg, parent)
     for table in tables:
         assert sql("select 1 from pg_indexes "
@@ -64,7 +75,8 @@ def test_raw_year_upgrade_downgrade_and_first_publication(local_pg, monkeypatch)
             async with AsyncSession(engine) as session:
                 try:
                     await ComputeDAO(session).save_final_rankings(
-                        13, {"character": ([], 0, [(1, name)])},
+                        13, {"character": ([], 0, [(1, name)]),
+                             "music": ([], 0, [(1, "song")])},
                     )
                     return name
                 except RankingAlreadyFinalized:
@@ -74,7 +86,7 @@ def test_raw_year_upgrade_downgrade_and_first_publication(local_pg, monkeypatch)
             winner, = [name for name in outcomes if name is not None]
             async with AsyncSession(engine) as session:
                 names = await session.scalars(select(FinalRanking.name))
-                assert list(names) == [winner]
+                assert set(names) == {winner, "song"}
         finally:
             await engine.dispose()
     asyncio.run(race())

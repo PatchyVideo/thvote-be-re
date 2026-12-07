@@ -55,6 +55,8 @@ class ComputeService:
 
     async def compute_all(self, vote_year: int) -> dict:
         """Run full computation pipeline for vote_year. Writes results to Redis."""
+        if vote_year != self.settings.vote_year:
+            raise AppException("VOTE_YEAR_WINDOW_UNAVAILABLE", details=422)
         lock_key = self._lock_key(vote_year)
         lock_token = uuid.uuid4().hex
         acquired = await self.redis.set(
@@ -119,10 +121,7 @@ class ComputeService:
                 self.dao.session, "character", vote_year)
             music_wl = await load_whitelist_db(
                 self.dao.session, "music", vote_year)
-            if not char_wl.entries and not music_wl.entries:
-                # 该年 candidate_* 一行都没有：不是"投票数据为空"这种正常
-                # 情况，是白名单/候选人配置压根没导入——继续跑只会算出一份
-                # 全员 dropped 的空结果，不如在这里明确报错。
+            if not char_wl.entries or not music_wl.entries:
                 raise AppException("WHITELIST_EMPTY", details=500)
 
             # Compute — gender 是"被指定为人口学轴心的那道问卷题"的分段，

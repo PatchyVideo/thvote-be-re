@@ -61,6 +61,8 @@ class AdminService:
             for category, ranking, stats in zip(
                 categories, snapshots[::2], snapshots[1::2], strict=True,
             ):
+                if category != "cp" and category not in zero_tail:
+                    continue
                 departments[category] = (
                     json.loads(ranking), json.loads(stats)["total_votes"],
                     zero_tail.get(category, []),

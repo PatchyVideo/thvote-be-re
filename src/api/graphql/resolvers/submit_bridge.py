@@ -64,7 +64,7 @@ from src.common.exceptions import (
 )
 from src.common.middleware.rate_limit import get_redis_client, rate_limit
 from src.common.security import JWTValidationError, VoteTokenPayload, decode_vote_token
-from src.common.voting import ensure_vote_write_allowed
+from src.common.voting import ensure_vote_token_allowed
 
 _SERVICE = "submit-handler"  # extensions.service,对齐旧 Rust 服务名
 
@@ -192,8 +192,7 @@ def _vote_claims(vote_token: str, *, writing: bool) -> VoteTokenPayload:
         raise UnauthorizedError("INVALID_TOKEN", details=401)
     try:
         payload = decode_vote_token(vote_token)
-        if writing:
-            ensure_vote_write_allowed(payload)
+        ensure_vote_token_allowed(payload, writing=writing)
         return payload
     except JWTValidationError as exc:
         raise UnauthorizedError("INVALID_TOKEN", details=401) from exc
@@ -476,10 +475,11 @@ class SubmitBridgeQuery:
         self, info: strawberry.Info, vote_token: str
     ) -> CharacterSubmitRestQuery:
         async with map_app_errors(service=_SERVICE):
-            user_id = vote_user_id(vote_token)
+            claims = _vote_claims(vote_token, writing=False)
             async for db in get_db_session():
-                await ensure_active_voter(db, user_id)
-                data = await SubmitService(SubmitDAO(db)).get_character_submit(user_id)
+                await ensure_active_voter(db, claims.user_id)
+                service = SubmitService(SubmitDAO(db, claims.vote_year))
+                data = await service.get_character_submit(claims.user_id)
                 return CharacterSubmitRestQuery(
                     characters=pydantic_to_graphql_characters(data.characters)
                 )
@@ -490,10 +490,11 @@ class SubmitBridgeQuery:
         self, info: strawberry.Info, vote_token: str
     ) -> MusicSubmitRestQuery:
         async with map_app_errors(service=_SERVICE):
-            user_id = vote_user_id(vote_token)
+            claims = _vote_claims(vote_token, writing=False)
             async for db in get_db_session():
-                await ensure_active_voter(db, user_id)
-                data = await SubmitService(SubmitDAO(db)).get_music_submit(user_id)
+                await ensure_active_voter(db, claims.user_id)
+                service = SubmitService(SubmitDAO(db, claims.vote_year))
+                data = await service.get_music_submit(claims.user_id)
                 return MusicSubmitRestQuery(
                     music=pydantic_to_graphql_musics(data.music)
                 )
@@ -504,10 +505,11 @@ class SubmitBridgeQuery:
         self, info: strawberry.Info, vote_token: str
     ) -> CPSubmitRestQuery:
         async with map_app_errors(service=_SERVICE):
-            user_id = vote_user_id(vote_token)
+            claims = _vote_claims(vote_token, writing=False)
             async for db in get_db_session():
-                await ensure_active_voter(db, user_id)
-                data = await SubmitService(SubmitDAO(db)).get_cp_submit(user_id)
+                await ensure_active_voter(db, claims.user_id)
+                service = SubmitService(SubmitDAO(db, claims.vote_year))
+                data = await service.get_cp_submit(claims.user_id)
                 return CPSubmitRestQuery(cps=pydantic_to_graphql_cps(data.cps))
         raise RuntimeError("unreachable")  # pragma: no cover
 
@@ -516,10 +518,11 @@ class SubmitBridgeQuery:
         self, info: strawberry.Info, vote_token: str
     ) -> DojinSubmitRestQuery:
         async with map_app_errors(service=_SERVICE):
-            user_id = vote_user_id(vote_token)
+            claims = _vote_claims(vote_token, writing=False)
             async for db in get_db_session():
-                await ensure_active_voter(db, user_id)
-                data = await SubmitService(SubmitDAO(db)).get_dojin_submit(user_id)
+                await ensure_active_voter(db, claims.user_id)
+                service = SubmitService(SubmitDAO(db, claims.vote_year))
+                data = await service.get_dojin_submit(claims.user_id)
                 return DojinSubmitRestQuery(
                     dojins=pydantic_to_graphql_dojins(data.dojins)
                 )
@@ -530,10 +533,11 @@ class SubmitBridgeQuery:
         self, info: strawberry.Info, vote_token: str
     ) -> PaperSubmitRestQuery:
         async with map_app_errors(service=_SERVICE):
-            user_id = vote_user_id(vote_token)
+            claims = _vote_claims(vote_token, writing=False)
             async for db in get_db_session():
-                await ensure_active_voter(db, user_id)
-                data = await SubmitService(SubmitDAO(db)).get_paper_submit(user_id)
+                await ensure_active_voter(db, claims.user_id)
+                service = SubmitService(SubmitDAO(db, claims.vote_year))
+                data = await service.get_paper_submit(claims.user_id)
                 # 空结果回 "{}"(service 现行为),不转 null —— spec §3.2
                 return PaperSubmitRestQuery(papers_json=data.papers_json)
         raise RuntimeError("unreachable")  # pragma: no cover

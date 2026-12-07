@@ -95,7 +95,7 @@ async def compute_results(
     settings: Settings = Depends(get_settings),
 ) -> ComputeResultsResponse:
     _check_admin_secret(settings, x_admin_secret)
-    year = vote_year or settings.vote_year
+    year = settings.vote_year if vote_year is None else vote_year
     try:
         result = await service.compute_results(year)
         return ComputeResultsResponse(**result)

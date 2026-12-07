@@ -10,6 +10,7 @@ present).
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from unittest.mock import patch
 
 import pytest
 from freezegun import freeze_time
@@ -46,6 +47,11 @@ class _FakeUserDAO:
         return user_id in self._active
 
 
+async def _status(body, service, user_dao):
+    with patch("src.api.rest.legacy.router.SubmitService", return_value=service):
+        return await user_token_status(body, None, user_dao)
+
+
 def _vs(**over: bool) -> VotingStatus:
     base = dict(characters=False, musics=False, cps=False, papers=False, dojin=False)
     base.update(over)
@@ -55,7 +61,7 @@ def _vs(**over: bool) -> VotingStatus:
 @pytest.mark.asyncio
 async def test_invalid_user_token_returns_invalid() -> None:
     svc = _FakeSubmitService(_vs())
-    out = await user_token_status(
+    out = await _status(
         TokenStatusInputs(user_token="not.a.token"), svc, _FakeUserDAO()
     )
     assert out.status == "invalid"
@@ -70,7 +76,7 @@ async def test_session_token_in_user_field_only() -> None:
     end = datetime(2026, 12, 31, tzinfo=UTC)
     with freeze_time("2026-06-01"):
         vote = create_vote_token("user-1", start, end)
-        out = await user_token_status(
+        out = await _status(
             TokenStatusInputs(user_token=vote),
             _FakeSubmitService(_vs()),
             _FakeUserDAO(),
@@ -86,7 +92,7 @@ async def test_removed_user_returns_invalid_without_querying_submissions() -> No
     with freeze_time("2026-06-01"):
         session = create_session_token("user-banned")
         vote = create_vote_token("user-banned", start, end)
-        out = await user_token_status(
+        out = await _status(
             TokenStatusInputs(user_token=session, vote_token=vote),
             svc,
             _FakeUserDAO(active_ids={"user-1"}),
@@ -105,7 +111,7 @@ async def test_mismatched_vote_token_subject_is_ignored() -> None:
     with freeze_time("2026-06-01"):
         session = create_session_token("user-1")
         other_vote = create_vote_token("user-9", start, end)
-        out = await user_token_status(
+        out = await _status(
             TokenStatusInputs(user_token=session, vote_token=other_vote),
             svc,
             _FakeUserDAO(),
@@ -120,7 +126,7 @@ async def test_mismatched_vote_token_subject_is_ignored() -> None:
 async def test_valid_user_no_vote_token_is_valid_without_status() -> None:
     svc = _FakeSubmitService(_vs())
     token = create_session_token("user-1")
-    out = await user_token_status(
+    out = await _status(
         TokenStatusInputs(user_token=token, vote_token=""), svc, _FakeUserDAO()
     )
     assert out.status == "valid"
@@ -132,7 +138,7 @@ async def test_valid_user_no_vote_token_is_valid_without_status() -> None:
 async def test_valid_user_invalid_vote_token_is_valid_without_status() -> None:
     svc = _FakeSubmitService(_vs())
     token = create_session_token("user-1")
-    out = await user_token_status(
+    out = await _status(
         TokenStatusInputs(user_token=token, vote_token="garbage"),
         svc,
         _FakeUserDAO(),
@@ -149,7 +155,7 @@ async def test_valid_tokens_attach_voting_status_no_papers() -> None:
     with freeze_time("2026-06-01"):
         session = create_session_token("user-9")
         vote = create_vote_token("user-9", start, end)
-        out = await user_token_status(
+        out = await _status(
             TokenStatusInputs(user_token=session, vote_token=vote),
             svc,
             _FakeUserDAO(),
@@ -170,7 +176,7 @@ async def test_valid_tokens_with_papers_include_papers_json() -> None:
     with freeze_time("2026-06-01"):
         session = create_session_token("user-9")
         vote = create_vote_token("user-9", start, end)
-        out = await user_token_status(
+        out = await _status(
             TokenStatusInputs(user_token=session, vote_token=vote),
             svc,
             _FakeUserDAO(),
