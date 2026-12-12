@@ -92,6 +92,7 @@ async def client(monkeypatch, patch_redis):
     import src.api.graphql.resolvers.submit_bridge as bridge
 
     app.dependency_overrides[get_db_session] = _override_db
+    monkeypatch.setattr("src.common.database.get_engine", lambda: engine)
     monkeypatch.setattr(q2, "get_db_session", _override_db)
     monkeypatch.setattr(bridge, "get_db_session", _override_db)
 
@@ -585,3 +586,126 @@ async def test_old_vote_token_cannot_read_ballots(client, monkeypatch):
     assert response.json() == {
         "status": "valid", "voting_status": None, "papers_json": None,
     }
+
+
+@pytest.mark.asyncio
+async def test_vote_retries_keep_one_snapshot_and_each_requests_telemetry(client):
+    from sqlalchemy import select
+    from src.common.crypto import aad_for, decrypt, ip_blind_index
+    from src.db_model import RawCharacterSubmit, RawCPSubmit, RawMusicSubmit, SecurityEvent
+
+    token = _make_vote_token()
+    await _complete_questionnaire(client, token)
+    for kind, model, ballot in (
+        ("character", RawCharacterSubmit, {"characters": [{"id": "c1"}]}),
+        ("music", RawMusicSubmit, {"music": [{"id": "m1"}]}),
+        ("cp", RawCPSubmit, {"cps": [{"id_a": "c1", "id_b": "c2"}]}),
+    ):
+        for i in (1, 2):
+            response = await client.post(f"/api/v1/{kind}/", json={
+                **ballot, "meta": {
+                    "vote_token": token, "user_ip": "203.0.113.8", "attempt": 77,
+                    "additional_fingreprint": f"device-{i}", "fill_duration_ms": i * 100,
+                    "client_env": {"lang": f"lang-{i}", "ua": "fake", "extra": "private"},
+                },
+            }, headers={"User-Agent": "test-agent", "X-Request-ID": f"{kind}-{i}"})
+            assert response.status_code == 200
+        async with client._session_maker() as db:
+            raw = (await db.scalars(select(model))).one()
+            events = (await db.scalars(select(SecurityEvent).where(
+                SecurityEvent.event_type == f"vote_{kind}",
+            ).order_by(SecurityEvent.request_id))).all()
+            assert raw.attempt == 1 and raw.fill_duration_ms == 100
+            assert [e.outcome for e in events] == ["accepted", "idempotent_noop"]
+            for i, event in enumerate(events, 1):
+                assert (event.business_row_id, event.business_attempt) == (raw.id, 1)
+                assert (event.source, event.business_category) == ("rest", kind)
+                assert (event.device_id, event.fill_duration_ms) == (f"device-{i}", i * 100)
+                assert event.client_env == {"ua": "test-agent", "lang": f"lang-{i}"}
+                assert event.ip_idx == ip_blind_index("127.0.0.1")
+                assert decrypt(event.ip_enc, aad_for("security_event", "ip", event.id)) == "127.0.0.1"
+
+
+@pytest.mark.asyncio
+async def test_v2_retry_and_legacy_call_share_batch(client):
+    from sqlalchemy import select
+    from src.db_model import PaperAnswer, SecurityEvent
+
+    token = _make_vote_token()
+    query = """mutation($t:String!, $a:JSON!, $d:String!, $ms:Int!, $env:String!) {
+        submitPaperV2(voteToken:$t, answers:$a, deviceId:$d, fillDurationMs:$ms, clientEnv:$env)
+    }"""
+    for i in (1, 2):
+        result = await client.post("/graphql", json={
+            "query": query, "variables": {
+                "t": token, "d": f"device-{i}", "ms": i * 50,
+                "env": json.dumps({"tz": "UTC", "ua": "fake", "payload": "private"}),
+                "a": [{"questionnaireId": qid, "groupId": qid * 10,
+                       "activeQuestionId": qid * 100, "selectedOptionIds": [], "input": "回答"}
+                      for qid in (1, 2)],
+            },
+        }, headers={"User-Agent": "test-agent"})
+        assert result.json() == {"data": {"submitPaperV2": True}}
+    await _complete_questionnaire(client, token)
+    async with client._session_maker() as db:
+        assert list(await db.scalars(select(PaperAnswer.attempt))) == [1, 1]
+        events = (await db.scalars(select(SecurityEvent))).all()
+        assert all(e.event_type == "questionnaire_submit" and e.source == "graphql"
+                   and e.business_category == "questionnaire" and e.business_attempt == 1
+                   and e.business_row_id is None for e in events)
+        assert sorted((e.fill_duration_ms or 0, e.device_id, e.outcome) for e in events) == [
+            (0, None, "idempotent_noop"), (50, "device-1", "accepted"),
+            (100, "device-2", "idempotent_noop"),
+        ]
+        assert all(e.client_env == {"ua": "test-agent", "tz": "UTC"}
+                   for e in events if e.device_id)
+
+
+@pytest.mark.asyncio
+async def test_rejected_vote_never_trusts_client_identity(client, patch_redis):
+    from sqlalchemy import select
+    from src.db_model import RawCharacterSubmit, SecurityEvent
+
+    for i, token in enumerate(("invalid", _make_vote_token(), _make_vote_token())):
+        if i == 2:
+            await patch_redis.set("lock-submit-user-test-001", "held", ex=5)
+        response = await client.post("/api/v1/character/", json={
+            "characters": [{"id": "c1"}],
+            "meta": {"vote_token": token, "vote_id": "forged", "fill_duration_ms": 123},
+        })
+        assert response.status_code == (401, 422, 429)[i]
+    async with client._session_maker() as db:
+        assert await db.scalar(select(RawCharacterSubmit.id)) is None
+        events = (await db.scalars(select(SecurityEvent))).all()
+        assert len(events) == 3
+        assert {e.reason_code: e.user_id for e in events} == {
+            "INVALID_TOKEN": None, "QUESTIONNAIRE_NOT_COMPLETED": "user-test-001",
+            "SUBMIT_LOCKED": "user-test-001",
+        }
+        assert all(e.outcome == "rejected" and e.business_attempt is None
+                   and e.fill_duration_ms == 123 for e in events)
+
+
+@pytest.mark.asyncio
+async def test_rejected_input_before_service_has_no_unverified_identity(client, caplog):
+    from sqlalchemy import select
+    from src.db_model import SecurityEvent
+
+    response = await client.post("/api/v1/character/", json={
+        "meta": {"vote_id": "forged", "fill_duration_ms": 42, "additional_fingreprint": "first"},
+    })
+    assert response.status_code == 422
+    response = await client.post("/graphql", json={
+        "query": 'mutation{requestEmailCode(email:"private-invalid-contact")}',
+    })
+    assert response.json()["errors"][0]["extensions"]["error_kind"] == "INVALID_EMAIL"
+    assert "private-invalid-contact" not in caplog.text
+    async with client._session_maker() as db:
+        events = (await db.scalars(select(SecurityEvent))).all()
+        assert sorted((e.source, e.event_type, e.reason_code) for e in events) == [
+            ("graphql", "auth_send_code", "INVALID_EMAIL"),
+            ("rest", "vote_character", "INVALID_CONTENT"),
+        ]
+        assert all(e.user_id is None and e.outcome == "rejected" for e in events)
+        vote, = [e for e in events if e.event_type == "vote_character"]
+        assert (vote.device_id, vote.fill_duration_ms) == ("first", 42)

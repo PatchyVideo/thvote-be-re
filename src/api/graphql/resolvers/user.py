@@ -81,7 +81,9 @@ class UserMutation:
         phone: str,
         captcha_verify_param: Optional[str] = None,
     ) -> bool:
-        async with map_app_errors(service="sms-service"):
+        async with map_app_errors(
+            service="sms-service", validation_event="auth_send_code"
+        ):
             ip = _client_ip_from_info(info)
             req = SendSmsCodeRequest(
                 phone=phone,
@@ -100,7 +102,9 @@ class UserMutation:
         email: str,
         captcha_verify_param: Optional[str] = None,
     ) -> bool:
-        async with map_app_errors(service="mail-service"):
+        async with map_app_errors(
+            service="mail-service", validation_event="auth_send_code"
+        ):
             ip = _client_ip_from_info(info)
             req = SendEmailCodeRequest(
                 email=email,
@@ -121,14 +125,22 @@ class UserMutation:
         nickname: Optional[str] = None,
         device_id: Optional[str] = None,
     ) -> LoginResult:
-        async with map_app_errors(service="user-manager"):
+        async with map_app_errors(
+            service="user-manager", validation_event="auth_login"
+        ):
             ip = _client_ip_from_info(info)
-            await rate_limit(f"login-{ip or 'unknown'}", window=60, max_requests=5)
-            req = LoginPhoneRequest(
-                phone=phone, nickname=nickname, verify_code=verify_code,
-                meta=Meta(user_ip=ip, additional_fingureprint=device_id),
-            )
             async for db in get_db_session():
+                await rate_limit(
+                    f"login-{ip or 'unknown'}",
+                    window=60,
+                    max_requests=5,
+                    ip=ip,
+                    session=db,
+                )
+                req = LoginPhoneRequest(
+                    phone=phone, nickname=nickname, verify_code=verify_code,
+                    meta=Meta(user_ip=ip, additional_fingureprint=device_id),
+                )
                 resp = await build_user_service(db).login_with_phone_code(req)
                 return pydantic_to_graphql_login_result(resp)
         raise RuntimeError("unreachable")  # pragma: no cover
@@ -142,14 +154,22 @@ class UserMutation:
         nickname: Optional[str] = None,
         device_id: Optional[str] = None,
     ) -> LoginResult:
-        async with map_app_errors(service="user-manager"):
+        async with map_app_errors(
+            service="user-manager", validation_event="auth_login"
+        ):
             ip = _client_ip_from_info(info)
-            await rate_limit(f"login-{ip or 'unknown'}", window=60, max_requests=5)
-            req = LoginEmailRequest(
-                email=email, nickname=nickname, verify_code=verify_code,
-                meta=Meta(user_ip=ip, additional_fingureprint=device_id),
-            )
             async for db in get_db_session():
+                await rate_limit(
+                    f"login-{ip or 'unknown'}",
+                    window=60,
+                    max_requests=5,
+                    ip=ip,
+                    session=db,
+                )
+                req = LoginEmailRequest(
+                    email=email, nickname=nickname, verify_code=verify_code,
+                    meta=Meta(user_ip=ip, additional_fingureprint=device_id),
+                )
                 resp = await build_user_service(db).login_with_email_code(req)
                 return pydantic_to_graphql_login_result(resp)
         raise RuntimeError("unreachable")  # pragma: no cover
@@ -158,13 +178,21 @@ class UserMutation:
     async def login_email_password(
         self, info: strawberry.Info, email: str, password: str
     ) -> LoginResult:
-        async with map_app_errors(service="user-manager"):
+        async with map_app_errors(
+            service="user-manager", validation_event="auth_login"
+        ):
             ip = _client_ip_from_info(info)
-            await rate_limit(f"login-{ip or 'unknown'}", window=60, max_requests=5)
-            req = LoginEmailPasswordRequest(
-                email=email, password=password, meta=Meta(user_ip=ip),
-            )
             async for db in get_db_session():
+                await rate_limit(
+                    f"login-{ip or 'unknown'}",
+                    window=60,
+                    max_requests=5,
+                    ip=ip,
+                    session=db,
+                )
+                req = LoginEmailPasswordRequest(
+                    email=email, password=password, meta=Meta(user_ip=ip),
+                )
                 resp = await build_user_service(db).login_with_email_password(req)
                 return pydantic_to_graphql_login_result(resp)
         raise RuntimeError("unreachable")  # pragma: no cover
@@ -226,7 +254,8 @@ class UserMutation:
         verify_code: str,
     ) -> bool:
         async with map_app_errors(
-            service="user-manager", remap={"USER_ALREADY_EXIST": "PHONE_IN_USE"}
+            service="user-manager", validation_event="auth_contact",
+            remap={"USER_ALREADY_EXIST": "PHONE_IN_USE"}
         ):
             await _throttle_user_mutation(
                 info, user_token, bucket="user-mut", window=60, limit=5
@@ -250,7 +279,8 @@ class UserMutation:
         verify_code: str,
     ) -> bool:
         async with map_app_errors(
-            service="user-manager", remap={"USER_ALREADY_EXIST": "EMAIL_IN_USE"}
+            service="user-manager", validation_event="auth_contact",
+            remap={"USER_ALREADY_EXIST": "EMAIL_IN_USE"}
         ):
             await _throttle_user_mutation(
                 info, user_token, bucket="user-mut", window=60, limit=5

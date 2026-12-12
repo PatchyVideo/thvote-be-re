@@ -112,6 +112,13 @@ async def test_unknown_character_id_rejected_and_not_stored(session):
     assert "999999" in str(ei.value)
     # nothing was written: the ballot never reaches the tally's dropped counter
     assert (await svc.get_character_submit("u-bad")).characters == []
+    from sqlalchemy import select
+    from src.db_model import SecurityEvent
+
+    event = (await session.scalars(select(SecurityEvent).where(
+        SecurityEvent.event_type == "vote_character"
+    ))).one()
+    assert (event.outcome, event.reason_code) == ("rejected", "INVALID_CANDIDATE")
 
 
 @pytest.mark.asyncio

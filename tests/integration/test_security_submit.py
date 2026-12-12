@@ -206,6 +206,12 @@ async def test_nomination_domain_rejected(session):
     assert result.accepted == 0
     assert len(result.rejected) == 1
     assert "域名" in result.rejected[0].reason
+    from sqlalchemy import select
+    from src.db_model import RawDojinSubmit, SecurityEvent
+
+    assert await session.scalar(select(RawDojinSubmit.id)) is None
+    event = (await session.scalars(select(SecurityEvent))).one()
+    assert (event.outcome, event.reason_code) == ("rejected", "NOMINATION_REJECTED")
 
 
 @pytest.mark.asyncio

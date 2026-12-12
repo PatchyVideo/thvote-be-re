@@ -29,6 +29,7 @@ from src.api.graphql.types import (
     pydantic_to_graphql_dojins,
     pydantic_to_graphql_musics,
 )
+from src.apps.submit.audit import submission
 from src.apps.submit.dao import SubmitDAO
 from src.apps.submit.locking import submission_lock
 from src.apps.submit.metadata import build_client_env
@@ -64,6 +65,7 @@ from src.common.exceptions import (
 from src.common.middleware.rate_limit import get_redis_client, rate_limit
 from src.common.security import JWTValidationError, VoteTokenPayload, decode_vote_token
 from src.common.voting import ensure_vote_token_allowed
+from src.db_model.security_event import EventType
 
 _SERVICE = "submit-handler"  # extensions.service,对齐旧 Rust 服务名
 
@@ -209,7 +211,9 @@ async def ensure_active_voter(db, user_id: str) -> None:
 
 def _request_from_info(info: "strawberry.Info"):
     ctx = info.context
-    return ctx["request"] if isinstance(ctx, dict) else getattr(ctx, "request", None)
+    return (
+        ctx.get("request") if isinstance(ctx, dict) else getattr(ctx, "request", None)
+    )
 
 
 def _build_client_env(
@@ -241,49 +245,32 @@ def _server_meta(
 
 
 @asynccontextmanager
-async def _submit_lock(user_id: str) -> AsyncIterator[None]:
-    async with submission_lock(user_id, await get_redis_client()):
-        yield
-
-
-async def _run_submit(body, service_method_name: str, vote_year: int) -> bool:
-    """统一的 service 调用:未知候选 → INVALID_CANDIDATE;ValueError →
-    INVALID_CONTENT(中文原文透传);问卷门禁未过 → QUESTIONNAIRE_NOT_COMPLETED。"""
+async def _vote_submission(
+    info: strawberry.Info, event_type: EventType,
+    content: CharacterSubmitGQL | MusicSubmitGQL | CPSubmitGQL | DojinSubmitGQL,
+) -> AsyncIterator[tuple[SubmitService, SubmitMetadata]]:
+    meta = _server_meta(
+        "", info, content.device_id, content.fill_duration_ms, content.client_env
+    )
     async for db in get_db_session():
-        await ensure_active_voter(db, body.meta.vote_id)
-        service = SubmitService(SubmitDAO(db, vote_year))
         try:
-            await getattr(service, service_method_name)(body)
+            async with submission(
+                event_type, db, meta, get_settings().vote_year
+            ) as event:
+                event.source = "graphql"
+                claims = _vote_claims(content.vote_token, writing=True)
+                meta.vote_id = event.user_id = claims.user_id
+                redis = await get_redis_client()
+                await rate_limit(claims.user_id, redis, audit_ip=False)
+                async with submission_lock(claims.user_id, redis):
+                    await ensure_active_voter(db, claims.user_id)
+                    yield SubmitService(SubmitDAO(db, claims.vote_year)), meta
         except QuestionnaireNotCompletedError as exc:
-            raise ValidationError(
-                "QUESTIONNAIRE_NOT_COMPLETED", details=422
-            ) from exc
+            raise ValidationError("QUESTIONNAIRE_NOT_COMPLETED", details=422) from exc
         except InvalidCandidateError as exc:
             raise ValidationError(
-                "INVALID_CANDIDATE",
-                details=422,
-                human_readable_message=str(exc),
+                "INVALID_CANDIDATE", details=422, human_readable_message=str(exc),
             ) from exc
-        except ValueError as exc:
-            raise ValidationError(
-                "INVALID_CONTENT", details=422, human_readable_message=str(exc)
-            ) from exc
-        return True
-    raise RuntimeError("unreachable")  # pragma: no cover
-
-
-async def _run_dojin_nominations(body, vote_year: int) -> "DojinSubmitResultGQL":
-    """二创提名:校验+审核队列。
-    NominationClosed → NOMINATION_CLOSED(422);未配置 → NOMINATION_NOT_CONFIGURED(503);
-    条数/字段长度不合规 → INVALID_CONTENT(422,与 REST 同源校验)。
-    """
-    settings = get_settings()
-    scraper = ScraperService()
-    async for db in get_db_session():
-        await ensure_active_voter(db, body.meta.vote_id)
-        service = SubmitService(SubmitDAO(db, vote_year))
-        try:
-            result = await service.submit_dojin_nominations(body, settings, scraper)
         except NominationNotConfiguredError as exc:
             raise ServiceUnavailableError(
                 "NOMINATION_NOT_CONFIGURED", details=503
@@ -294,20 +281,7 @@ async def _run_dojin_nominations(body, vote_year: int) -> "DojinSubmitResultGQL"
             raise ValidationError(
                 "INVALID_CONTENT", details=422, human_readable_message=str(exc)
             ) from exc
-        if result.approved_list_changed:
-            await invalidate_prefix(await get_redis_client(), "nominations:approved:")
-        return DojinSubmitResultGQL(
-            accepted=result.accepted,
-            rejected=[
-                NominationItemResultGQL(index=r.index, reason=r.reason)
-                for r in result.rejected
-            ],
-            skipped=[
-                NominationItemResultGQL(index=s.index, reason=s.reason)
-                for s in result.skipped
-            ],
-        )
-    raise RuntimeError("unreachable")  # pragma: no cover
+        return
 
 
 # ── Mutations ─────────────────────────────────────────────────────────
@@ -320,21 +294,19 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: CharacterSubmitGQL
     ) -> bool:
         async with map_app_errors(service=_SERVICE):
-            claims = _vote_claims(content.vote_token, writing=True)
-            user_id = claims.user_id
-            await rate_limit(user_id, await get_redis_client())
-            async with _submit_lock(user_id):
+            async with _vote_submission(info, "vote_character", content) as (
+                service,
+                meta,
+            ):
                 body = CharacterSubmitRest(
                     characters=[
                         CharacterSubmitPydantic(id=c.id, reason=c.reason, first=c.first)
                         for c in content.characters
                     ],
-                    meta=_server_meta(
-                        user_id, info, content.device_id, content.fill_duration_ms,
-                        content.client_env,
-                    ),
+                    meta=meta,
                 )
-                return await _run_submit(body, "submit_character", claims.vote_year)
+                await service.submit_character(body)
+                return True
         raise RuntimeError("unreachable")  # pragma: no cover
 
     @strawberry.mutation
@@ -342,21 +314,16 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: MusicSubmitGQL
     ) -> bool:
         async with map_app_errors(service=_SERVICE):
-            claims = _vote_claims(content.vote_token, writing=True)
-            user_id = claims.user_id
-            await rate_limit(user_id, await get_redis_client())
-            async with _submit_lock(user_id):
+            async with _vote_submission(info, "vote_music", content) as (service, meta):
                 body = MusicSubmitRest(
                     music=[  # REST 模型字段是单数 music(入参是复数 musics)
                         MusicSubmitPydantic(id=m.id, reason=m.reason, first=m.first)
                         for m in content.musics
                     ],
-                    meta=_server_meta(
-                        user_id, info, content.device_id, content.fill_duration_ms,
-                        content.client_env,
-                    ),
+                    meta=meta,
                 )
-                return await _run_submit(body, "submit_music", claims.vote_year)
+                await service.submit_music(body)
+                return True
         raise RuntimeError("unreachable")  # pragma: no cover
 
     @strawberry.mutation(name="submitCPVote")
@@ -364,10 +331,7 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: CPSubmitGQL
     ) -> bool:
         async with map_app_errors(service=_SERVICE):
-            claims = _vote_claims(content.vote_token, writing=True)
-            user_id = claims.user_id
-            await rate_limit(user_id, await get_redis_client())
-            async with _submit_lock(user_id):
+            async with _vote_submission(info, "vote_cp", content) as (service, meta):
                 body = CPSubmitRest(
                     cps=[
                         CPSubmitPydantic(
@@ -376,12 +340,10 @@ class SubmitBridgeMutation:
                         )
                         for c in content.cps
                     ],
-                    meta=_server_meta(
-                        user_id, info, content.device_id, content.fill_duration_ms,
-                        content.client_env,
-                    ),
+                    meta=meta,
                 )
-                return await _run_submit(body, "submit_cp", claims.vote_year)
+                await service.submit_cp(body)
+                return True
         raise RuntimeError("unreachable")  # pragma: no cover
 
     @strawberry.mutation
@@ -392,7 +354,7 @@ class SubmitBridgeMutation:
             claims = _vote_claims(content.vote_token, writing=True)
             user_id = claims.user_id
             await rate_limit(user_id, await get_redis_client())
-            async with _submit_lock(user_id):
+            async with submission_lock(user_id, await get_redis_client()):
                 body = PaperSubmitRest(
                     papers_json=content.paper_json,
                     meta=_server_meta(
@@ -400,7 +362,19 @@ class SubmitBridgeMutation:
                         content.client_env,
                     ),
                 )
-                return await _run_submit(body, "submit_paper", claims.vote_year)
+                async for db in get_db_session():
+                    await ensure_active_voter(db, user_id)
+                    try:
+                        await SubmitService(
+                            SubmitDAO(db, claims.vote_year)
+                        ).submit_paper(body)
+                    except ValueError as exc:
+                        raise ValidationError(
+                            "INVALID_CONTENT",
+                            details=422,
+                            human_readable_message=str(exc),
+                        ) from exc
+                    return True
         raise RuntimeError("unreachable")  # pragma: no cover
 
     @strawberry.mutation
@@ -408,10 +382,7 @@ class SubmitBridgeMutation:
         self, info: strawberry.Info, content: DojinSubmitGQL
     ) -> DojinSubmitResultGQL:
         async with map_app_errors(service=_SERVICE):
-            claims = _vote_claims(content.vote_token, writing=True)
-            user_id = claims.user_id
-            await rate_limit(user_id, await get_redis_client())
-            async with _submit_lock(user_id):
+            async with _vote_submission(info, "vote_dojin", content) as (service, meta):
                 body = DojinSubmitRest(
                     dojins=[
                         DojinSubmitPydantic(
@@ -421,12 +392,22 @@ class SubmitBridgeMutation:
                         )
                         for d in content.dojins
                     ],
-                    meta=_server_meta(
-                        user_id, info, content.device_id, content.fill_duration_ms,
-                        content.client_env,
-                    ),
+                    meta=meta,
                 )
-                return await _run_dojin_nominations(body, claims.vote_year)
+                result = await service.submit_dojin_nominations(
+                    body, get_settings(), ScraperService()
+                )
+                if result.approved_list_changed:
+                    await invalidate_prefix(
+                        await get_redis_client(), "nominations:approved:"
+                    )
+                return DojinSubmitResultGQL(
+                    accepted=result.accepted,
+                    rejected=[NominationItemResultGQL(index=r.index, reason=r.reason)
+                              for r in result.rejected],
+                    skipped=[NominationItemResultGQL(index=r.index, reason=r.reason)
+                             for r in result.skipped],
+                )
         raise RuntimeError("unreachable")  # pragma: no cover
 
 

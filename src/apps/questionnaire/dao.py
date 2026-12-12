@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.apps.submit.audit import commit_submission
 from src.apps.submit.locking import lock_active_voter
 from src.db_model.questionnaire_def import (
     OptionDef,
@@ -41,6 +43,12 @@ def effective_latest_batch(rows: list) -> list:
     """Select latest first; a voided snapshot never falls back to an older one."""
     batch = latest_batch(rows)
     return [] if any(r.invalidated for r in batch) else batch
+
+
+@dataclass(frozen=True)
+class AnswerSubmissionResult:
+    changed: bool
+    attempt: int
 
 
 class QuestionnaireDAO:
@@ -93,7 +101,7 @@ class QuestionnaireDAO:
 
     async def replace_answers(
         self, vote_id: str, vote_year: int, rows: list[dict]
-    ) -> int:
+    ) -> AnswerSubmissionResult:
         """整卷替换(调用方语义):底层为 append-only 批次存储(B-050-后补2)。
 
         不再删除旧行——新提交的所有行归入一个新批次
@@ -125,6 +133,7 @@ class QuestionnaireDAO:
                 row.get("input_text") or "",
             )
 
+        unchanged = False
         if latest and not any(row.invalidated for row in latest):
             try:
                 unchanged = Counter(map(content, rows)) == Counter(
@@ -133,18 +142,20 @@ class QuestionnaireDAO:
             except (TypeError, ValueError):
                 # Legacy malformed rows must not prevent a valid resubmission.
                 unchanged = False
-            if unchanged:
-                await self.session.commit()
-                return len(rows)
-        attempt = (prev or 0) + 1
-        for r in rows:
-            self.session.add(
+        if unchanged:
+            attempt = prev or 0  # Legacy rows without a batch number.
+        else:
+            attempt = (prev or 0) + 1
+            self.session.add_all(
                 PaperAnswer(
-                    vote_id=vote_id, vote_year=vote_year, attempt=attempt, **r
+                    vote_id=vote_id, vote_year=vote_year, attempt=attempt, **row
                 )
+                for row in rows
             )
-        await self.session.commit()
-        return len(rows)
+        await commit_submission(
+            self.session, changed=not unchanged, attempt=attempt or None
+        )
+        return AnswerSubmissionResult(changed=not unchanged, attempt=attempt)
 
     async def get_answers(
         self, vote_id: str, vote_year: int, *, effective: bool = False,

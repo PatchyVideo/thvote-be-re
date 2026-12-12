@@ -1,11 +1,13 @@
 """Submit data access objects."""
 
 import json
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from sqlalchemy import RowMapping, case, desc, func, or_, select, union, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.apps.submit.audit import commit_submission
 from src.apps.submit.locking import lock_active_voter
 from src.apps.submit.models import (
     RawCharacterSubmit,
@@ -19,6 +21,13 @@ from src.db_model.dojin_nomination import DojinNomination
 from src.db_model.user import User
 
 
+@dataclass(frozen=True)
+class RawSubmissionResult:
+    changed: bool
+    attempt: int | None  # Historical raw rows can have no attempt.
+    row_id: int
+
+
 class SubmitDAO:
     """Data access object for submit operations."""
 
@@ -28,11 +37,18 @@ class SubmitDAO:
 
     async def _upsert(self, model, data: dict) -> int:
         await lock_active_voter(self.session, data["vote_id"])
-        row_id = await self._append_raw(model, data)
-        await self.session.commit()
-        return row_id
+        result = await self._append_raw(model, data)
+        await commit_submission(
+            self.session,
+            changed=result.changed,
+            attempt=result.attempt,
+            row_id=result.row_id,
+        )
+        return result.row_id
 
-    async def _append_raw(self, model, data: dict, *, unchanged: bool = True) -> int:
+    async def _append_raw(
+        self, model, data: dict, *, unchanged: bool = True,
+    ) -> RawSubmissionResult:
         """Append-only: changed submissions insert a new row, never delete (B-050-后补2).
 
         Two server-authoritative anti-abuse fields are preserved across attempts:
@@ -66,7 +82,7 @@ class SubmitDAO:
 
         if prev is not None and not prev.invalidated and unchanged:
             if await self._same_content(model, prev, data):
-                return prev.id
+                return RawSubmissionResult(False, prev.attempt, prev.id)
 
         if prev is None or prev.attempt is None:
             # No prior submit (or only legacy rows) → this IS the first submit.
@@ -87,7 +103,7 @@ class SubmitDAO:
         row = model(**row_data)
         self.session.add(row)
         await self.session.flush()
-        return row.id
+        return RawSubmissionResult(True, attempt, row.id)
 
     async def _same_content(self, model, prev, data: dict) -> bool:
         if model is RawPaperSubmit:
@@ -290,8 +306,15 @@ class SubmitDAO:
             for slot, row in enumerate(desired, start=1):
                 row.slot = slot
                 self.session.add(row)
-        await self._append_raw(RawDojinSubmit, archive, unchanged=current == desired)
-        await self.session.commit()
+        result = await self._append_raw(
+            RawDojinSubmit, archive, unchanged=current == desired,
+        )
+        await commit_submission(
+            self.session,
+            changed=result.changed,
+            attempt=result.attempt,
+            row_id=result.row_id,
+        )
 
     async def latest_dojin_metadata(
         self, vote_id: str, vote_year: int,

@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.apps.user.dao import ActivityLogDAO, UserDAO
 from src.apps.user.service import UserService
 from src.common.config import get_settings
+from src.common.crypto import normalize_ip
 from src.common.database import get_db_session, get_session_maker
 from src.common.exceptions import AppException
 from src.common.redis import get_redis
@@ -70,17 +71,11 @@ def get_client_ip(request: Request) -> str:
             # Fallback: only the rightmost hop nginx appended is trusted.
             xff = request.headers.get("X-Forwarded-For", "")
             real_ip = xff.split(",")[-1].strip()
-        if real_ip and "%" not in real_ip:
-            try:
-                return str(ipaddress.ip_address(real_ip))
-            except ValueError:
-                pass
+        if canonical := normalize_ip(real_ip):
+            return canonical
 
     # Invalid forwarded values cannot become identity/limit keys.
-    try:
-        return str(ipaddress.ip_address(peer)).split("%", 1)[0]
-    except ValueError:
-        return peer
+    return normalize_ip(peer.split("%", 1)[0]) or peer
 
 
 def get_user_dao(

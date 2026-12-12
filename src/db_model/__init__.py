@@ -30,6 +30,7 @@ from .raw_submit import (
     RawPaperSubmit,
     RawWorkSubmit,
 )
+from .security_event import SecurityEvent
 from .sync_run_log import SyncRunLog
 from .user import User
 from .user_identity import UserIdentity
@@ -60,6 +61,7 @@ __all__ = [
     "RawMusicSubmit",
     "RawPaperSubmit",
     "RawWorkSubmit",
+    "SecurityEvent",
     "SyncRunLog",
     "User",
     "UserIdentity",

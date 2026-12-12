@@ -5,6 +5,13 @@
 > 创建日期：2026-04-27
 > **2026-08-31 整理**：合并 9 组重复条目、按日期倒序重排；**2026-07-01 之前**的条目已迁至 [2026H1](CHANGELOG-archive-2026H1.md)，**2026 年第三季度**已于 2026-11-08 分离至 [2026Q3](CHANGELOG-archive-2026Q3.md)。
 
+## [2026-12-12] 后端安全审计阶段 1（#3）
+
+- **Added**：新增 [security_event](security/telemetry-and-risk-control-audit.md)，四类投票/提名、V2 问卷、认证和发码记录逐次结果。成功及幂等提交与业务同事务，拒绝和失败独立记录，高频 IP 限流按 IP 和路径每分钟只记首条。
+- **Changed**：`submitPaperV2` 增加可选 `deviceId`、`clientEnv`、`fillDurationMs`，原参数和 Boolean 返回不变。二创整单被拒不再写原票。保留 `activity_log` 及现有计票、问卷批次与趋势口径。
+- **Fixed**：IPv4-mapped IPv6 统一为 IPv4，IPv4、IPv6 分别使用 /24、/64，非法地址不生成索引或网段。GraphQL 错误日志不再打印查询片段或上游异常原文，防止内联凭据泄露。同进程运行 Alembic 时保留已有应用 logger，避免关闭审计失败告警。
+- **兼容性 / 迁移 / 配置**：先执行增量迁移 `0031_security_event`（接 `0030_raw_submit_vote_year`），只增加表及索引，无回填或新配置。旧客户端兼容；回退应用保留事件表。[切流手册](operations/v12-deployment/cutover-runbook.md)已更正 Vote CI 的生产发布范围，前端合入 dev 前核对实际代理上游。
+
 ## [2026-12-07] 认证入口与发码安全加固
 
 - **Fixed**：生产环境强制开启 Captcha 且失败拒绝，开发/测试须明确声明运行环境才能使用例外；配置重载同样执行安全检查。可信代理传递的客户端 IP 统一校验和规范化，非法转发值回退连接对端。

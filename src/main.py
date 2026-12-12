@@ -20,6 +20,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 from fastapi import Depends, FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy import text
@@ -29,7 +30,7 @@ from .common.middleware.client_ip import ClientIPMiddleware
 from .common.middleware.origin_guard import BrowserOriginGuardMiddleware
 from .api.graphql.schema import schema as graphql_schema
 from .api.rest.legacy import legacy_router
-from .api.rest.v1 import api_router
+from .api.rest.v1 import api_router, record_invalid_request
 from .common.config import (
     Settings,
     get_settings,
@@ -349,6 +350,7 @@ def create_app() -> FastAPI:
         }
 
     # REST API v1 endpoints
+    app.exception_handler(RequestValidationError)(record_invalid_request)
     app.include_router(api_router)
 
     # Legacy flat routes (old Rust gateway contract, served at root path).

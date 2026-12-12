@@ -513,7 +513,9 @@ GET /vote-objects/{category}/{candidateId}
 
 ### V2 答案提交与完成判断
 
-`submitPaperV2(voteToken, answers)` 的成功返回仍为 Boolean，表示合法快照已保存，不表示整套已完成；answers 仍是全量题组行数组。请求可包含其他未完成问卷、可见未答题和空隐藏组；没有增加单独预校验接口或完成字段。
+`submitPaperV2(voteToken: String!, answers: JSON!, deviceId: String = null, clientEnv: String = null, fillDurationMs: Int = null): Boolean!` 兼容只传 voteToken 和 answers 的旧调用。设备、环境 JSON 字符串和本次填写毫秒数可省略，仅用于[安全事件记录](../security/telemetry-and-risk-control-audit.md#33-v2-问卷接口)，不参与答案比对。
+
+成功返回仍为 Boolean，表示合法快照已保存，不表示整套已完成；answers 仍是全量题组行数组。请求可包含其他未完成问卷、可见未答题和空隐藏组；没有增加单独预校验接口或完成字段。
 
 - 后端一次加载定义、建立真实 ID 索引，检查 ID/归属、选项列表及文本类型、重复行/选项和长度，然后评估题型、分支及互斥。
 - Single 允许零/一项，Multiple 已选项必须属于同一 optionGroup；选择题不能携带非空文本，Input 不能携带选项。零选项/空文本表示未答，不等于非法。

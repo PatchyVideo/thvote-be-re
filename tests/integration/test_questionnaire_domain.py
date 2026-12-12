@@ -228,3 +228,32 @@ async def test_empty_paper_submit_rejected_not_silent_leak(session):
         await svc.submit_answers("v-empty", 12, [])
     # 旧批次仍是"当前答案"(拒绝而非清空),且未新增空批次。
     assert len(await svc.get_answers("v-empty", 12)) == 1
+
+
+@pytest.mark.asyncio
+async def test_event_insert_failure_rolls_back_answers(session):
+    from sqlalchemy import event, select
+    from src.apps.questionnaire.dao import QuestionnaireDAO
+    from src.apps.questionnaire.service import QuestionnaireService
+    from src.db_model import PaperAnswer, SecurityEvent
+
+    await _seed(session)
+
+    def fail_success(mapper, connection, target):
+        if target.outcome == "accepted":
+            raise RuntimeError("simulated write failure")
+
+    event.listen(SecurityEvent, "before_insert", fail_success)
+    try:
+        with pytest.raises(RuntimeError, match="simulated write failure"):
+            await QuestionnaireService(QuestionnaireDAO(session)).submit_answers(
+                "u1", 12, [{"questionnaireId": 1, "groupId": 10,
+                            "activeQuestionId": 100, "selectedOptionIds": [1000]}],
+            )
+    finally:
+        event.remove(SecurityEvent, "before_insert", fail_success)
+    assert await session.scalar(select(PaperAnswer.id)) is None
+    failure = (await session.scalars(select(SecurityEvent))).one()
+    assert (failure.outcome, failure.reason_code, failure.business_attempt) == (
+        "failed", "INTERNAL_ERROR", None,
+    )

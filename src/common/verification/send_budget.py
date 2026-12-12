@@ -27,7 +27,7 @@ if redis.call('EXISTS', KEYS[1]) == 1 then
     return {0, 0}
 end
 if tonumber(redis.call('GET', KEYS[2]) or '0') >= tonumber(ARGV[2]) then
-    return {0, 0}
+    return {-1, 0}
 end
 redis.call('SET', KEYS[1], 'guard', 'EX', ARGV[1])
 redis.call('INCR', KEYS[2])
@@ -42,6 +42,14 @@ if tonumber(ARGV[4]) > 0 and total >= tonumber(ARGV[4]) then
 end
 """
 SEND_RESULT_SCRIPT = "return {total, alert}"
+
+
+class SendBudgetExceeded(RateLimitError):
+    """Distinguish the two admission decisions without changing the public error."""
+
+    def __init__(self, reason_code: str) -> None:
+        super().__init__("REQUEST_TOO_FREQUENT", details=429)
+        self.reason_code = reason_code
 
 
 def _daily_window(now: datetime) -> tuple[str, int]:
@@ -90,8 +98,9 @@ async def reserve_send(
         threshold,
         *state_args,
     )
-    if total == 0:
-        raise RateLimitError("REQUEST_TOO_FREQUENT", details=429)
+    if total <= 0:
+        reason = "SEND_COOLDOWN" if total == 0 else "SEND_DAILY_LIMIT"
+        raise SendBudgetExceeded(reason)
     if alert:
         logger.warning(
             "verification_send_daily_threshold channel=%s day=%s count=%d threshold=%d",

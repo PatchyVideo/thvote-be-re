@@ -24,6 +24,7 @@ from src.apps.user.identity import (
 )
 from src.common.crypto import aad_for, blind_index, decrypt_text, encrypt_text
 from src.common.exceptions import ValidationError
+from src.common.security_event import Operation
 from src.db_model.activity_log import ActivityLog
 from src.db_model.user import User
 from src.db_model.user_identity import UserIdentity
@@ -68,13 +69,21 @@ class UserDAO:
         )
         return set(result.scalars().all())
 
-    async def create(self, user: User) -> User:
-        self.session.add(user)
+    async def _commit_user(self, user: User, event: Operation | None) -> User:
+        if event:
+            event.user_id = user.id
+            event.record_in_tx(self.session)
         await self.session.commit()
+        if event:
+            event.committed = True
         await self.session.refresh(user)
         return user
 
-    async def save(self, user: User) -> User:
+    async def create(self, user: User, *, event: Operation | None = None) -> User:
+        self.session.add(user)
+        return await self._commit_user(user, event)
+
+    async def save(self, user: User, *, event: Operation | None = None) -> User:
         """Commit in-place modifications on a **managed** user instance.
 
         Every caller obtains ``user`` from this same session (``IdentityService``
@@ -88,9 +97,7 @@ class UserDAO:
         quietly, so this stays an error (B-024 / U-18).
         """
         self._reject_detached(user)
-        await self.session.commit()
-        await self.session.refresh(user)
-        return user
+        return await self._commit_user(user, event)
 
     def _reject_detached(self, user: User) -> None:
         """Raise unless *user* is tracked by this session."""

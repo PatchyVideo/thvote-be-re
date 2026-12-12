@@ -20,7 +20,7 @@ from src.db_model import Base  # noqa: F401  (registers all models with Base.met
 config = context.config
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # A URL can contain percent-encoded credentials. Pass it directly to SQLAlchemy
 # so ConfigParser never interpolates it or includes it in a parsing error.

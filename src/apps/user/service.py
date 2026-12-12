@@ -15,6 +15,8 @@ Routers should call this layer; they should not import DAOs directly.
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -55,6 +57,8 @@ from src.common.exceptions import (
     VoteWindowError,
 )
 from src.common.middleware.rate_limit import rate_limit
+from src.common.security_event import Operation
+from src.db_model.security_event import EventType
 from src.common.voting import ensure_contact_changes_allowed, vote_window
 from src.common import redis as common_redis
 from src.common.verification.send_budget import reserve_send
@@ -119,15 +123,41 @@ class UserService:
     _SEND_CODE_IP_WINDOW = 60
     _SEND_CODE_IP_MAX = 30
 
-    async def send_email_code(self, request: SendEmailCodeRequest) -> None:
-        await rate_limit(
-            f"sendcode-ip-{request.meta.user_ip or 'unknown'}",
-            window=self._SEND_CODE_IP_WINDOW,
-            max_requests=self._SEND_CODE_IP_MAX,
+    def _auth_event(
+        self, kind: EventType, provider: IdentityProvider, contact: str, meta: Meta,
+    ) -> Operation:
+        # Request schemas already canonicalize both contact types.
+        return Operation(
+            kind, self.user_dao.session, provider=provider.value,
+            contact_idx=blind_index(provider.value, contact),
+            ip=meta.user_ip, device_id=meta.additional_fingureprint,
         )
-        await self.captcha_service.verify_or_raise(request.captcha_verify_param)
-        # 邮箱发送资格与验证码 Redis 状态由 EmailCodeService 原子写入。
-        await self.email_code_service.send(request.email)
+
+    @asynccontextmanager
+    async def _send_attempt(
+        self, provider: IdentityProvider, contact: str, meta: Meta, captcha: str | None,
+    ) -> AsyncIterator[None]:
+        await rate_limit(
+            f"sendcode-ip-{meta.user_ip or 'unknown'}",
+            window=self._SEND_CODE_IP_WINDOW, max_requests=self._SEND_CODE_IP_MAX,
+            ip=meta.user_ip, session=self.user_dao.session,
+        )
+        event = self._auth_event("auth_captcha", provider, contact, meta)
+        async with event.guard():
+            await self.captcha_service.verify_or_raise(captcha)
+            event.event_type = "auth_send_code"
+            yield
+        # Delivery is an external side effect, with no business DB transaction.
+        await event.record_detached("accepted")
+
+    async def send_email_code(self, request: SendEmailCodeRequest) -> None:
+        async with self._send_attempt(
+            IdentityProvider.EMAIL,
+            request.email,
+            request.meta,
+            request.captcha_verify_param,
+        ):
+            await self.email_code_service.send(request.email)
         await self._safe_log(
             event_type="send_email",
             target_email=request.email,
@@ -136,14 +166,14 @@ class UserService:
         )
 
     async def send_sms_code(self, request: SendSmsCodeRequest) -> None:
-        await rate_limit(
-            f"sendcode-ip-{request.meta.user_ip or 'unknown'}",
-            window=self._SEND_CODE_IP_WINDOW,
-            max_requests=self._SEND_CODE_IP_MAX,
-        )
-        await self.captcha_service.verify_or_raise(request.captcha_verify_param)
-        await reserve_send(await common_redis.get_redis(), "sms", request.phone)
-        result = await self.sms_code_service.send(request.phone)
+        async with self._send_attempt(
+            IdentityProvider.PHONE,
+            request.phone,
+            request.meta,
+            request.captcha_verify_param,
+        ):
+            await reserve_send(await common_redis.get_redis(), "sms", request.phone)
+            result = await self.sms_code_service.send(request.phone)
         await self._safe_log(
             event_type="send_sms",
             target_phone=request.phone,
@@ -157,30 +187,31 @@ class UserService:
     async def login_with_email_password(
         self, request: LoginEmailPasswordRequest
     ) -> LoginResponse:
-        # find_owner 而非 resolve：resolve 对封禁账号直接抛 USER_REMOVED，
-        # 而它跑在验口令之前——未认证的调用方就能区分"这个邮箱属于封禁
-        # 账号"和"查无此邮箱"。先验口令，口令对了才谈封禁。
-        user = await self.identities.find_owner(IdentityProvider.EMAIL, request.email)
-        if user is None or not user.password_hash:
-            raise ValidationError("INCORRECT_PASSWORD", details=400)
-
-        result = self.auth.verify_any_password(
-            request.password, user.password_hash, user.legacy_salt
+        event = self._auth_event(
+            "auth_login", IdentityProvider.EMAIL, request.email, request.meta
         )
-        if not result.valid:
-            raise ValidationError("INCORRECT_PASSWORD", details=400)
-        if user.removed:
-            raise UnauthorizedError("USER_REMOVED", details=403)
-        if result.needs_rehash and result.upgraded_hash:
-            # 显式落库：不要指望下面的 touch_login 顺手 save——它在
-            # identity 缺失时会提前 return，那条写入就无声丢了。
-            # legacy_salt 必须一并清掉：升级后的哈希是纯 Argon2，若保留盐，
-            # 下次登录会被 verify_any_password 误路由到 bcrypt 分支。
-            user.password_hash = result.upgraded_hash
-            user.legacy_salt = None
-            await self.user_dao.save(user)
+        async with event.guard():
+            # find_owner 而非 resolve：resolve 对封禁账号直接抛 USER_REMOVED，
+            # 而它跑在验口令之前——未认证的调用方就能区分"这个邮箱属于封禁
+            # 账号"和"查无此邮箱"。先验口令，口令对了才谈封禁。
+            user = await self.identities.find_owner(
+                IdentityProvider.EMAIL, request.email
+            )
+            if user is None or not user.password_hash:
+                raise ValidationError("INCORRECT_PASSWORD", details=400)
 
-        await self.identities.touch_login(user, IdentityProvider.EMAIL)
+            result = self.auth.verify_any_password(
+                request.password, user.password_hash, user.legacy_salt
+            )
+            if not result.valid:
+                raise ValidationError("INCORRECT_PASSWORD", details=400)
+            event.user_id = user.id
+            if user.removed:
+                raise UnauthorizedError("USER_REMOVED", details=403)
+            if result.needs_rehash and result.upgraded_hash:
+                user.password_hash = result.upgraded_hash
+                user.legacy_salt = None
+            await self.identities.touch_login(user, IdentityProvider.EMAIL, event=event)
         await self._safe_log(
             event_type="voter_login",
             user_id=user.id,
@@ -192,30 +223,39 @@ class UserService:
         return self._build_login_response(user)
 
     async def login_with_email_code(self, request: LoginEmailRequest) -> LoginResponse:
-        await self.email_code_service.consume(request.email, request.verify_code)
-        return await self._login_by_identity(
-            IdentityProvider.EMAIL,
-            request.email,
-            nickname=request.nickname,
-            meta=request.meta,
-            sid=request.sid,
+        event = self._auth_event(
+            "auth_login", IdentityProvider.EMAIL, request.email, request.meta
         )
+        async with event.guard():
+            await self.email_code_service.consume(request.email, request.verify_code)
+            return await self._login_by_identity(
+                IdentityProvider.EMAIL,
+                request.email,
+                event=event, nickname=request.nickname,
+                meta=request.meta,
+                sid=request.sid,
+            )
 
     async def login_with_phone_code(self, request: LoginPhoneRequest) -> LoginResponse:
-        await self.sms_code_service.consume(request.phone, request.verify_code)
-        return await self._login_by_identity(
-            IdentityProvider.PHONE,
-            request.phone,
-            nickname=request.nickname,
-            meta=request.meta,
-            sid=request.sid,
+        event = self._auth_event(
+            "auth_login", IdentityProvider.PHONE, request.phone, request.meta
         )
+        async with event.guard():
+            await self.sms_code_service.consume(request.phone, request.verify_code)
+            return await self._login_by_identity(
+                IdentityProvider.PHONE,
+                request.phone,
+                event=event, nickname=request.nickname,
+                meta=request.meta,
+                sid=request.sid,
+            )
 
     async def _login_by_identity(
         self,
         provider: IdentityProvider,
         subject: str,
         *,
+        event: Operation,
         nickname: str | None,
         meta: Meta,
         sid: str | None,
@@ -224,8 +264,11 @@ class UserService:
         audit, merge a pending SSO session, sign tokens."""
         user = await self.identities.resolve(provider, subject)
         if user is None:
+            event.event_type = "auth_register"
             await self._check_reregister_cooldown(provider, subject)
-            user = await self.identities.register(provider, subject, nickname, meta)
+            user = await self.identities.register(
+                provider, subject, nickname, meta, event=event
+            )
             await self._safe_log(
                 event_type="voter_creation",
                 user_id=user.id,
@@ -235,7 +278,7 @@ class UserService:
                 **_target_fields(provider, subject),
             )
         else:
-            await self.identities.touch_login(user, provider, proven=True)
+            await self.identities.touch_login(user, provider, event=event, proven=True)
             await self._safe_log(
                 event_type="voter_login",
                 user_id=user.id,
@@ -250,20 +293,40 @@ class UserService:
     # ─── update endpoints ────────────────────────────────────────────
 
     async def update_email(self, request: UpdateEmailRequest) -> None:
-        user = await self._authenticate(request.user_token)
-        ensure_contact_changes_allowed()
-        await self.email_code_service.consume(request.email, request.verify_code)
-        await self._rebind_contact(
-            user, IdentityProvider.EMAIL, request.email, request.meta, "update_email"
+        event = self._auth_event(
+            "auth_contact", IdentityProvider.EMAIL, request.email, request.meta
         )
+        async with event.guard():
+            user = await self._authenticate(request.user_token)
+            event.user_id = user.id
+            ensure_contact_changes_allowed()
+            await self.email_code_service.consume(request.email, request.verify_code)
+            await self._rebind_contact(
+                user,
+                IdentityProvider.EMAIL,
+                request.email,
+                request.meta,
+                "update_email",
+                event,
+            )
 
     async def update_phone(self, request: UpdatePhoneRequest) -> None:
-        user = await self._authenticate(request.user_token)
-        ensure_contact_changes_allowed()
-        await self.sms_code_service.consume(request.phone, request.verify_code)
-        await self._rebind_contact(
-            user, IdentityProvider.PHONE, request.phone, request.meta, "update_phone"
+        event = self._auth_event(
+            "auth_contact", IdentityProvider.PHONE, request.phone, request.meta
         )
+        async with event.guard():
+            user = await self._authenticate(request.user_token)
+            event.user_id = user.id
+            ensure_contact_changes_allowed()
+            await self.sms_code_service.consume(request.phone, request.verify_code)
+            await self._rebind_contact(
+                user,
+                IdentityProvider.PHONE,
+                request.phone,
+                request.meta,
+                "update_phone",
+                event,
+            )
 
     async def _rebind_contact(
         self,
@@ -272,9 +335,15 @@ class UserService:
         subject: str,
         meta: Meta,
         event_type: str,
+        event: Operation,
     ) -> None:
         bound = await self.identities.bind(
-            user, provider, subject, meta, conflict_code="USER_ALREADY_EXIST"
+            user,
+            provider,
+            subject,
+            meta,
+            conflict_code="USER_ALREADY_EXIST",
+            event=event,
         )
         await self._safe_log(
             event_type=event_type,

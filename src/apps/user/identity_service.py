@@ -21,8 +21,15 @@ from datetime import UTC, datetime
 from src.apps.user.dao import UserDAO, UserIdentityDAO
 from src.apps.user.identity import IdentityProvider, normalize_subject
 from src.apps.user.schemas import Meta, generate_user_id
-from src.common.crypto import aad_for, blind_index, encrypt, ip_prefix
+from src.common.crypto import (
+    aad_for,
+    blind_index,
+    encrypt,
+    ip_prefix,
+    normalize_ip,
+)
 from src.common.exceptions import UnauthorizedError, ValidationError
+from src.common.security_event import Operation
 from src.db_model.user import User
 from src.db_model.user_identity import UserIdentity
 
@@ -74,6 +81,7 @@ class IdentityService:
         raw_subject: str,
         nickname: str | None,
         meta: Meta,
+        *, event: Operation | None = None,
     ) -> User:
         """Create an account whose first identity is ``(provider, subject)``.
 
@@ -83,13 +91,14 @@ class IdentityService:
         subject = normalize_subject(provider, raw_subject)
         now = datetime.now(UTC)
         user_id = generate_user_id()
+        ip = normalize_ip(meta.user_ip)
         user = User(
             id=user_id,
             nickname=nickname,
             register_ip_enc=encrypt(
-                meta.user_ip or None, aad_for("user", "register_ip", user_id)
+                ip, aad_for("user", "register_ip", user_id)
             ),
-            register_ip_prefix=ip_prefix(meta.user_ip or ""),
+            register_ip_prefix=ip_prefix(ip),
             register_device_id=meta.additional_fingureprint or "",
         )
         user.identities.append(
@@ -97,7 +106,7 @@ class IdentityService:
                 provider, subject, meta, now, user_id=user_id, last_login_at=now
             )
         )
-        return await self.user_dao.create(user)
+        return await self.user_dao.create(user, event=event)
 
     async def bind(
         self,
@@ -106,6 +115,7 @@ class IdentityService:
         raw_subject: str,
         meta: Meta,
         conflict_code: str,
+        *, event: Operation | None = None,
     ) -> BindResult:
         """Attach ``(provider, subject)`` to *user*.
 
@@ -122,10 +132,12 @@ class IdentityService:
         if existing is not None:
             # 已经绑在本人名下：不重建行，但本次请求刚证明过该 subject
             # （验证码 / OAuth），所以顺带把回填来的未验证状态提升掉。
-            if not existing.verified:
+            verified_now = not existing.verified
+            if verified_now:
                 existing.verified = True
                 existing.verified_at = datetime.now(UTC)
-                await self.user_dao.save(user)
+            if verified_now or event:
+                await self.user_dao.save(user, event=event)
             return BindResult(identity=existing, replaced_subject=None, changed=False)
 
         current = user.identity(provider.value)
@@ -139,11 +151,16 @@ class IdentityService:
             provider, subject, meta, datetime.now(UTC), user_id=user.id
         )
         user.identities.append(identity)
-        await self.user_dao.save(user)
+        await self.user_dao.save(user, event=event)
         return BindResult(identity=identity, replaced_subject=replaced, changed=True)
 
     async def touch_login(
-        self, user: User, provider: IdentityProvider, *, proven: bool = False
+        self,
+        user: User,
+        provider: IdentityProvider,
+        *,
+        event: Operation,
+        proven: bool = False,
     ) -> None:
         """Record a successful login on this identity.
 
@@ -156,14 +173,14 @@ class IdentityService:
         vote, with no error anywhere.
         """
         identity = user.identity(provider.value)
-        if identity is None:
-            return
-        now = datetime.now(UTC)
-        identity.last_login_at = now
-        if proven and not identity.verified:
-            identity.verified = True
-            identity.verified_at = now
-        await self.user_dao.save(user)
+        if identity is not None:
+            now = datetime.now(UTC)
+            identity.last_login_at = now
+            if proven and not identity.verified:
+                identity.verified = True
+                identity.verified_at = now
+        # Persist rehash and login even without a matching identity.
+        await self.user_dao.save(user, event=event)
 
     async def unbind_all(self, user: User) -> None:
         """Delete every identity row (ORM delete-orphan cascade on commit)."""

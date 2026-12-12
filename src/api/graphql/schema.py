@@ -1,9 +1,11 @@
 """GraphQL Schema definition with query-amplification & introspection guards."""
 
+import logging
 from datetime import datetime
 from typing import Iterator
 
 import strawberry
+from graphql import GraphQLError
 from graphql.validation import NoSchemaIntrospectionCustomRule
 from strawberry.extensions import (
     MaxAliasesLimiter,
@@ -11,8 +13,10 @@ from strawberry.extensions import (
     QueryDepthLimiter,
     SchemaExtension,
 )
+from strawberry.types import ExecutionContext
 
 from src.common.config import get_settings
+from src.common.middleware.client_ip import request_var
 
 from .resolvers.questionnaire_v2 import PaperV2Mutation, PaperV2Query
 from .resolvers.result import ResultQuery
@@ -55,7 +59,26 @@ class Mutation(SubmitBridgeMutation, UserMutation, PaperV2Mutation):
     pass
 
 
-schema = strawberry.Schema(
+class _Schema(strawberry.Schema):
+
+    def process_errors(
+        self,
+        errors: list[GraphQLError],
+        execution_context: ExecutionContext | None = None,
+    ) -> None:
+        # Strawberry's default logger includes query excerpts and inline credentials.
+        request = request_var.get()
+        request_id = getattr(request.state, "request_id", None) if request else None
+        for error in errors:
+            cause = error.original_error or error
+            logging.getLogger(__name__).warning(
+                "GraphQL error request_id=%s error_type=%s",
+                request_id,
+                type(cause).__name__,
+            )
+
+
+schema = _Schema(
     query=Query,
     mutation=Mutation,
     scalar_overrides={datetime: DateTimeUtc},

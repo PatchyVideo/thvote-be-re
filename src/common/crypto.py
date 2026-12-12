@@ -129,15 +129,33 @@ def blind_index(provider: str, subject: str) -> bytes | None:
     return hmac.new(_index_key(), message, hashlib.sha256).digest()
 
 
-def ip_prefix(ip: str) -> str | None:
-    """Return the /24 network of an IPv4 address as a CIDR string.
-
-    Coarse bucket for range queries (anti-vote-farming clustering) that does
-    not require decrypting the full address.  ``None`` for blank/non-IPv4.
-    """
-    if not ip:
+def _address(ip: str | None) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    if not ip or "%" in ip:
         return None
     try:
-        return str(ipaddress.ip_network(f"{ip.strip()}/24", strict=False))
+        address = ipaddress.ip_address(ip.strip())
     except ValueError:
         return None
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+        return address.ipv4_mapped
+    return address
+
+
+def normalize_ip(ip: str | None) -> str | None:
+    """Canonical text, treating IPv4-mapped IPv6 as IPv4."""
+    address = _address(ip)
+    return str(address) if address else None
+
+
+def ip_blind_index(ip: str | None) -> bytes | None:
+    canonical = normalize_ip(ip)
+    return blind_index("ip", canonical) if canonical else None
+
+
+def ip_prefix(ip: str | None) -> str | None:
+    """Coarse network for correlation without decrypting the address."""
+    address = _address(ip)
+    if address is None:
+        return None
+    prefix = 24 if address.version == 4 else 64
+    return str(ipaddress.ip_network((address, prefix), strict=False))
