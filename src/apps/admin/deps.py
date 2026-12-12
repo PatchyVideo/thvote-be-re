@@ -12,6 +12,7 @@ from typing import Optional
 
 from fastapi import Depends, Header, HTTPException, Request
 
+from src.apps.admin.disposition import AdminPrincipal, SHARED_ADMIN
 from src.apps.user.deps import get_client_ip
 from src.common.config import Settings, get_settings
 from src.common import redis as common_redis
@@ -71,7 +72,7 @@ async def require_admin(
     request: Request,
     x_admin_secret: Optional[str] = Header(None),
     settings: Settings = Depends(get_settings),
-) -> None:
+) -> AdminPrincipal:
     client_ip = get_client_ip(request)
     await _check_admin_fail_limit(client_ip)
     # fail-closed:未配 secret 一律拒(不留"未配=放行"的开放后门)
@@ -88,3 +89,4 @@ async def require_admin(
         # 不记完整 IP,避免噪声;仅计一次拒绝
         _logger.warning("admin request rejected: IP not in allowlist")
         raise HTTPException(status_code=403, detail="FORBIDDEN_IP")
+    return SHARED_ADMIN

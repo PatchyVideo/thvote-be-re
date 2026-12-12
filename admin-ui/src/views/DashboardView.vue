@@ -43,6 +43,10 @@ async function finalize(year: number, overwrite?: true): Promise<void> {
     correctionYear.value = null
     toast(`已${action}第 ${year} 届正式榜`, 'success')
   } catch (e) {
+    if (e instanceof ApiError && e.detail === 'RESULT_SNAPSHOT_STALE') {
+      toast('结果快照尚未纳入最新处置，请重新计票后再封榜。', 'error')
+      return
+    }
     if (e instanceof ApiError && e.status === 409 && e.detail === 'RANKING_ALREADY_FINALIZED') {
       correctionYear.value = year
       toast(`第 ${year} 届已封榜，未覆盖。`, 'error')

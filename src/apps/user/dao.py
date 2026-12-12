@@ -19,9 +19,16 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.exc import InvalidRequestError, MultipleResultsFound
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from src.apps.admin.disposition import (
+    AdminPrincipal,
+    SHARED_ADMIN,
+    affected_years,
+    commit_disposition,
+)
 from src.apps.user.identity import (
     IdentityProvider, normalize_subject, subject_lookup_forms,
 )
+from src.common.config import get_settings
 from src.common.crypto import aad_for, blind_index, decrypt_text, encrypt_text
 from src.common.exceptions import ValidationError
 from src.common.security_event import Operation
@@ -141,12 +148,34 @@ class UserDAO:
         )
         return list(result.scalars().all()), total
 
-    async def set_removed(self, user_id: str, removed: bool) -> User | None:
-        user = await self.get_by_id_any(user_id)
+    async def set_removed(
+        self, user_id: str, removed: bool, *, actor: AdminPrincipal = SHARED_ADMIN,
+        current_year: int | None = None,
+    ) -> User | None:
+        user = await self.session.scalar(
+            select(User)
+            .where(User.id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
         if user is None:
             return None
+        previous = user.removed
+        years = await affected_years(
+            self.session, user_id, current_year or get_settings().vote_year,
+        ) if previous != removed else set()
         user.removed = removed
-        await self.session.commit()
+        await commit_disposition(
+            self.session,
+            actor,
+            action="ban" if removed else "unban",
+            year=None,
+            target_type="user",
+            target_id=user_id,
+            before={"removed": previous},
+            after={"removed": removed, "affected_years": sorted(years)},
+            revisions=years,
+        )
         await self.session.refresh(user)
         return user
 

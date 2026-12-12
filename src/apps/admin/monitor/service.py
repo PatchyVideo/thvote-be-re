@@ -8,12 +8,16 @@ import json
 import logging
 
 import redis.asyncio as aioredis
+from redis.exceptions import RedisError
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.apps.admin.monitor.dao import MonitorDAO
 from src.apps.admin.monitor.events import account_activity, questionnaire_overview
 from src.apps.admin.monitor.schemas import (
     AccountDetail,
+    ExclusionState,
+    SnapshotStatus,
     GroupItem,
     GroupsResponse,
     OverviewResponse,
@@ -28,6 +32,7 @@ from src.apps.admin.monitor.scoring import (
     score_account,
 )
 from src.common.config import Settings
+from src.db_model.disposition import ResultDispositionRevision, VoterExclusion
 
 _logger = logging.getLogger(__name__)
 
@@ -66,7 +71,33 @@ class MonitorService:
                 "submissions_by_day": await self.dao.submissions_by_day(),
             }
         data = await self._cached("admin:monitor:overview:v2", _compute)
-        return OverviewResponse(**data)
+        return OverviewResponse(
+            **data, snapshot=await self.snapshot_status(self.dao.vote_year)
+        )
+
+    async def snapshot_status(self, year: int) -> SnapshotStatus:
+        # The expensive overview is cached. These two versions must always be live.
+        try:
+            version, published = await self.redis.mget(
+                f"result:{year}:snapshot_version",
+                f"result:{year}:computed_disposition_revision",
+            )
+        except RedisError:
+            _logger.warning("Snapshot metadata unavailable for year %s", year)
+            version = published = None
+        table = ResultDispositionRevision
+        row = (await self.dao.session.execute(
+            select(table.revision, table.updated_at).where(table.vote_year == year)
+        )).one_or_none()
+        current = row.revision if row else 0
+        revision = int(published) if version and published is not None else None
+        return SnapshotStatus(
+            vote_year=year, status="unknown" if revision is None else (
+                "synced" if revision == current else "stale"
+            ),
+            current_revision=current, published_revision=revision,
+            last_disposition_at=row.updated_at if row else None,
+        )
 
     async def groups(self, kind: str, min_size: int, limit: int) -> GroupsResponse:
         async def _compute():
@@ -120,14 +151,22 @@ class MonitorService:
 
     async def account(
         self, vote_id: str, event_page: int = 1, event_page_size: int = 30,
+        vote_year: int | None = None,
     ) -> AccountDetail:
-        dao = self.dao
+        dao = MonitorDAO(self.dao.session, vote_year) if vote_year else self.dao
         votes_map = await dao.account_votes(vote_id)
         review = await dao.account_review(vote_id)
         own_ips = sorted({r["user_ip"] for rows in votes_map.values() for r in rows})
         own_devs = sorted({r["device"] for rows in votes_map.values()
                            for r in rows if r["device"]})
+        exclusion = await dao.session.get(VoterExclusion, (dao.vote_year, vote_id))
         return AccountDetail(
+            vote_year=dao.vote_year,
+            exclusion=(
+                ExclusionState.model_validate(exclusion)
+                if exclusion
+                else ExclusionState()
+            ),
             **await account_activity(
                 dao.session,
                 dao.vote_year,

@@ -12,7 +12,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from src.apps.admin.deps import require_admin
+from src.apps.admin.deps import AdminPrincipal, require_admin
 from src.apps.admin.catalog_export_service import (
     CatalogCategory,
     CatalogExportService,
@@ -50,7 +50,11 @@ from src.apps.admin.voteable_import_service import (
 )
 from src.apps.admin.work_service import WorkService, clean_work_image_url
 from src.common.cache import invalidate_prefix
-from src.apps.result.compute_dao import ComputeDAO, RankingAlreadyFinalized
+from src.apps.result.compute_dao import (
+    ComputeDAO,
+    RankingAlreadyFinalized,
+    StaleRanking,
+)
 from src.apps.result.compute_service import ComputeInProgressError, ComputeService
 from src.apps.result.dao import ResultNotComputedError
 from src.common.config import Settings, get_settings
@@ -78,13 +82,14 @@ def _check_admin_secret(settings: Settings, secret: Optional[str]) -> None:
 
 
 async def get_admin_service(
+    actor: AdminPrincipal = Depends(require_admin),
     session: AsyncSession = Depends(get_db_session),
     redis: aioredis.Redis = Depends(get_redis),
     settings: Settings = Depends(get_settings),
 ) -> AdminService:
     compute_dao = ComputeDAO(session)
     compute_svc = ComputeService(compute_dao, redis, settings)
-    return AdminService(compute_svc, compute_dao, session)
+    return AdminService(compute_svc, compute_dao, session, actor)
 
 
 @router.post("/compute-results", response_model=ComputeResultsResponse)
@@ -136,6 +141,8 @@ async def finalize_ranking(
     year = vote_year or settings.vote_year
     try:
         saved = await service.finalize_ranking(year, overwrite=overwrite)
+    except StaleRanking:
+        raise HTTPException(status_code=409, detail="RESULT_SNAPSHOT_STALE")
     except RankingAlreadyFinalized:
         raise HTTPException(status_code=409, detail="RANKING_ALREADY_FINALIZED")
     except ResultNotComputedError:
@@ -207,6 +214,7 @@ async def ban_user(
     user = await service.ban_user(user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="USER_NOT_FOUND")
+    await _clear_nominations_cache(service.compute_service.redis)
     return BanResponse(removed=user.removed)
 
 
@@ -221,6 +229,7 @@ async def unban_user(
     user = await service.unban_user(user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="USER_NOT_FOUND")
+    await _clear_nominations_cache(service.compute_service.redis)
     return BanResponse(removed=user.removed)
 
 

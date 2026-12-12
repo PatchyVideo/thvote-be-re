@@ -243,6 +243,9 @@ async def test_finalize_requires_explicit_correction(
     url = "/api/v1/admin/finalize-ranking?vote_year=13"
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test",
                            headers={"X-Admin-Secret": admin_secret}) as client:
+        await patch_redis.set(prefix + "snapshot_version", "test-snapshot")
+        assert (await client.post(url)).status_code == 503
+        await patch_redis.set(prefix + "computed_disposition_revision", "0")
         assert (await client.post(url)).status_code == 200
         await patch_redis.set(prefix + "archive_zero_tail", json.dumps({
             "character": [[2, "corrected"]], "music": [[3, "song"]],

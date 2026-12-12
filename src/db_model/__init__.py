@@ -11,6 +11,7 @@ from .voteable import VoteableCharacter, VoteableMusic
 from .work import Work
 from .character import Character
 from .cp import Cp
+from .disposition import AdminAuditLog, ResultDispositionRevision, VoterExclusion
 from .dojin_nomination import DojinNomination
 from .legacy_user_mapping import LegacyUserMapping
 from .music import Music
@@ -40,6 +41,9 @@ __version__ = "1.0.0"
 __author__ = "FunnyAWM"
 __all__ = [
     "ActivityLog",
+    "AdminAuditLog",
+    "ResultDispositionRevision",
+    "VoterExclusion",
     "Base",
     "CandidateCharacter",
     "CandidateMusic",

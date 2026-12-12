@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-from typing import Optional
+from datetime import UTC, datetime, timedelta
+from typing import Optional, cast
 
 from sqlalchemy import Date, case, func, or_, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.selectable import Subquery
 
+from src.apps.admin.disposition import AdminPrincipal, SHARED_ADMIN, commit_disposition
 from src.apps.admin.monitor.events import event_features, ua_flags
 from src.apps.admin.monitor.scoring import (
     QUESTIONNAIRE_FAST_MS, REJECTION_MIN_COUNT,
@@ -189,8 +190,10 @@ class MonitorDAO:
             VoterReview.status,
             VoterReview.note,
             VoterReview.updated_at,
+            VoterReview.actor_id,
         ).where(
             VoterReview.user_id == vote_id,
+            VoterReview.vote_year == self.vote_year,
         )
         row = (await self.session.execute(stmt)).mappings().one_or_none()
         return {**row, "updated_at": row["updated_at"].isoformat()} if row else None
@@ -370,27 +373,66 @@ class MonitorDAO:
 
     # ── 处置动作（更新标记，不触发重新计票）──────────────────────────────────
     async def set_invalidated(
-        self, category: str, row_id: int, value: bool
+        self,
+        category: str,
+        row_id: int,
+        value: bool,
+        *,
+        actor: AdminPrincipal = SHARED_ADMIN,
     ) -> bool:
         model = CATEGORY_MODELS[category]
-        obj = await self.session.scalar(select(model).where(
-            model.vote_year == self.vote_year, model.id == row_id,
+        stmt = select(model).where(
+            model.vote_year == self.vote_year, model.id == row_id
+        )
+        obj = cast(RawVote | None, await self.session.scalar(
+            stmt.with_for_update().execution_options(populate_existing=True)
         ))
         if obj is None:
             return False
+        previous = obj.invalidated
         obj.invalidated = value
-        await self.session.commit()
+        await commit_disposition(
+            self.session,
+            actor,
+            action="invalidate" if value else "restore",
+            year=self.vote_year,
+            target_type=model.__tablename__,
+            target_id=str(row_id),
+            before={"invalidated": previous},
+            after={
+                "user_id": obj.vote_id,
+                "invalidated": value,
+                "attempt": obj.attempt,
+            },
+            revisions={self.vote_year} if previous != value else set(),
+        )
         return True
 
-    async def upsert_review(self, user_id: str, status: str, note: str) -> None:
+    async def upsert_review(
+        self,
+        user_id: str,
+        status: str,
+        note: str,
+        *,
+        actor: AdminPrincipal = SHARED_ADMIN,
+    ) -> None:
         from src.db_model.voter_review import VoterReview
 
-        obj = await self.session.get(VoterReview, user_id)
+        await self.session.scalar(
+            select(User.id).where(User.id == user_id).with_for_update()
+        )
+        obj = await self.session.get(VoterReview, (self.vote_year, user_id),
+                                     with_for_update=True, populate_existing=True)
+        before = {"status": obj.status, "note": obj.note} if obj else None
         if obj is None:
-            self.session.add(
-                VoterReview(user_id=user_id, status=status, note=note)
-            )
-        else:
-            obj.status = status
-            obj.note = note
-        await self.session.commit()
+            obj = VoterReview(vote_year=self.vote_year, user_id=user_id)
+            self.session.add(obj)
+        obj.status = status
+        obj.note = note
+        obj.updated_at = datetime.now(UTC)
+        obj.actor_id = actor.actor_id
+        await commit_disposition(
+            self.session, actor, action="review", year=self.vote_year,
+            target_type="voter_review", target_id=user_id, before=before,
+            after={"status": status, "note": note}, note=note, revisions=set(),
+        )

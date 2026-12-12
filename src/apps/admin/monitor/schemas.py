@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from src.db_model.security_event import EventType, Outcome, Source
 
@@ -17,7 +17,16 @@ class QuestionnaireEvents(BaseModel):
     failed: int = 0
 
 
+class SnapshotStatus(BaseModel):
+    vote_year: int
+    status: Literal["synced", "stale", "unknown"]
+    current_revision: int
+    published_revision: int | None
+    last_disposition_at: datetime | None
+
+
 class OverviewResponse(BaseModel):
+    snapshot: SnapshotStatus
     questionnaire_participants: int
     questionnaire_events: QuestionnaireEvents
     category_totals: dict[str, int]
@@ -94,7 +103,42 @@ class QuestionnaireBatch(BaseModel):
     invalidated: bool
 
 
+class ExclusionState(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    excluded: bool = False
+    reason_code: str | None = None
+    note: str | None = None
+    updated_at: datetime | None = None
+    actor_id: str | None = None
+
+
+class AdminAuditItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    occurred_at: datetime
+    request_id: str | None
+    actor_kind: str
+    actor_id: str
+    action: str
+    vote_year: int | None
+    target_type: str
+    target_id: str
+    before_state: dict[str, Any] | None
+    after_state: dict[str, Any] | None
+    reason_code: str | None
+    note: str | None
+
+
+class AuditPage(BaseModel):
+    items: list[AdminAuditItem]
+    total: int
+    page: int
+    page_size: int
+
+
 class AccountDetail(BaseModel):
+    vote_year: int
+    exclusion: ExclusionState
     register_date: datetime | None
     register_ip_prefix: str | None
     register_device_id: str | None
@@ -115,8 +159,16 @@ class AccountDetail(BaseModel):
     device_groups: list[str] = []
 
 
+class ExclusionRequest(BaseModel):
+    vote_year: int | None = Field(None, gt=0)
+    excluded: StrictBool
+    reason_code: str | None = Field(None, max_length=64)
+    note: str | None = None
+
+
 class ReviewRequest(BaseModel):
-    status: str = ""
+    vote_year: int | None = Field(None, gt=0)
+    status: str = Field("", max_length=32)
     note: str = ""
 
 

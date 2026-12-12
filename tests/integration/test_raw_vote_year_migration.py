@@ -66,7 +66,7 @@ def test_raw_year_upgrade_downgrade_and_first_publication(local_pg, monkeypatch)
         assert not sql("select 1 from information_schema.columns "
                        f"where table_name='{table}' and column_name='vote_year'")
     assert sql("select vote_id from raw_character") == ["legacy"]
-    command.upgrade(cfg, target)
+    command.upgrade(cfg, "head")
 
     async def race():
         engine = create_async_engine(url)
@@ -76,7 +76,7 @@ def test_raw_year_upgrade_downgrade_and_first_publication(local_pg, monkeypatch)
                 try:
                     await ComputeDAO(session).save_final_rankings(
                         13, {"character": ([], 0, [(1, name)]),
-                             "music": ([], 0, [(1, "song")])},
+                             "music": ([], 0, [(1, "song")])}, expected_revision=0,
                     )
                     return name
                 except RankingAlreadyFinalized:

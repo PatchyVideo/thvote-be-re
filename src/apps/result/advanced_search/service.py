@@ -32,6 +32,7 @@ from src.apps.result.compute import (
     compute_ranking,
 )
 from src.apps.result.compute_dao import ComputeDAO
+from src.apps.result.eligibility import current_revision
 from src.apps.result.whitelist import load_whitelist_db
 from src.common.config import Settings
 from src.common.database import get_session_maker
@@ -213,14 +214,21 @@ async def _compute_filtered(
     ))
 
     session_maker = get_session_maker()
-    async with session_maker() as session:
+    async with session_maker() as session, ComputeDAO(session).read_snapshot() as dao:
+        # A cache miss cannot reconstruct pre-disposition eligibility from mutable rows.
+        # Keep the previous namespace intact until a new main snapshot is published.
+        if timeline is not None:
+            revision = await current_revision(dao.session, vote_year)
+            if timeline.get("computed_disposition_revision") != revision:
+                raise ValidationError(
+                    "ADVANCED_SEARCH_BUSY", human_readable_message="筛选结果正在更新，请稍后再试",
+                )
         # 名字解析先于载票:未知名字应该零成本失败(不背四张全表 load_*_votes
         # 的代价)——ADVANCED_SEARCH_UNKNOWN_NAME 是这里唯一的抛出点。
         char_wl = await load_whitelist_db(session, "character", vote_year)
         music_wl = await load_whitelist_db(session, "music", vote_year)
         resolved = resolve_names(ast, char_wl, music_wl)
 
-        dao = ComputeDAO(session)
         archived = await dao.load_historical_ranks(vote_year)
         char_votes = await dao.load_char_votes(vote_year, cutoff_at=cutoff_at)
         music_votes = await dao.load_music_votes(vote_year, cutoff_at=cutoff_at)

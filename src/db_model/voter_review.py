@@ -1,22 +1,24 @@
 from __future__ import annotations
 
-from sqlalchemy import DateTime, String, Text, func
+from datetime import datetime
+
+from sqlalchemy import DateTime, Index, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .base import Base
 
 
 class VoterReview(Base):
-    """管理端对某账号的人工复核记录(B-049):标记状态 + 备注。
-
-    每账号一行(user_id 作 PK,= 投票用户 id)。不破坏投票数据,纯附加复核信息。
-    """
+    """按届保存当前复核备注，操作历史由 admin_audit_log 记录。"""
 
     __tablename__ = "voter_review"
+    __table_args__ = (Index("ix_voter_review_year_status", "vote_year", "status"),)
 
+    vote_year: Mapped[int] = mapped_column(primary_key=True)
+    actor_id: Mapped[str | None] = mapped_column(String(128))
     user_id: Mapped[str] = mapped_column(String(255), primary_key=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, server_default="")
     note: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
-    updated_at: Mapped[DateTime] = mapped_column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
