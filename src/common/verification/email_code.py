@@ -1,10 +1,8 @@
 """Email verification code service.
 
-Mirrors Rust user-manager behavior:
-    code key:     email-verify-{email}           TTL 3600s
-    guard key:    email-verify-guard-{email}     TTL 120s
-    attempts key: email-verify-attempts-{email}  expires with code
-    issue key:    email-code-issue-{email}     TTL 3600s
+Redis keys use the same normalized email HMAC as the send budget.
+The code, issue ID and attempt counter share a lifetime; the independent
+cooldown survives both consumption and SMTP failure.
 
 The guard prevents resends within 120s; the code itself lives for 1 hour
 to give users time to switch tabs / open mail clients.
@@ -24,7 +22,9 @@ import secrets
 from dataclasses import dataclass
 from functools import lru_cache
 
+from src.apps.user.identity import IdentityProvider, normalize_subject
 from src.common.aliyun.dm_smtp_client import AliyunDmSmtpClient, get_dm_smtp_client
+from src.common.crypto import blind_index
 from src.common.exceptions import ValidationError
 from src.common.redis import get_redis
 from src.common.verification.send_budget import SEND_COOLDOWN_SECONDS, reserve_send
@@ -37,20 +37,15 @@ CODE_LENGTH = 6
 MAX_WRONG_ATTEMPTS = 5
 
 
-def _code_key(email: str) -> str:
-    return f"email-verify-{email}"
+def _email_index(email: str) -> str:
+    index = blind_index("email", email)
+    assert index is not None
+    return index.hex()
 
 
-def _guard_key(email: str) -> str:
-    return f"email-verify-guard-{email}"
-
-
-def _attempts_key(email: str) -> str:
-    return f"email-verify-attempts-{email}"
-
-
-def _issue_key(email: str) -> str:
-    return f"email-code-issue-{email}"
+def _state_keys(suffix: str) -> tuple[str, str, str]:
+    return (f"email-verify-{suffix}", f"email-verify-attempts-{suffix}",
+            f"email-code-issue-{suffix}")
 
 
 # All code state changes are atomic, including renewal and failure cleanup.
@@ -90,8 +85,6 @@ end
 local remaining = redis.call('PTTL', KEYS[1])
 if remaining >= 0 then
     redis.call('PEXPIRE', KEYS[2], remaining)
-elseif attempts == 1 then
-    redis.call('EXPIRE', KEYS[2], ARGV[3])
 end
 return 0
 """
@@ -126,15 +119,18 @@ class EmailCodeService:
         overwrite the first in Redis.
         """
         redis = await get_redis()
+        email = normalize_subject(IdentityProvider.EMAIL, email)
+        index = _email_index(email)
+        keys = _state_keys(index)
         code = _generate_code()
         issue_id = secrets.token_hex(16)
         await reserve_send(
             redis,
             "email",
             email,
-            guard_key=_guard_key(email),
+            guard_key=f"email-verify-guard-{index}",
             state_script=_SEND_SCRIPT,
-            state_keys=(_code_key(email), _attempts_key(email), _issue_key(email)),
+            state_keys=keys,
             state_args=(code, CODE_TTL_SECONDS, issue_id),
         )
 
@@ -151,9 +147,7 @@ class EmailCodeService:
                 await redis.eval(
                     _ROLLBACK_SCRIPT,
                     3,
-                    _code_key(email),
-                    _attempts_key(email),
-                    _issue_key(email),
+                    *keys,
                     issue_id,
                 )
             except Exception:
@@ -170,15 +164,13 @@ class EmailCodeService:
         the client contract is unchanged.
         """
         redis = await get_redis()
+        email = normalize_subject(IdentityProvider.EMAIL, email)
         result = await redis.eval(
             _CONSUME_SCRIPT,
             3,
-            _code_key(email),
-            _attempts_key(email),
-            _issue_key(email),
+            *_state_keys(_email_index(email)),
             submitted_code,
             MAX_WRONG_ATTEMPTS,
-            CODE_TTL_SECONDS,
         )
         if result == -1:
             logger.warning(

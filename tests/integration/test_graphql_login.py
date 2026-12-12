@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 import pytest_asyncio
 
-from tests.helpers.users import make_user
+from tests.helpers.users import email_code_key, make_user
 
 
 class _FakeClient:
@@ -125,7 +125,7 @@ async def test_login_email_wrong_code_error_kind(gql_schema):
 
 @pytest.mark.asyncio
 async def test_login_email_registers_new_user_after_valid_code(gql_schema, patch_redis):
-    await patch_redis.set("email-verify-erin@example.com", "123456")
+    await patch_redis.set(email_code_key("erin@example.com"), "123456")
     result = await gql_schema.execute(
         LOGIN_EMAIL,
         variable_values={

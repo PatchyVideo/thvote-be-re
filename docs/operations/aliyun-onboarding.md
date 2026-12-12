@@ -213,7 +213,7 @@ curl -X POST https://test-api.thvote.example.com/api/v1/user/send-email-code \
 ```
 **预期：**
 - 收件箱（含垃圾邮件夹）内能看到从 `noreply@thvote.example.com` 来的「THVote 验证码」邮件
-- Redis 里 `email-verify-<email>` 与 `email-verify-guard-<email>` 都存在
+- Redis 里 `email-verify-<email_idx>` 与 `email-verify-guard-<email_idx>` 都存在，后缀是[规范化邮箱盲索引](../security/telemetry-and-risk-control-audit.md#43-邮箱验证码盲索引)，不打印验证码或索引值
 - ActivityLog 有 `send_email` 一条
 
 ```bash

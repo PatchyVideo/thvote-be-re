@@ -27,7 +27,7 @@ from src.common.exceptions import (
 )
 from src.db_model.user import User
 from src.db_model.user_identity import UserIdentity
-from tests.helpers.users import make_user
+from tests.helpers.users import email_code_key, make_user
 
 META = Meta(user_ip="203.0.113.7", additional_fingureprint="device-A")
 
@@ -36,7 +36,7 @@ async def _login_email(user_service, patch_redis, email, *, meta=META, nickname=
     request = LoginEmailRequest(
         email=email, nickname=nickname, verify_code="123456", meta=meta
     )
-    await patch_redis.set(f"email-verify-{request.email}", "123456", ex=3600)
+    await patch_redis.set(email_code_key(request.email), "123456", ex=3600)
     return await user_service.login_with_email_code(request)
 
 
@@ -55,7 +55,11 @@ async def test_first_login_creates_account_and_identity_with_same_meta(
     user = await user_service.identities.resolve(
         IdentityProvider.EMAIL, "new@example.com"
     )
+    from src.common.crypto import ip_blind_index
+
     assert user.register_ip_plain == "203.0.113.7"
+    assert user.register_ip_idx == ip_blind_index("203.0.113.7")
+    assert user.register_ip_prefix == "203.0.113.0/24"
     assert user.register_device_id == "device-A"
     [identity] = user.identities
     assert (identity.provider, identity.subject_plain) == ("email", "new@example.com")
@@ -151,7 +155,7 @@ async def test_bind_email_to_phone_account_adds_second_identity(
     user_service, patch_redis,
 ):
     login = await _login_phone(user_service, "13800000003")
-    await patch_redis.set("email-verify-add@example.com", "123456", ex=3600)
+    await patch_redis.set(email_code_key("add@example.com"), "123456", ex=3600)
 
     await user_service.update_email(
         UpdateEmailRequest(
@@ -169,7 +173,7 @@ async def test_bind_email_to_phone_account_adds_second_identity(
 async def test_rebind_to_taken_email_is_409(user_service, patch_redis):
     await _login_email(user_service, patch_redis, "taken@example.com")
     other = await _login_phone(user_service, "13800000004")
-    await patch_redis.set("email-verify-taken@example.com", "123456", ex=3600)
+    await patch_redis.set(email_code_key("taken@example.com"), "123456", ex=3600)
 
     with pytest.raises(ValidationError) as exc_info:
         await user_service.update_email(

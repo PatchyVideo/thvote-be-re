@@ -28,7 +28,7 @@ async def db_session(engine) -> AsyncSession:
 @pytest_asyncio.fixture
 async def app(engine):
     from src.common.database import get_db_session
-    from src.common.redis import get_redis
+    from src.apps.admin.monitor.router import get_redis
     from src.main import create_app
 
     maker = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
@@ -386,3 +386,115 @@ async def test_suspect_pagination_includes_accounts_beyond_old_cap(db_session):
         assert [item.vote_id for item in final.items] == ["a2000", "z"]
     finally:
         await redis.aclose()
+
+
+@pytest.mark.asyncio
+async def test_cross_stage_account_timeline_and_prefix_groups(app, db_session, admin_secret):
+    from datetime import UTC, datetime, timedelta
+    from urllib.parse import quote
+
+    from src.common.crypto import ip_blind_index, ip_prefix
+    from src.db_model import PaperAnswer, SecurityEvent, User
+
+    registration = "2001:db8:1:2::99"
+    db_session.add(User(
+        id="u1", register_device_id="dev-1", register_ip_prefix=ip_prefix(registration),
+        register_ip_idx=ip_blind_index(registration),
+    ))
+    db_session.add(User(id="u2"))
+    for group in (10, 20, 30):
+        db_session.add(PaperAnswer(
+            vote_id="u1", vote_year=2026, questionnaire_id=1, group_id=group, attempt=1,
+        ))
+    now = datetime.now(UTC)
+
+    def add(i, kind, outcome, ip, *, user="u1", year=2026, attempt=None, reason=None):
+        db_session.add(SecurityEvent(
+            id=str(i), user_id=user, source="graphql", vote_year=year, event_type=kind,
+            occurred_at=now + timedelta(seconds=i), outcome=outcome, reason_code=reason,
+            device_id="dev-1", ip_idx=ip_blind_index(ip), ip_prefix=ip_prefix(ip),
+            business_attempt=attempt, fill_duration_ms=i * 100, client_env={"ua": "Browser"},
+        ))
+
+    add(1, "auth_login", "accepted", registration, year=None)
+    add(2, "questionnaire_submit", "accepted", registration, attempt=1)
+    add(3, "questionnaire_submit", "idempotent_noop", "2001:db8:1:2::5", attempt=1)
+    add(4, "vote_music", "accepted", registration, attempt=1)
+    add(5, "vote_cp", "rejected", "192.0.2.1", reason="INVALID_CANDIDATE")
+    add(6, "questionnaire_submit", "failed", None, reason="INTERNAL_ERROR")
+    add(7, "vote_cp", "accepted", "192.0.2.1", year=2025)
+    add(8, "vote_cp", "accepted", "192.0.2.4", user="u2")
+    add(9, "vote_cp", "accepted", "2001:db8:1:2::8", user="u2")
+    await db_session.commit()
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test",
+                           headers={"X-Admin-Secret": admin_secret}) as ac:
+        base = "/api/v1/admin/monitor"
+        overview = (await ac.get(f"{base}/overview")).json()
+        assert overview["questionnaire_participants"] == 1
+        assert overview["questionnaire_events"] == {
+            "accepted": 1, "idempotent_noop": 1, "failed": 1, "rejected": 0,
+        }
+        groups = (await ac.get(f"{base}/groups?kind=ip_prefix")).json()["items"]
+        assert {g["key"]: g["voter_count"] for g in groups} == {
+            "192.0.2.0/24": 2, "2001:db8:1:2::/64": 2,
+        }
+        for group in groups:
+            key = quote(group["key"], safe="")
+            assert (await ac.get(f"{base}/groups/ip_prefix/{key}/members")).json() == ["u1", "u2"]
+
+        response = await ac.get(f"{base}/account/u1?event_page_size=3")
+        assert response.status_code == 200
+        assert registration not in response.text and "ip_idx" not in response.text
+        detail = response.json()
+        assert detail["register_device_id"] == "dev-1"
+        assert detail["register_to_vote_ip_match"] is True
+        assert detail["register_to_questionnaire_ip_match"] is True
+        assert detail["event_total"] == 6
+        assert detail["failed_count"] == detail["rejected_count"] == 1
+        assert detail["questionnaire_batch_total"] == 1
+        assert detail["questionnaire_batches"][0]["answer_count"] == 3
+        events = detail["security_events"]
+        assert [e["outcome"] for e in events] == ["failed", "rejected", "accepted"]
+        assert events[1]["reason_code"] == "INVALID_CANDIDATE"
+        assert events[1]["ip_relation"] == "different_prefix"
+        second = (await ac.get(f"{base}/account/u1?event_page_size=3&event_page=2")).json()
+        assert [e["ip_relation"] for e in second["security_events"]] == [
+            "same_prefix", "same_ip", "same_ip",
+        ]
+        assert second["security_events"][0]["outcome"] == "idempotent_noop"
+        assert second["security_events"][-1]["event_type"] == "auth_login"
+        unknown = (await ac.get(f"{base}/account/u2")).json()
+        assert unknown["register_ip_prefix"] is None
+        assert unknown["register_to_vote_ip_match"] is None
+        assert unknown["security_events"][0]["ip_relation"] == "unknown"
+
+
+@pytest.mark.asyncio
+async def test_questionnaire_and_rejection_signals_without_raw_ballots(db_session):
+    from src.apps.admin.monitor.dao import MonitorDAO
+    from src.apps.admin.monitor.scoring import REJECTION_MIN_COUNT, score_account
+    from src.common.security_event import Operation
+
+    for uid, ms, ua in (("fast", 200, "Browser"), ("script", 8000, "httpx"),
+                        ("missing", 8000, None), ("clean", 8000, "Browser")):
+        Operation("questionnaire_submit", user_id=uid, vote_year=2026,
+                  fill_duration_ms=ms, client_env={"ua": ua} if ua else None).record_in_tx(db_session)
+    Operation("questionnaire_submit", user_id="clean", vote_year=2026, fill_duration_ms=1,
+              client_env={"ua": "Browser"}).record_in_tx(db_session, "idempotent_noop")
+    for _ in range(REJECTION_MIN_COUNT):
+        Operation("vote_cp", user_id="attempts", vote_year=2026).record_in_tx(
+            db_session, "rejected", reason_code="INVALID_CANDIDATE",
+        )
+        Operation("vote_cp", user_id="outage", vote_year=2026).record_in_tx(
+            db_session, "failed", reason_code="INTERNAL_ERROR",
+        )
+    await db_session.commit()
+    dao = MonitorDAO(db_session, 2026)
+    candidates = dict(await dao.candidate_features(5, 2000))
+    assert set(candidates) == {"fast", "script", "missing", "attempts"}
+    assert candidates["attempts"].recent_rejections == REJECTION_MIN_COUNT
+    for uid in ("fast", "script", "missing"):
+        reasons = score_account(candidates[uid]).reasons
+        assert len(reasons) == 1 and "问卷" in reasons[0]
+    assert score_account(await dao.account_features("clean")).score == 0

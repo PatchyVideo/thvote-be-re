@@ -10,11 +10,18 @@ from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.apps.user.identity import IdentityProvider, normalize_subject
 from src.apps.user.schemas import generate_user_id
 from src.apps.user.utils.security import AuthProvider
 from src.common.crypto import aad_for, blind_index, encrypt, ip_prefix
 from src.db_model.user import User
 from src.db_model.user_identity import UserIdentity
+
+
+def email_code_key(email: str) -> str:
+    index = blind_index("email", normalize_subject(IdentityProvider.EMAIL, email))
+    assert index is not None
+    return f"email-verify-{index.hex()}"
 
 
 def build_user(

@@ -25,6 +25,7 @@ from src.common.crypto import (
     aad_for,
     blind_index,
     encrypt,
+    ip_blind_index,
     ip_prefix,
     normalize_ip,
 )
@@ -98,6 +99,7 @@ class IdentityService:
             register_ip_enc=encrypt(
                 ip, aad_for("user", "register_ip", user_id)
             ),
+            register_ip_idx=ip_blind_index(ip),
             register_ip_prefix=ip_prefix(ip),
             register_device_id=meta.additional_fingureprint or "",
         )

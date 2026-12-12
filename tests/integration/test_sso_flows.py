@@ -12,7 +12,7 @@ from src.apps.user.sso_session import create_sso_session
 from src.apps.user.utils.security import AuthProvider
 from src.common.exceptions import AppException
 from src.db_model.user_identity import UserIdentity
-from tests.helpers.users import make_user
+from tests.helpers.users import email_code_key, make_user
 
 
 def _service(session, session_maker, redis) -> UserService:
@@ -83,7 +83,7 @@ async def test_bind_sso_is_idempotent_for_same_user(session, session_maker, patc
 async def test_removed_account_frees_its_sso_identity(user_service, session, patch_redis):
     """Bug fix: soft delete used to leave thbwiki_uid/qq_openid on the row,
     blocking anyone from ever binding that id again."""
-    await patch_redis.set("email-verify-gone@example.com", "123456", ex=3600)
+    await patch_redis.set(email_code_key("gone@example.com"), "123456", ex=3600)
     login = await user_service.login_with_email_code(
         LoginEmailRequest(email="gone@example.com", verify_code="123456", meta=Meta())
     )
@@ -104,7 +104,7 @@ async def test_removed_account_frees_its_sso_identity(user_service, session, pat
 async def test_login_merges_pending_sso_session(user_service, patch_redis):
     user_service.redis = patch_redis
     sid = await create_sso_session(patch_redis, {"qq_openid": "from-oauth"})
-    await patch_redis.set("email-verify-m@example.com", "123456", ex=3600)
+    await patch_redis.set(email_code_key("m@example.com"), "123456", ex=3600)
 
     resp = await user_service.login_with_email_code(
         LoginEmailRequest(email="m@example.com", verify_code="123456", meta=Meta(), sid=sid)
@@ -127,7 +127,7 @@ async def test_login_sso_merge_conflict_does_not_block_login(
     user_service.redis = patch_redis
     await make_user(session, email="owner2@example.com", qq="owned")
     sid = await create_sso_session(patch_redis, {"qq_openid": "owned"})
-    await patch_redis.set("email-verify-late@example.com", "123456", ex=3600)
+    await patch_redis.set(email_code_key("late@example.com"), "123456", ex=3600)
 
     resp = await user_service.login_with_email_code(
         LoginEmailRequest(email="late@example.com", verify_code="123456", meta=Meta(), sid=sid)

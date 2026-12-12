@@ -46,7 +46,7 @@ async def overview(svc: MonitorService = Depends(_service)) -> OverviewResponse:
 
 @monitor_router.get("/groups", response_model=GroupsResponse)
 async def groups(
-    kind: str = Query("ip", pattern="^(ip|device)$"),
+    kind: str = Query("ip", pattern="^(ip|device|ip_prefix)$"),
     min_size: int = Query(2, ge=1),
     limit: int = Query(100, ge=1, le=1000),
     svc: MonitorService = Depends(_service),
@@ -54,12 +54,12 @@ async def groups(
     return await svc.groups(kind, min_size, limit)
 
 
-@monitor_router.get("/groups/{kind}/{key}/members", response_model=list[str])
+@monitor_router.get("/groups/{kind}/{key:path}/members", response_model=list[str])
 async def group_members(
     kind: str, key: str, session: AsyncSession = Depends(get_db_session)
 ) -> list[str]:
-    if kind not in ("ip", "device"):
-        raise HTTPException(status_code=422, detail="kind must be ip|device")
+    if kind not in ("ip", "device", "ip_prefix"):
+        raise HTTPException(status_code=422, detail="kind must be ip|device|ip_prefix")
     return await MonitorDAO(session).group_members(kind, key)
 
 
@@ -95,25 +95,12 @@ async def votes(
 
 @monitor_router.get("/account/{vote_id}", response_model=AccountDetail)
 async def account(
-    vote_id: str, session: AsyncSession = Depends(get_db_session)
+    vote_id: str,
+    event_page: int = Query(1, ge=1),
+    event_page_size: int = Query(30, ge=1, le=100),
+    svc: MonitorService = Depends(_service),
 ) -> AccountDetail:
-    from src.db_model.voter_review import VoterReview
-
-    dao = MonitorDAO(session)
-    votes_map = await dao.account_votes(vote_id)
-    review_obj = await session.get(VoterReview, vote_id)
-    review = (
-        {"status": review_obj.status, "note": review_obj.note,
-         "updated_at": review_obj.updated_at.isoformat()}
-        if review_obj else None
-    )
-    own_ips = sorted({r["user_ip"] for rows in votes_map.values() for r in rows})
-    own_devs = sorted({r["device"] for rows in votes_map.values()
-                       for r in rows if r["device"]})
-    return AccountDetail(
-        vote_id=vote_id, votes=votes_map, review=review,
-        ip_groups=own_ips, device_groups=own_devs,
-    )
+    return await svc.account(vote_id, event_page, event_page_size)
 
 
 # ── 处置动作（更新标记，重新计票后生效）────────────────────────────────────

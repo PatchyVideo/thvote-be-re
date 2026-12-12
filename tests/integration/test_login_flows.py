@@ -20,17 +20,19 @@ from src.common.crypto import blind_index
 from src.common.exceptions import RateLimitError, ValidationError
 from src.db_model.activity_log import ActivityLog
 from src.db_model.user import User
+from tests.helpers.users import email_code_key
 
 
 @pytest.mark.asyncio
 async def test_send_email_code_writes_redis_and_logs(user_service, patch_redis, session_maker):
+    index = blind_index("email", "alice@example.com").hex()
     await user_service.send_email_code(
         SendEmailCodeRequest(email="alice@example.com", meta=Meta(user_ip="1.1.1.1"))
     )
 
-    code = await patch_redis.get("email-verify-alice@example.com")
+    code = await patch_redis.get(f"email-verify-{index}")
     assert code is not None and code.isdigit() and len(code) == 6
-    guard = await patch_redis.get("email-verify-guard-alice@example.com")
+    guard = await patch_redis.get(f"email-verify-guard-{index}")
     assert guard == "guard"
 
     # Audit row exists
@@ -40,17 +42,28 @@ async def test_send_email_code_writes_redis_and_logs(user_service, patch_redis, 
 
 
 @pytest.mark.asyncio
-async def test_send_email_code_guard_blocks_duplicate(user_service):
+async def test_send_email_code_guard_blocks_duplicate(user_service, session, patch_redis, monkeypatch):
+    index = blind_index("email", "alice@example.com").hex()
+    from src.common.config import get_settings
+    from src.db_model import SecurityEvent
+
+    monkeypatch.setattr(get_settings(), "send_code_daily_contact_limit", 1)
     req = SendEmailCodeRequest(email="alice@example.com", meta=Meta())
     await user_service.send_email_code(req)
     with pytest.raises(RateLimitError):
         await user_service.send_email_code(req)
+    await patch_redis.delete(f"email-verify-guard-{index}")
+    with pytest.raises(RateLimitError):
+        await user_service.send_email_code(req)
+    assert sorted((e.outcome, e.reason_code) for e in await session.scalars(select(SecurityEvent))) == [
+        ("accepted", None), ("rejected", "SEND_COOLDOWN"), ("rejected", "SEND_DAILY_LIMIT"),
+    ]
 
 
 @pytest.mark.asyncio
-async def test_login_email_creates_new_user_then_logs_existing(user_service, patch_redis):
+async def test_login_email_creates_new_user_then_logs_existing(user_service, patch_redis, session):
     # Simulate the code being sent
-    await patch_redis.set("email-verify-bob@example.com", "111111", ex=3600)
+    await patch_redis.set(email_code_key("bob@example.com"), "111111", ex=3600)
 
     response = await user_service.login_with_email_code(
         LoginEmailRequest(
@@ -66,7 +79,7 @@ async def test_login_email_creates_new_user_then_logs_existing(user_service, pat
     assert response.user.password is False  # never set a password
 
     # Second login: must reuse the same user_id
-    await patch_redis.set("email-verify-bob@example.com", "222222", ex=3600)
+    await patch_redis.set(email_code_key("bob@example.com"), "222222", ex=3600)
     response2 = await user_service.login_with_email_code(
         LoginEmailRequest(
             email="bob@example.com",
@@ -76,11 +89,17 @@ async def test_login_email_creates_new_user_then_logs_existing(user_service, pat
         )
     )
     assert response2.user.email == "bob@example.com"
+    from src.db_model import SecurityEvent
+
+    events = (await session.scalars(select(SecurityEvent))).all()
+    assert sorted(e.event_type for e in events) == ["auth_login", "auth_register"]
+    assert all(e.outcome == "accepted" for e in events)
+    assert events[0].user_id == events[1].user_id == await session.scalar(select(User.id))
 
 
 @pytest.mark.asyncio
 async def test_login_email_wrong_code_rejected(user_service, patch_redis):
-    await patch_redis.set("email-verify-x@example.com", "111111", ex=3600)
+    await patch_redis.set(email_code_key("x@example.com"), "111111", ex=3600)
     with pytest.raises(ValidationError):
         await user_service.login_with_email_code(
             LoginEmailRequest(

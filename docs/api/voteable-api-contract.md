@@ -828,9 +828,12 @@ Query: category?, vote_year?
 | `GET /admin/monitor/account/{vote_id}` | 用户详情 |
 | `PATCH /admin/monitor/account/{vote_id}/review` | 标记审核 |
 
-可疑用户列表按当届全部原票类别聚合现有风险信号，SQL 预筛与评分覆盖一致。
-按风险分数降序、同分按账号 ID 升序进行稳定分页，不再截断于固定候选数；
-`truncated` 字段保留兼容。当前未启用跨账号选票内容雷同检测，V2 答卷仍不参与设备信号评分。
+阶段 2 只增加字段和查询维度，[监控口径与隐私边界](../security/telemetry-and-risk-control-audit.md#44-管理端复核口径)如下：
+
+- `overview` 新增 `questionnaire_participants` 和 `questionnaire_events`（accepted、idempotent_noop、rejected、failed 四项次数）。原有 `category_totals` 和 `submissions_by_day` 保持四类原票口径。
+- `groups?kind=ip_prefix` 及成员查询支持 IPv4 /24、IPv6 /64。路径中的 CIDR 按完整字符串 URL 编码，例如 `/admin/monitor/groups/ip_prefix/192.0.2.0%2F24/members`。
+- 账号详情新增 `register_date`、`register_ip_prefix`、`register_device_id`、`register_to_vote_ip_match`、`register_to_questionnaire_ip_match`（匹配结果可为 null）。`security_events` 按时间倒序，查询参数 `event_page` 从 1 起，`event_page_size` 默认 30、最大 100，响应带分页参数、`event_total`、`rejected_count`、`failed_count`。事件包括类型、来源、结果、原因码、网段、与注册 IP 的关系、设备、UA 类别、耗时、业务类别及批次。`questionnaire_batches` 返回最近 20 批，`questionnaire_batch_total` 返回全部批次数。
+- 可疑用户列表按当届原票和安全事件聚合。按风险分数降序、同分按账号 ID 升序分页，`truncated` 字段保留兼容。内容雷同检测尚未启用。
 
 ### 9.8 其他 Admin 功能
 

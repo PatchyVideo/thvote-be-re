@@ -1,7 +1,4 @@
-"""管理端安全监控读侧查询(B-049)。只读 raw_*(路径 A);排除 raw_work(废弃)。
-
-每个聚合都是单表/UNION 上的索引 GROUP BY,取证量级(每表约 5 万行)亚秒。
-"""
+"""管理端安全监控：原票、按届操作信号与账号复核。"""
 
 from __future__ import annotations
 
@@ -10,8 +7,11 @@ from typing import Optional
 
 from sqlalchemy import Date, case, func, or_, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.selectable import Subquery
 
+from src.apps.admin.monitor.events import event_features, ua_flags
 from src.apps.admin.monitor.scoring import (
+    QUESTIONNAIRE_FAST_MS, REJECTION_MIN_COUNT,
     INSTANT_VOTE_SECONDS,
     AccountFeatures,
 )
@@ -22,19 +22,18 @@ from src.db_model.raw_submit import (
     RawDojinSubmit,
     RawMusicSubmit,
 )
+from src.db_model.security_event import SecurityEvent
 from src.db_model.user import User
 
-# 四类原始投票；V2 答卷由 questionnaire-submissions 管理，不参与设备信号评分。
-CATEGORY_MODELS: dict[str, type] = {
+# 四类原票的统计口径不混入问卷和重试事件。
+RawVote = RawCharacterSubmit | RawMusicSubmit | RawCPSubmit | RawDojinSubmit
+CATEGORY_MODELS: dict[str, type[RawVote]] = {
     "character": RawCharacterSubmit,
     "music": RawMusicSubmit,
     "cp": RawCPSubmit,
     "dojin": RawDojinSubmit,
 }
 _MODELS = tuple(CATEGORY_MODELS.values())
-
-_SCRIPTED_UA_MARKERS = ("headless", "phantom", "selenium", "python-requests",
-                        "curl", "wget", "httpx", "bot")
 
 
 class MonitorDAO:
@@ -86,46 +85,55 @@ class MonitorDAO:
         return [{"date": str(r.day), "count": r.n} for r in rows]
 
     # ── 聚类 ────────────────────────────────────────────────────────────────
-    async def _groups(self, col_name: str, min_size: int, limit: int) -> list[dict]:
-        sub = union_all(*[
-            select(
-                getattr(m, col_name).label("key"),
-                m.vote_id.label("vote_id"),
-            ).where(m.vote_year == self.vote_year)
-            for m in _MODELS
-        ]).subquery()
-        cnt = func.count(func.distinct(sub.c.vote_id)).label("voter_count")
-        conds = [sub.c.key.isnot(None)]
-        if col_name == "user_ip":
-            # "<unknown>" 是抓取失败的兜底值(NOT NULL default),不是真实 IP,
-            # 混进分组会伪造出一个假的巨型 IP 簇。
-            conds.append(sub.c.key != "<unknown>")
-        stmt = (
-            select(sub.c.key, cnt)
-            .where(*conds)
-            .group_by(sub.c.key)
-            .having(cnt >= min_size)
-            .order_by(cnt.desc())
-            .limit(limit)
-        )
-        rows = (await self.session.execute(stmt)).all()
-        return [{"key": r.key, "voter_count": r.voter_count} for r in rows]
-
-    async def ip_groups(self, min_size: int, limit: int) -> list[dict]:
-        return await self._groups("user_ip", min_size, limit)
-
-    async def device_groups(self, min_size: int, limit: int) -> list[dict]:
-        return await self._groups("additional_fingreprint", min_size, limit)
-
-    async def group_members(self, kind: str, key: str) -> list[str]:
-        col = "user_ip" if kind == "ip" else "additional_fingreprint"
-        sub = union_all(*[
+    def _group_rows(self, kind: str) -> Subquery:
+        if kind == "ip_prefix":
+            return (
+                select(
+                    SecurityEvent.ip_prefix.label("key"),
+                    SecurityEvent.user_id.label("vote_id"),
+                )
+                .where(
+                    SecurityEvent.vote_year == self.vote_year,
+                    SecurityEvent.user_id.is_not(None),
+                    SecurityEvent.ip_prefix.is_not(None),
+                )
+                .subquery()
+            )
+        col = {"ip": "user_ip", "device": "additional_fingreprint"}[kind]
+        return union_all(*[
             select(getattr(m, col).label("key"), m.vote_id.label("vote_id"))
             .where(m.vote_year == self.vote_year)
             for m in _MODELS
         ]).subquery()
-        stmt = select(func.distinct(sub.c.vote_id)).where(sub.c.key == key)
-        return [r[0] for r in (await self.session.execute(stmt)).all()]
+
+    async def _groups(self, kind: str, min_size: int, limit: int) -> list[dict]:
+        sub = self._group_rows(kind)
+        cnt = func.count(func.distinct(sub.c.vote_id)).label("voter_count")
+        stmt = select(sub.c.key, cnt).where(sub.c.key.is_not(None))
+        if kind == "ip":
+            stmt = stmt.where(sub.c.key != "<unknown>")
+        stmt = (stmt.group_by(sub.c.key).having(cnt >= min_size)
+                .order_by(cnt.desc(), sub.c.key).limit(limit))
+        return [dict(row) for row in (await self.session.execute(stmt)).mappings()]
+
+    async def ip_groups(self, min_size: int, limit: int) -> list[dict]:
+        return await self._groups("ip", min_size, limit)
+
+    async def device_groups(self, min_size: int, limit: int) -> list[dict]:
+        return await self._groups("device", min_size, limit)
+
+    async def ip_prefix_groups(self, min_size: int, limit: int) -> list[dict]:
+        return await self._groups("ip_prefix", min_size, limit)
+
+    async def group_members(self, kind: str, key: str) -> list[str]:
+        sub = self._group_rows(kind)
+        stmt = (
+            select(sub.c.vote_id)
+            .where(sub.c.key == key)
+            .distinct()
+            .order_by(sub.c.vote_id)
+        )
+        return list(await self.session.scalars(stmt))
 
     # ── 投票浏览器(单类别过滤 + 分页)──────────────────────────────────────
     async def list_votes(
@@ -154,27 +162,39 @@ class MonitorDAO:
         )).scalar_one()
 
         stmt = (
-            select(model)
+            select(
+                model.id, model.vote_id, model.user_ip,
+                model.additional_fingreprint.label("device"), model.fill_duration_ms,
+                model.client_env, model.attempt, model.invalidated, model.created_at,
+            )
             .where(*conds)
             .order_by(model.created_at.desc())
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
-        objs = (await self.session.execute(stmt)).scalars().all()
-        rows = [{
-            "id": o.id,
-            "vote_id": o.vote_id,
-            "user_ip": o.user_ip,
-            "device": o.additional_fingreprint,
-            "fill_duration_ms": o.fill_duration_ms,
-            "client_env": o.client_env,
-            "attempt": o.attempt,
-            "invalidated": o.invalidated,
-            "created_at": o.created_at.isoformat() if o.created_at else None,
-        } for o in objs]
+        rows = [
+            {
+                **r,
+                "created_at": r["created_at"].isoformat() if r["created_at"] else None,
+            }
+            for r in (await self.session.execute(stmt)).mappings()
+        ]
         return rows, total
 
     # ── 单账号钻取 ─────────────────────────────────────────────────────────
+    async def account_review(self, vote_id: str) -> dict | None:
+        from src.db_model.voter_review import VoterReview
+
+        stmt = select(
+            VoterReview.status,
+            VoterReview.note,
+            VoterReview.updated_at,
+        ).where(
+            VoterReview.user_id == vote_id,
+        )
+        row = (await self.session.execute(stmt)).mappings().one_or_none()
+        return {**row, "updated_at": row["updated_at"].isoformat()} if row else None
+
     async def account_votes(self, vote_id: str) -> dict:
         out: dict[str, list] = {}
         for name, model in CATEGORY_MODELS.items():
@@ -221,7 +241,7 @@ class MonitorDAO:
         rows = await self._account_feature_rows(vote_id=vote_id)
         if rows:
             return rows[0][1]
-        return AccountFeatures(None, False, False, None, 0, 0, False)
+        return AccountFeatures(None, False, False, None, 0, 0, False, has_votes=False)
 
     async def _account_feature_rows(
         self, *, cluster_min: int = 0, fast_fill_ms: int = 0,
@@ -230,24 +250,14 @@ class MonitorDAO:
         sqlite = self.session.get_bind().dialect.name == "sqlite"
 
         def raw_rows(model):
-            ua = model.client_env["ua"].as_string()
-            # 仅非空字符串 UA 是有效浏览器环境；兼容历史空值和缺字段。
-            ua_type = (
-                func.json_type(model.client_env, "$.ua") == "text" if sqlite
-                else func.json_typeof(model.client_env["ua"]) == "string"
-            )
-            valid_ua = case((ua_type, ua), else_="")
-            scripted = or_(*[
-                func.lower(valid_ua).contains(marker)
-                for marker in _SCRIPTED_UA_MARKERS
-            ])
+            has_ua, scripted = ua_flags(model.client_env, sqlite)
             return select(
                 model.vote_id.label("vote_id"),
                 model.created_at.label("ts"),
                 model.fill_duration_ms.label("fill"),
                 model.user_ip.label("ip"),
                 model.additional_fingreprint.label("dev"),
-                case((valid_ua != "", 1), else_=0).label("has_env"),
+                case((has_ua, 1), else_=0).label("has_env"),
                 case((scripted, 1), else_=0).label("scripted"),
             ).where(model.vote_year == self.vote_year)
 
@@ -275,13 +285,31 @@ class MonitorDAO:
         ).select_from(
             raw.outerjoin(ips, raw.c.ip == ips.c.key)
             .outerjoin(devices, raw.c.dev == devices.c.key)
-        ).group_by(raw.c.vote_id).subquery()
-
-        stmt = select(accounts, User.register_date).outerjoin(
-            User, accounts.c.vote_id == User.id,
+        ).group_by(raw.c.vote_id).cte("monitor_ballots")
+        events = event_features(self.vote_year, sqlite)
+        # Union account keys before joining aggregates: questionnaire-only users
+        # must be visible and retries must not multiply raw ballot counts.
+        ids = select(accounts.c.vote_id).union(select(events.c.vote_id)).subquery()
+        stmt = select(
+            ids.c.vote_id,
+            accounts.c.first_vote,
+            accounts.c.min_fill,
+            accounts.c.has_env,
+            accounts.c.scripted,
+            accounts.c.ip_size,
+            accounts.c.device_size,
+            User.register_date,
+            events.c.paper_fill,
+            events.c.paper_env,
+            events.c.paper_scripted,
+            events.c.recent_rejections,
+        ).select_from(
+            ids.outerjoin(accounts, ids.c.vote_id == accounts.c.vote_id)
+            .outerjoin(events, ids.c.vote_id == events.c.vote_id)
+            .outerjoin(User, ids.c.vote_id == User.id)
         )
         if vote_id is not None:
-            stmt = stmt.where(accounts.c.vote_id == vote_id)
+            stmt = stmt.where(ids.c.vote_id == vote_id)
         else:
             if sqlite:
                 # SQLite 日期函数只保留毫秒精度；扩大预筛范围以避免
@@ -303,8 +331,12 @@ class MonitorDAO:
                 instant,
                 accounts.c.ip_size >= cluster_min,
                 accounts.c.device_size >= cluster_min,
+                events.c.paper_fill < QUESTIONNAIRE_FAST_MS,
+                events.c.paper_env == 0,
+                events.c.paper_scripted == 1,
+                events.c.recent_rejections >= REJECTION_MIN_COUNT,
             ))
-        stmt = stmt.order_by(accounts.c.vote_id)
+        stmt = stmt.order_by(ids.c.vote_id)
         if cap is not None:
             stmt = stmt.limit(cap)
 
@@ -313,15 +345,27 @@ class MonitorDAO:
             seconds = None
             if row.register_date is not None and row.first_vote is not None:
                 seconds = (row.first_vote - row.register_date).total_seconds()
-            output.append((row.vote_id, AccountFeatures(
-                min_fill_duration_ms=row.min_fill,
-                has_client_env=bool(row.has_env),
-                ua_is_scripted=bool(row.scripted),
-                seconds_register_to_first_vote=seconds,
-                max_ip_group_size=row.ip_size,
-                max_device_group_size=row.device_size,
-                has_duplicate_payload=False,  # 尚未启用。
-            )))
+            output.append(
+                (
+                    row.vote_id,
+                    AccountFeatures(
+                        min_fill_duration_ms=row.min_fill,
+                        has_client_env=bool(row.has_env),
+                        ua_is_scripted=bool(row.scripted),
+                        seconds_register_to_first_vote=seconds,
+                        max_ip_group_size=row.ip_size or 0,
+                        max_device_group_size=row.device_size or 0,
+                        has_votes=row.has_env is not None,
+                        questionnaire_min_fill_ms=row.paper_fill,
+                        questionnaire_has_env=(
+                            bool(row.paper_env) if row.paper_env is not None else None
+                        ),
+                        questionnaire_scripted=bool(row.paper_scripted),
+                        recent_rejections=row.recent_rejections or 0,
+                        has_duplicate_payload=False,  # 尚未启用。
+                    ),
+                )
+            )
         return output
 
     # ── 处置动作（更新标记，不触发重新计票）──────────────────────────────────
