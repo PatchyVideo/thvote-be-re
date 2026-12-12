@@ -20,7 +20,7 @@ from src.apps.user.schemas import LoginEmailRequest, Meta
 from src.apps.user.utils.security import AuthProvider
 from src.common.security.jwt import decode_vote_token
 from src.db_model.base import Base
-from tests.helpers.users import build_user
+from tests.helpers.users import build_user, email_code_key
 
 # ── Fixtures ──────────────────────────────────────────────────────────
 
@@ -33,7 +33,7 @@ os.environ.setdefault("VOTE_END_ISO", "2026-12-31T23:59:59+00:00")
 
 async def _login_via_email(user_service, patch_redis, email="a@test.com", nickname="a"):
     """Helper: set code in Redis, call login, return LoginResponse."""
-    await patch_redis.set(f"email-verify-{email}", "999999", ex=3600)
+    await patch_redis.set(email_code_key(email), "999999", ex=3600)
     return await user_service.login_with_email_code(
         LoginEmailRequest(email=email, nickname=nickname, verify_code="999999", meta=Meta())
     )
@@ -155,7 +155,7 @@ async def test_get_me_returns_voter_fe(http_client):
     client, fake_redis = http_client
 
     # Register a user via email login
-    await fake_redis.set("email-verify-me@test.com", "123456", ex=3600)
+    await fake_redis.set(email_code_key("me@test.com"), "123456", ex=3600)
     with patch("src.common.aliyun.dm_smtp_client.AliyunDmSmtpClient"):
         login_resp = await client.post("/api/v1/user/login-email", json={
             "email": "me@test.com",

@@ -14,6 +14,7 @@ import OverviewView from '@/views/monitor/OverviewView.vue'
 import ClustersView from '@/views/monitor/ClustersView.vue'
 import SuspectsView from '@/views/monitor/SuspectsView.vue'
 import VotesView from '@/views/monitor/VotesView.vue'
+import AuditView from '@/views/monitor/AuditView.vue'
 import AccountView from '@/views/monitor/AccountView.vue'
 
 const routes: RouteRecordRaw[] = [
@@ -29,6 +30,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/export', component: ExportView },
   { path: '/works', component: WorksView },
   { path: '/voteable-resources', component: VoteableResourcesView },
+  { path: '/monitor/audit', component: AuditView },
   { path: '/monitor/overview', component: OverviewView },
   { path: '/monitor/clusters', component: ClustersView },
   { path: '/monitor/suspects', component: SuspectsView },

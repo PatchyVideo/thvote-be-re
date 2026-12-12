@@ -16,10 +16,17 @@ SCORING_WEIGHTS: dict[str, int] = {
     "instant_vote": 2,       # 注册→首投过快
     "ip_cluster": 2,         # 所在 IP 组规模达阈值
     "device_cluster": 2,     # 所在设备组规模达阈值
+    "questionnaire_fast": 2,
+    "questionnaire_missing_env": 2,
+    "questionnaire_scripted": 3,
+    "repeated_rejections": 2,
     "duplicate_payload": 3,  # 与他人 payload 完全雷同(初版未启用,见 dao)
 }
 
 FAST_FILL_MS = 2000
+QUESTIONNAIRE_FAST_MS = 2000
+REJECTION_WINDOW_MINUTES = 10
+REJECTION_MIN_COUNT = 5
 INSTANT_VOTE_SECONDS = 5
 CLUSTER_MIN_SIZE = 5
 
@@ -35,6 +42,11 @@ class AccountFeatures:
     max_ip_group_size: int
     max_device_group_size: int
     has_duplicate_payload: bool
+    has_votes: bool = True
+    questionnaire_min_fill_ms: int | None = None
+    questionnaire_has_env: bool | None = None
+    questionnaire_scripted: bool = False
+    recent_rejections: int = 0
 
 
 @dataclass
@@ -52,7 +64,7 @@ def score_account(f: AccountFeatures) -> ScoreResult:
 
     if f.min_fill_duration_ms is not None and f.min_fill_duration_ms < FAST_FILL_MS:
         hit("fast_fill", f"首投耗时 {f.min_fill_duration_ms}ms < {FAST_FILL_MS}ms")
-    if not f.has_client_env:
+    if f.has_votes and not f.has_client_env:
         hit("no_client_env", "缺 client_env / ua")
     if f.ua_is_scripted:
         hit("scripted_ua", "ua 含 headless/脚本特征")
@@ -68,4 +80,18 @@ def score_account(f: AccountFeatures) -> ScoreResult:
     if f.has_duplicate_payload:
         hit("duplicate_payload", "payload 与他人完全雷同")
 
+    if (
+        f.questionnaire_min_fill_ms is not None
+        and f.questionnaire_min_fill_ms < QUESTIONNAIRE_FAST_MS
+    ):
+        hit("questionnaire_fast", f"问卷提交耗时 {f.questionnaire_min_fill_ms}ms")
+    if f.questionnaire_has_env is False:
+        hit("questionnaire_missing_env", "问卷缺少浏览器 UA")
+    if f.questionnaire_scripted:
+        hit("questionnaire_scripted", "问卷 UA 含脚本特征")
+    if f.recent_rejections >= REJECTION_MIN_COUNT:
+        hit(
+            "repeated_rejections",
+            f"近 {REJECTION_WINDOW_MINUTES} 分钟被拒 {f.recent_rejections} 次",
+        )
     return result

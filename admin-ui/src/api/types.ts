@@ -45,7 +45,21 @@ export interface ReloadConfigResponse {
 }
 
 // ── monitor (B-049) ─────────────────────────────────────────────────────────
+export type EventOutcome = 'accepted' | 'idempotent_noop' | 'rejected' | 'failed'
+export type GroupKind = 'ip' | 'device' | 'ip_prefix'
+
+export interface SnapshotStatus {
+  vote_year: number
+  status: 'synced' | 'stale' | 'unknown'
+  current_revision: number
+  published_revision: number | null
+  last_disposition_at: string | null
+}
+
 export interface OverviewResponse {
+  snapshot: SnapshotStatus
+  questionnaire_participants: number
+  questionnaire_events: Record<EventOutcome, number>
   category_totals: Record<string, number>
   distinct_ips: number
   distinct_devices: number
@@ -58,7 +72,7 @@ export interface GroupItem {
 }
 
 export interface GroupsResponse {
-  kind: string
+  kind: GroupKind
   items: GroupItem[]
 }
 
@@ -101,7 +115,71 @@ export interface AccountReview {
   updated_at: string
 }
 
+export interface SecurityEvent {
+  id: string
+  occurred_at: string
+  vote_year: number | null
+  source: string
+  event_type: string
+  outcome: EventOutcome
+  reason_code: string | null
+  provider: string | null
+  ip_prefix: string | null
+  ip_relation: 'same_ip' | 'same_prefix' | 'different_prefix' | 'unknown'
+  device_id: string | null
+  fill_duration_ms: number | null
+  ua_kind: 'present' | 'missing' | 'scripted'
+  business_category: string | null
+  business_attempt: number | null
+}
+
+export interface QuestionnaireBatch {
+  attempt: number | null
+  created_at: string
+  answer_count: number
+  invalidated: boolean
+}
+
+export interface ExclusionState {
+  excluded: boolean
+  reason_code: string | null
+  note: string | null
+  updated_at: string | null
+  actor_id: string | null
+}
+
+export interface AdminAuditItem {
+  id: string
+  occurred_at: string
+  request_id: string | null
+  actor_kind: string
+  actor_id: string
+  action: string
+  vote_year: number | null
+  target_type: string
+  target_id: string
+  before_state: Record<string, unknown> | null
+  after_state: Record<string, unknown> | null
+  reason_code: string | null
+  note: string | null
+}
+
 export interface AccountDetail {
+  vote_year: number
+  exclusion: ExclusionState
+  register_date: string | null
+  register_ip_prefix: string | null
+  register_device_id: string | null
+  register_to_vote_ip_match: boolean | null
+  register_to_questionnaire_ip_match: boolean | null
+  security_events: SecurityEvent[]
+  event_total: number
+  event_page: number
+  event_page_size: number
+  rejected_count: number
+  failed_count: number
+  questionnaire_batch_total: number
+  questionnaire_batches: QuestionnaireBatch[]
   vote_id: string
   votes: Record<string, Array<Record<string, unknown>>>
   review: AccountReview | null

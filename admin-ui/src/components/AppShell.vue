@@ -7,7 +7,7 @@ const { clearSecret } = useAuth()
 const nav = [
   { to: '/dashboard', label: '仪表盘' },
   { to: '/monitor/overview', label: '流量概览' },
-  { to: '/monitor/clusters', label: 'IP·设备聚类' },
+  { to: '/monitor/clusters', label: '网络与设备聚类' },
   { to: '/monitor/suspects', label: '可疑名单' },
   { to: '/monitor/votes', label: '投票浏览器' },
   { to: '/users', label: '用户' },
@@ -17,7 +17,8 @@ const nav = [
   { to: '/questionnaires', label: '问卷配置' },
   { to: '/questionnaire-submissions', label: '答卷管理' },
   { to: '/sync', label: '数据同步' },
-  { to: '/logs', label: '审计日志' },
+  { to: '/logs', label: '账号活动' },
+  { to: '/monitor/audit', label: '处置审计' },
   { to: '/export', label: '导出' },
 ]
 </script>

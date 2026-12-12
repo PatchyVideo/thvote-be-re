@@ -9,6 +9,7 @@ import redis.asyncio as aioredis
 from sqlalchemy import desc, func as sqlfunc, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from src.apps.admin.disposition import AdminPrincipal, SHARED_ADMIN
 from src.apps.admin.schemas import ImportCandidatesRequest
 from src.apps.admin.sync.progress import (
     clear_current_run,
@@ -21,6 +22,7 @@ from src.apps.admin.sync.runner import COLLECTION_CONFIG
 from src.apps.result.compute_dao import ComputeDAO
 from src.apps.questionnaire.dao import QuestionnaireDAO
 from src.apps.result.compute_service import ComputeService
+from src.apps.result.dao import ResultNotComputedError
 from src.apps.user.dao import UserDAO
 from src.db_model.sync_run_log import SyncRunLog
 
@@ -31,10 +33,12 @@ class AdminService:
         compute_service: ComputeService,
         compute_dao: ComputeDAO,
         session: AsyncSession | None = None,
+        actor: AdminPrincipal = SHARED_ADMIN,
     ):
         self.compute_service = compute_service
         self.compute_dao = compute_dao
         self._session = session
+        self.actor = actor
 
     async def compute_results(self, vote_year: int) -> dict:
         return await self.compute_service.compute_all(vote_year)
@@ -54,7 +58,17 @@ class AdminService:
             f"{prefix}{key}:{part}" for key in categories.values()
             for part in ("ranking", "global")
         ]
-        tail, *snapshots = await redis.mget(keys)
+        version, published, tail, *snapshots = await redis.mget(
+            [
+                prefix + "snapshot_version",
+                prefix + "computed_disposition_revision",
+                *keys,
+            ]
+        )
+        if not version or published is None:
+            raise ResultNotComputedError(
+                "Missing snapshot version or disposition revision"
+            )
         departments = {}
         if tail is not None and all(data is not None for data in snapshots):
             zero_tail = json.loads(tail)
@@ -68,7 +82,10 @@ class AdminService:
                     zero_tail.get(category, []),
                 )
         return await self.compute_dao.save_final_rankings(
-            vote_year, departments, overwrite=overwrite,
+            vote_year,
+            departments,
+            overwrite=overwrite,
+            expected_revision=int(published),
         )
 
     async def list_users(
@@ -104,10 +121,20 @@ class AdminService:
         }
 
     async def ban_user(self, user_id: str):
-        return await UserDAO(self._session).set_removed(user_id, removed=True)
+        return await UserDAO(self._session).set_removed(
+            user_id,
+            removed=True,
+            actor=self.actor,
+            current_year=self.compute_service.settings.vote_year,
+        )
 
     async def unban_user(self, user_id: str):
-        return await UserDAO(self._session).set_removed(user_id, removed=False)
+        return await UserDAO(self._session).set_removed(
+            user_id,
+            removed=False,
+            actor=self.actor,
+            current_year=self.compute_service.settings.vote_year,
+        )
 
     async def get_ranking_preview(
         self, vote_year: int | None, category: str, limit: int
@@ -213,7 +240,7 @@ class AdminService:
         return {"items": rows, "total": total}
 
     async def review_nomination(
-        self, nom_id: int, approve: bool, reason: str, reviewed_by: str = "admin",
+        self, nom_id: int, approve: bool, reason: str,
         *, vote_year: int,
     ) -> bool:
         from src.apps.submit.dao import SubmitDAO
@@ -221,8 +248,8 @@ class AdminService:
         dao = SubmitDAO(self._session)
         status = "approved" if approve else "rejected"
         return await dao.set_nomination_status(
-            nom_id, status, reviewed_by, None if approve else reason,
-            vote_year=vote_year,
+            nom_id, status, self.actor.actor_id, None if approve else reason,
+            vote_year=vote_year, actor=self.actor,
         )
 
     # ── candidate merge (B-040) ─────────────────────────────────────────────

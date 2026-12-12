@@ -78,6 +78,16 @@ async def test_compute_all_writes_snapshot_version(seeded, fake_redis):
 
 
 @pytest.mark.asyncio
+async def test_filtered_miss_requires_snapshot_revision(seeded, fake_redis, settings):
+    key = "result:2026:timeline"
+    timeline = json.loads(await fake_redis.get(key))
+    del timeline["computed_disposition_revision"]
+    await fake_redis.set(key, json.dumps(timeline))
+    with pytest.raises(ValidationError, match="ADVANCED_SEARCH_BUSY"):
+        await ensure_filtered_results(fake_redis, settings, 2026, f'chars: ["{seeded[0]}"]')
+
+
+@pytest.mark.asyncio
 async def test_filtered_trend_uses_snapshot_dates(seeded, fake_redis, settings):
     name1, _ = seeded
     # Config changes after publication must not move the subset's hour buckets.

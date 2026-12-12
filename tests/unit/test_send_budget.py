@@ -90,6 +90,7 @@ async def test_custom_contact_limit_is_enforced(monkeypatch):
 async def test_email_failed_provider_attempt_counts_and_alert_disabled(
     monkeypatch, caplog,
 ):
+    index = blind_index("email", "a@example.com").hex()
     redis = fakeredis.aioredis.FakeRedis(decode_responses=True)
     monkeypatch.setattr(
         "src.common.verification.email_code.get_redis", AsyncMock(return_value=redis)
@@ -108,8 +109,8 @@ async def test_email_failed_provider_attempt_counts_and_alert_disabled(
     assert await redis.get(f"sendcode-budget:email:{day}:total") == "1"
     assert not await redis.exists(f"sendcode-budget:email:{day}:alert")
     assert not await redis.exists(f"sendcode-budget:sms:{day}:total")
-    assert not await redis.exists("email-verify-a@example.com")
-    assert await redis.exists("email-verify-guard-a@example.com")
+    assert not await redis.exists(f"email-verify-{index}")
+    assert await redis.exists(f"email-verify-guard-{index}")
     assert not [
         r for r in caplog.records
         if getattr(r, "event", None) == "verification_send_daily_threshold"

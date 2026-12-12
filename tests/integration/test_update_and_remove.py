@@ -22,6 +22,7 @@ from src.common.exceptions import (
     UnauthorizedError,
     ValidationError,
 )
+from tests.helpers.users import email_code_key
 
 
 @pytest.mark.asyncio
@@ -57,7 +58,7 @@ async def test_token_status_rejects_garbage(user_service):
 
 
 async def _make_user_via_email(user_service, patch_redis, email="u@example.com", nickname="u"):
-    await patch_redis.set(f"email-verify-{email}", "123456", ex=3600)
+    await patch_redis.set(email_code_key(email), "123456", ex=3600)
     return await user_service.login_with_email_code(
         LoginEmailRequest(
             email=email, nickname=nickname, verify_code="123456", meta=Meta()
@@ -144,7 +145,7 @@ async def test_update_email_uniqueness_check(user_service, patch_redis):
     b = await _make_user_via_email(user_service, patch_redis, "b@example.com", "b")
 
     # b tries to take a's email
-    await patch_redis.set("email-verify-a@example.com", "123456", ex=3600)
+    await patch_redis.set(email_code_key("a@example.com"), "123456", ex=3600)
     with pytest.raises(ValidationError):
         await user_service.update_email(
             UpdateEmailRequest(

@@ -8,6 +8,8 @@ from src.apps.questionnaire.structure_index import StructureIndex
 from src.apps.questionnaire.validation import (
     INVALID_ANSWER, assess_answers, require_valid,
 )
+from src.apps.submit.audit import submission
+from src.apps.submit.schemas import SubmitMetadata
 from src.common.exceptions import ValidationError
 
 
@@ -28,15 +30,20 @@ class QuestionnaireService:
         types, branches and exclusions. Partial but legal snapshots may be
         saved; rejected snapshots never reach the append-only DAO.
         """
-        rows = _flatten_answer_state(answers)
-        if not rows:
-            # append-only(B-050-后补2)下空批次无行可落,旧批次会保持可见——
-            # 旧实现的"空提交=清空整卷"语义已不可表达;完成度门禁本就要求答
-            # 满,清空不是产品流程,显式拒绝好过静默泄漏旧答案。
-            raise ValidationError("EMPTY_PAPER_SUBMIT", details=422)
-        index = StructureIndex(await self.get_structure())
-        require_valid(assess_answers(index, rows))
-        return await self.dao.replace_answers(vote_id, vote_year, rows)
+        async with submission(
+            "questionnaire_submit", self.dao.session, SubmitMetadata(), vote_year,
+            user_id=vote_id,
+        ):
+            rows = _flatten_answer_state(answers)
+            if not rows:
+                # append-only(B-050-后补2)下空批次无行可落,旧批次会保持可见——
+                # 旧实现的"空提交=清空整卷"语义已不可表达;完成度门禁本就要求答
+                # 满,清空不是产品流程,显式拒绝好过静默泄漏旧答案。
+                raise ValidationError("EMPTY_PAPER_SUBMIT", details=422)
+            index = StructureIndex(await self.get_structure())
+            require_valid(assess_answers(index, rows))
+            await self.dao.replace_answers(vote_id, vote_year, rows)
+            return len(rows)
 
     async def get_answers(self, vote_id: str, vote_year: int) -> list[dict]:
         return await self.dao.get_answers(vote_id, vote_year)

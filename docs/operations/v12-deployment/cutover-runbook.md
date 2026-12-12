@@ -124,7 +124,11 @@ server {
 ]
 ~~~
 
-当前仓库的 **Vote CI 实际部署 packages/result**，对 dev 上的结果目录或锁文件变更执行 Vercel --prod。Navigator CI 同样直发生产；vote-image.yml 自动部署测试机。切流变更先用发布分支构建。两个项目独立验收，先确认各自的 Vercel 项目 ID、域名归属和重写配置。
+前端 `dev@3a7958d` 的 **Vote CI 发布 `packages/vote` 到 Vercel 生产环境**。推送到 `dev` 且改动命中 `packages/vote/**`、`pnpm-lock.yaml` 或 `.github/workflows/vote-ci.yml` 时执行 `vercel deploy --prod`。投票包变更还会触发 `vote-image.yml` 发布到测试机，Docker Nginx 将 GraphQL 请求转给测试网络的 `thvote-backend:8000`。Navigator CI 单独按路径触发生产发布。
+
+Vercel 的 `/v12-be/graphql` 经 `/api/vote/graphql` 代理至 `VOTE_BACKEND_ORIGIN` 指定的上游；未设置时使用测试机 `http://154.37.215.62:18000`。合入 `dev` 前核对 Vercel Production 项目的实际上游及其接口版本。构建用的 `GRAPHQL_SCHEMA_URL` 不决定运行时去向。
+
+切流变更先用发布分支构建。两个项目独立验收，先确认各自的 Vercel 项目 ID、域名归属和重写配置。
 
 在冻结的前端源码目录，用 CI 对应的 Node 与 pnpm 版本构建。GRAPHQL_SCHEMA_URL 填同 digest 后端的受控 schema 地址。
 

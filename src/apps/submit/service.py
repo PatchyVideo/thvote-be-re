@@ -3,6 +3,7 @@
 import json
 from datetime import datetime, timezone
 
+from src.apps.submit.audit import submission
 from src.apps.submit.dao import SubmitDAO
 from src.apps.submit.locking import lock_active_voter
 from src.apps.submit.nomination_service import (
@@ -27,11 +28,14 @@ from src.apps.submit.schemas import (
 
 from src.apps.scraper.service import ScraperService
 from src.common.config import Settings
+from src.common.security_event import Operation
 from src.db_model.dojin_nomination import DojinNomination
 
 
 class QuestionnaireNotCompletedError(Exception):
     """Raised when a user tries to vote before completing the questionnaire."""
+
+    reason_code = "QUESTIONNAIRE_NOT_COMPLETED"
 
 
 class InvalidCandidateError(ValueError):
@@ -43,13 +47,19 @@ class InvalidCandidateError(ValueError):
     "vote submitted" while nothing counted).
     """
 
+    reason_code = "INVALID_CANDIDATE"
+
 
 class NominationClosedError(Exception):
     """Raised when nomination is attempted outside the nomination window."""
 
+    reason_code = "NOMINATION_CLOSED"
+
 
 class NominationNotConfiguredError(Exception):
     """Raised when the nomination window is not configured."""
+
+    reason_code = "NOMINATION_NOT_CONFIGURED"
 
 
 class SubmitValidator:
@@ -301,22 +311,20 @@ class SubmitService:
 
     async def submit_character(self, data: CharacterSubmitRest) -> int:
         """Submit character votes."""
-        await self._require_questionnaire(data.meta.vote_id)
-        canonical_ids = await self._require_candidates(
-            "character", [c.id for c in data.characters]
-        )
-        validated = self.validator.validate_character(data, canonical_ids)
-        row_data = {
-            "vote_id": validated.meta.vote_id,
-            "attempt": validated.meta.attempt,
-            "created_at": validated.meta.created_at,
-            "user_ip": validated.meta.user_ip,
-            "additional_fingreprint": validated.meta.additional_fingreprint,
-            "fill_duration_ms": validated.meta.fill_duration_ms,
-            "client_env": validated.meta.client_env,
-            "payload": [x.model_dump() for x in validated.characters],
-        }
-        return await self.submit_dao.create_character_submit(row_data)
+        async with submission(
+            "vote_character", self.submit_dao.session, data.meta,
+            self.submit_dao.vote_year, user_id=data.meta.vote_id,
+        ):
+            await self._require_questionnaire(data.meta.vote_id)
+            canonical_ids = await self._require_candidates(
+                "character", [c.id for c in data.characters]
+            )
+            validated = self.validator.validate_character(data, canonical_ids)
+            row_data = {
+                **validated.meta.model_dump(exclude={"vote_token"}),
+                "payload": [x.model_dump() for x in validated.characters],
+            }
+            return await self.submit_dao.create_character_submit(row_data)
 
     async def get_character_submit(self, vote_id: str) -> CharacterSubmitRest:
         """Get character submit for a vote ID."""
@@ -338,22 +346,20 @@ class SubmitService:
 
     async def submit_music(self, data: MusicSubmitRest) -> int:
         """Submit music votes."""
-        await self._require_questionnaire(data.meta.vote_id)
-        canonical_ids = await self._require_candidates(
-            "music", [c.id for c in data.music]
-        )
-        validated = self.validator.validate_music(data, canonical_ids)
-        row_data = {
-            "vote_id": validated.meta.vote_id,
-            "attempt": validated.meta.attempt,
-            "created_at": validated.meta.created_at,
-            "user_ip": validated.meta.user_ip,
-            "additional_fingreprint": validated.meta.additional_fingreprint,
-            "fill_duration_ms": validated.meta.fill_duration_ms,
-            "client_env": validated.meta.client_env,
-            "payload": [x.model_dump() for x in validated.music],
-        }
-        return await self.submit_dao.create_music_submit(row_data)
+        async with submission(
+            "vote_music", self.submit_dao.session, data.meta,
+            self.submit_dao.vote_year, user_id=data.meta.vote_id,
+        ):
+            await self._require_questionnaire(data.meta.vote_id)
+            canonical_ids = await self._require_candidates(
+                "music", [c.id for c in data.music]
+            )
+            validated = self.validator.validate_music(data, canonical_ids)
+            row_data = {
+                **validated.meta.model_dump(exclude={"vote_token"}),
+                "payload": [x.model_dump() for x in validated.music],
+            }
+            return await self.submit_dao.create_music_submit(row_data)
 
     async def get_music_submit(self, vote_id: str) -> MusicSubmitRest:
         """Get music submit for a vote ID."""
@@ -375,29 +381,27 @@ class SubmitService:
 
     async def submit_cp(self, data: CPSubmitRest) -> int:
         """Submit CP votes."""
-        await self._require_questionnaire(data.meta.vote_id)
-        canonical_ids = await self._require_candidates(
-            "character",
-            [
-                member
-                for cp in data.cps
-                for member in (cp.id_a, cp.id_b, cp.id_c)
-                if member
-            ],
-            extra_tokens=[cp.active for cp in data.cps if cp.active],
-        )
-        validated = self.validator.validate_cp(data, canonical_ids)
-        row_data = {
-            "vote_id": validated.meta.vote_id,
-            "attempt": validated.meta.attempt,
-            "created_at": validated.meta.created_at,
-            "user_ip": validated.meta.user_ip,
-            "additional_fingreprint": validated.meta.additional_fingreprint,
-            "fill_duration_ms": validated.meta.fill_duration_ms,
-            "client_env": validated.meta.client_env,
-            "payload": [x.model_dump() for x in validated.cps],
-        }
-        return await self.submit_dao.create_cp_submit(row_data)
+        async with submission(
+            "vote_cp", self.submit_dao.session, data.meta,
+            self.submit_dao.vote_year, user_id=data.meta.vote_id,
+        ):
+            await self._require_questionnaire(data.meta.vote_id)
+            canonical_ids = await self._require_candidates(
+                "character",
+                [
+                    member
+                    for cp in data.cps
+                    for member in (cp.id_a, cp.id_b, cp.id_c)
+                    if member
+                ],
+                extra_tokens=[cp.active for cp in data.cps if cp.active],
+            )
+            validated = self.validator.validate_cp(data, canonical_ids)
+            row_data = {
+                **validated.meta.model_dump(exclude={"vote_token"}),
+                "payload": [x.model_dump() for x in validated.cps],
+            }
+            return await self.submit_dao.create_cp_submit(row_data)
 
     async def get_cp_submit(self, vote_id: str) -> CPSubmitRest:
         """Get CP submit for a vote ID."""
@@ -455,6 +459,16 @@ class SubmitService:
         now: datetime | None = None,
     ) -> NominationSubmitResult:
         """Replace the current ballot, retaining prior review decisions."""
+        async with submission(
+            "vote_dojin", self.submit_dao.session, data.meta,
+            self.submit_dao.vote_year, user_id=data.meta.vote_id,
+        ) as event:
+            return await self._nominate(data, settings, scraper, now, event)
+
+    async def _nominate(
+        self, data: DojinSubmitRest, settings: Settings, scraper: ScraperService,
+        now: datetime | None, event: Operation,
+    ) -> NominationSubmitResult:
         now = now or datetime.now(timezone.utc)
         self.validator.validate_dojin(data)
         if not settings.nomination_start_iso and not settings.nomination_end_iso:
@@ -490,6 +504,11 @@ class SubmitService:
                 vote_year=year, vote_id=voter, status="pending",
                 udid=udid or None, publish_date=published, **item.model_dump(),
             ))
+
+        if not any(submitted):
+            await self.submit_dao.session.rollback()
+            await event.record_detached("rejected", "NOMINATION_REJECTED")
+            return result
 
         current = await self.submit_dao.current_nominations(
             voter, year, for_update=True,

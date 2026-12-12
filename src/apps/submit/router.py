@@ -1,10 +1,14 @@
 """Submit API routes."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 import redis.asyncio as aioredis
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.apps.scraper.service import ScraperService
+from src.apps.submit.audit import submission
 from src.apps.submit.dao import SubmitDAO
 from src.apps.submit.locking import submission_lock
 from src.apps.submit.metadata import build_client_env
@@ -40,6 +44,7 @@ from src.common.security.jwt import (
     decode_vote_token,
 )
 from src.common.voting import ensure_vote_token_allowed
+from src.db_model.security_event import EventType
 
 router = APIRouter(prefix="", tags=["submit-handler"])
 
@@ -85,14 +90,22 @@ async def _bind_submit_identity(
     ``user_ip``, ``created_at`` and ``attempt`` likewise ignore client input so
     a caller cannot forge future timestamps to pin a ballot or skew trends.
     """
-    payload = await _verify_vote_token(meta.vote_token, session, writing=True)
-    meta.vote_id = payload.user_id
+    _prepare_telemetry(meta, client_ip, request)
+    return await _bind_token(meta, session)
+
+
+def _prepare_telemetry(meta: SubmitMetadata, client_ip: str, request: Request) -> None:
     meta.user_ip = client_ip
-    meta.created_at = utcnow()
-    meta.attempt = None
     meta.client_env = build_client_env(
         meta.client_env, request.headers.get("user-agent")
     )
+
+
+async def _bind_token(meta: SubmitMetadata, session: AsyncSession) -> VoteTokenPayload:
+    payload = await _verify_vote_token(meta.vote_token, session, writing=True)
+    meta.vote_id = payload.user_id
+    meta.created_at = utcnow()
+    meta.attempt = None
     return payload
 
 
@@ -103,6 +116,21 @@ async def _readback(
     return SubmitService(SubmitDAO(session, claims.vote_year)), claims.user_id
 
 
+@asynccontextmanager
+async def _vote_submission(
+    event_type: EventType, meta: SubmitMetadata, client_ip: str,
+    session: AsyncSession, request: Request,
+) -> AsyncIterator[SubmitService]:
+    _prepare_telemetry(meta, client_ip, request)
+    async with submission(event_type, session, meta, get_settings().vote_year) as event:
+        payload = await _bind_token(meta, session)
+        event.user_id = payload.user_id
+        redis = await get_redis_client()
+        await rate_limit(payload.user_id, redis, audit_ip=False)
+        async with submission_lock(payload.user_id, redis):
+            yield SubmitService(SubmitDAO(session, payload.vote_year))
+
+
 @router.post("/character/", response_model=EmptyJSON)
 async def submit_character_v1(
     body: CharacterSubmitRest,
@@ -110,12 +138,10 @@ async def submit_character_v1(
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
-    payload = await _bind_submit_identity(body.meta, client_ip, session, request)
-    service = SubmitService(SubmitDAO(session, payload.vote_year))
-    redis_client = await get_redis_client()
-    await rate_limit(payload.user_id, redis_client)
     try:
-        async with submission_lock(payload.user_id, redis_client):
+        async with _vote_submission(
+            "vote_character", body.meta, client_ip, session, request,
+        ) as service:
             await service.submit_character(body)
     except QuestionnaireNotCompletedError as exc:
         raise HTTPException(
@@ -135,12 +161,10 @@ async def submit_music_v1(
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
-    payload = await _bind_submit_identity(body.meta, client_ip, session, request)
-    service = SubmitService(SubmitDAO(session, payload.vote_year))
-    redis_client = await get_redis_client()
-    await rate_limit(payload.user_id, redis_client)
     try:
-        async with submission_lock(payload.user_id, redis_client):
+        async with _vote_submission(
+            "vote_music", body.meta, client_ip, session, request,
+        ) as service:
             await service.submit_music(body)
     except QuestionnaireNotCompletedError as exc:
         raise HTTPException(
@@ -160,12 +184,10 @@ async def submit_cp_v1(
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> EmptyJSON:
-    payload = await _bind_submit_identity(body.meta, client_ip, session, request)
-    service = SubmitService(SubmitDAO(session, payload.vote_year))
-    redis_client = await get_redis_client()
-    await rate_limit(payload.user_id, redis_client)
     try:
-        async with submission_lock(payload.user_id, redis_client):
+        async with _vote_submission(
+            "vote_cp", body.meta, client_ip, session, request,
+        ) as service:
             await service.submit_cp(body)
     except QuestionnaireNotCompletedError as exc:
         raise HTTPException(
@@ -206,17 +228,17 @@ async def submit_dojin_v1(
     session: AsyncSession = Depends(get_db_session),
     client_ip: str = Depends(get_client_ip),
 ) -> NominationSubmitResult:
-    payload = await _bind_submit_identity(body.meta, client_ip, session, request)
-    service = SubmitService(SubmitDAO(session, payload.vote_year))
-    redis_client = await get_redis_client()
-    await rate_limit(payload.user_id, redis_client)
     try:
-        async with submission_lock(payload.user_id, redis_client):
+        async with _vote_submission(
+            "vote_dojin", body.meta, client_ip, session, request,
+        ) as service:
             result = await service.submit_dojin_nominations(
                 body, get_settings(), ScraperService(),
             )
             if result.approved_list_changed:
-                await invalidate_prefix(redis_client, "nominations:approved:")
+                await invalidate_prefix(
+                    await get_redis_client(), "nominations:approved:"
+                )
     except NominationClosedError as exc:
         raise HTTPException(status_code=422, detail="NOMINATION_CLOSED") from exc
     except NominationNotConfiguredError as exc:

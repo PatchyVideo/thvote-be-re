@@ -87,7 +87,14 @@ def test_fingerprint_stable(fresh_dek):
     assert len(crypto.fingerprint()) == 8
 
 
-def test_ip_prefix():
+def test_ip_prefix(fresh_dek):
     assert crypto.ip_prefix("203.0.113.7") == "203.0.113.0/24"
+    assert crypto.ip_prefix("2001:db8:1:2:3::4") == "2001:db8:1:2::/64"
+    mapped = " ::ffff:203.0.113.7 "
+    assert crypto.ip_prefix(mapped) == "203.0.113.0/24"
+    assert crypto.normalize_ip(mapped) == "203.0.113.7"
+    assert crypto.ip_blind_index(mapped) == crypto.blind_index("ip", "203.0.113.7")
+    assert crypto.ip_blind_index("<unknown>") is None
+    assert crypto.ip_prefix(None) is None
     assert crypto.ip_prefix("") is None
     assert crypto.ip_prefix("not-an-ip") is None

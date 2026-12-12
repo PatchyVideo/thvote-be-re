@@ -120,14 +120,17 @@ Rust 在 MongoDB `thvote_users.voter_logs` 中记录以下 9 类事件,Python �
 #### 验证码类
 
 **POST /v1/send-email-code**
+
+Python 端 `email_idx` 为归一化邮箱盲索引的十六进制值，详见[邮箱验证码键与有效期](../security/telemetry-and-risk-control-audit.md#43-邮箱验证码盲索引)。
+
 ```
 请求: { email, meta }
 响应: {}
 逻辑:
-  1. 检查 guard key `email-verify-guard-{email}` → 存在则拒绝 (REQUEST_TOO_FREQUENT, 120s 间隔)
+  1. 检查 guard key `email-verify-guard-{email_idx}` → 存在则拒绝 (REQUEST_TOO_FREQUENT, 120s 间隔)
   2. 生成 6 位随机数字验证码
-  3. Redis SET `email-verify-{email}` = code, TTL 3600s
-  4. Redis SET `email-verify-guard-{email}` = "guard", TTL 120s
+  3. Redis SET `email-verify-{email_idx}` = code, TTL 3600s
+  4. Redis SET `email-verify-guard-{email_idx}` = "guard", TTL 120s
   5. 调用邮件服务发送验证码
   6. 记录 SendEmail 活动日志
 ```

@@ -19,13 +19,13 @@ from src.apps.user.utils.security import AuthProvider
 from src.common.exceptions import UnauthorizedError, ValidationError
 from src.db_model.user import User
 from src.db_model.user_identity import UserIdentity
-from tests.helpers.users import make_user
+from tests.helpers.users import email_code_key, make_user
 
 META = Meta(user_ip="203.0.113.7", additional_fingureprint="device-A")
 
 
 async def _login_email_code(user_service, patch_redis, email):
-    await patch_redis.set(f"email-verify-{email}", "123456", ex=3600)
+    await patch_redis.set(email_code_key(email), "123456", ex=3600)
     return await user_service.login_with_email_code(
         LoginEmailRequest(email=email, verify_code="123456", meta=META)
     )
@@ -106,7 +106,7 @@ async def test_sso_merge_does_not_replace_existing_binding(
     user_service.redis = patch_redis
     sid = await create_sso_session(patch_redis, {"qq_openid": "openid-hijack"})
 
-    await patch_redis.set("email-verify-sso@example.com", "123456", ex=3600)
+    await patch_redis.set(email_code_key("sso@example.com"), "123456", ex=3600)
     await user_service.login_with_email_code(
         LoginEmailRequest(
             email="sso@example.com", verify_code="123456", meta=META, sid=sid
@@ -130,7 +130,7 @@ async def test_sso_merge_still_binds_when_slot_is_free(
     user_service.redis = patch_redis
     sid = await create_sso_session(patch_redis, {"qq_openid": "openid-new"})
 
-    await patch_redis.set("email-verify-sso2@example.com", "123456", ex=3600)
+    await patch_redis.set(email_code_key("sso2@example.com"), "123456", ex=3600)
     await user_service.login_with_email_code(
         LoginEmailRequest(
             email="sso2@example.com", verify_code="123456", meta=META, sid=sid

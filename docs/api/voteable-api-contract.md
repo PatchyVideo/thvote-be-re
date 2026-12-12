@@ -513,7 +513,9 @@ GET /vote-objects/{category}/{candidateId}
 
 ### V2 答案提交与完成判断
 
-`submitPaperV2(voteToken, answers)` 的成功返回仍为 Boolean，表示合法快照已保存，不表示整套已完成；answers 仍是全量题组行数组。请求可包含其他未完成问卷、可见未答题和空隐藏组；没有增加单独预校验接口或完成字段。
+`submitPaperV2(voteToken: String!, answers: JSON!, deviceId: String = null, clientEnv: String = null, fillDurationMs: Int = null): Boolean!` 兼容只传 voteToken 和 answers 的旧调用。设备、环境 JSON 字符串和本次填写毫秒数可省略，仅用于[安全事件记录](../security/telemetry-and-risk-control-audit.md#33-v2-问卷接口)，不参与答案比对。
+
+成功返回仍为 Boolean，表示合法快照已保存，不表示整套已完成；answers 仍是全量题组行数组。请求可包含其他未完成问卷、可见未答题和空隐藏组；没有增加单独预校验接口或完成字段。
 
 - 后端一次加载定义、建立真实 ID 索引，检查 ID/归属、选项列表及文本类型、重复行/选项和长度，然后评估题型、分支及互斥。
 - Single 允许零/一项，Multiple 已选项必须属于同一 optionGroup；选择题不能携带非空文本，Input 不能携带选项。零选项/空文本表示未答，不等于非法。
@@ -799,7 +801,7 @@ URL 仅允许 `http(s)` 且 ≤ 2048；character 忽略 `music_url` / `include`�
 #### `POST /admin/compute-results`
 
 查询参数 `vote_year` 默认当前届。非当前届没有独立的时间窗口，返回 422 `VOTE_YEAR_WINDOW_UNAVAILABLE`；
-角色或音乐任一部门没有有效候选时返回 500 `WHITELIST_EMPTY`，不发布新快照。
+角色或音乐任一部门没有有效候选时返回 500 `WHITELIST_EMPTY`，不发布新快照。成功响应增加 `computed_disposition_revision`，表示计算开始时读取的本届处置版本。
 
 #### `GET /admin/ranking/preview`
 
@@ -812,7 +814,7 @@ Query: category?, vote_year?
 
 查询参数：`vote_year`（默认当前届）、`overwrite`（默认 false）。成功返回
 `{"vote_year": 12, "saved": 150}`。该届已存在归档时默认 409 `RANKING_ALREADY_FINALIZED`；
-更正须显式 `overwrite=true`，使用整届同一份快照。缺少完整计票快照或角色／音乐任一部门无归档行（含零票候选）时返回 503 `RESULT_NOT_COMPUTED`。
+更正须显式 `overwrite=true`，使用整届同一份快照。缺少完整计票快照（含快照版本及处置版本）或角色／音乐任一部门无归档行（含零票候选）时返回 503 `RESULT_NOT_COMPUTED`。处置版本已变化返回 409 `RESULT_SNAPSHOT_STALE`，即使 `overwrite=true` 也须先重算。
 
 ### 9.7 安全监控
 
@@ -824,11 +826,26 @@ Query: category?, vote_year?
 | `GET /admin/monitor/suspects` | 可疑用户列表 |
 | `GET /admin/monitor/votes` | 投票记录 |
 | `GET /admin/monitor/account/{vote_id}` | 用户详情 |
-| `PATCH /admin/monitor/account/{vote_id}/review` | 标记审核 |
+| `PATCH /admin/monitor/account/{vote_id}/review` | 保存按届复核，不改变统计资格 |
+| `PATCH /admin/monitor/account/{vote_id}/exclusion` | 设置或恢复本届统计资格 |
+| `GET /admin/monitor/audit-logs` | 只读处置审计流水 |
+| `GET /admin/monitor/snapshot-status` | 查询指定届次的处置与快照同步状态 |
 
-可疑用户列表按当届全部原票类别聚合现有风险信号，SQL 预筛与评分覆盖一致。
-按风险分数降序、同分按账号 ID 升序进行稳定分页，不再截断于固定候选数；
-`truncated` 字段保留兼容。当前未启用跨账号选票内容雷同检测，V2 答卷仍不参与设备信号评分。
+阶段 2 只增加字段和查询维度，[监控口径与隐私边界](../security/telemetry-and-risk-control-audit.md#44-管理端复核口径)如下：
+
+- `overview` 新增 `questionnaire_participants` 和 `questionnaire_events`（accepted、idempotent_noop、rejected、failed 四项次数）。原有 `category_totals` 和 `submissions_by_day` 保持四类原票口径。
+- `groups?kind=ip_prefix` 及成员查询支持 IPv4 /24、IPv6 /64。路径中的 CIDR 按完整字符串 URL 编码，例如 `/admin/monitor/groups/ip_prefix/192.0.2.0%2F24/members`。
+- 账号详情新增 `register_date`、`register_ip_prefix`、`register_device_id`、`register_to_vote_ip_match`、`register_to_questionnaire_ip_match`（匹配结果可为 null）。`security_events` 按时间倒序，查询参数 `event_page` 从 1 起，`event_page_size` 默认 30、最大 100，响应带分页参数、`event_total`、`rejected_count`、`failed_count`。事件包括类型、来源、结果、原因码、网段、与注册 IP 的关系、设备、UA 类别、耗时、业务类别及批次。`questionnaire_batches` 返回最近 20 批，`questionnaire_batch_total` 返回全部批次数。
+- 可疑用户列表按当届原票和安全事件聚合。按风险分数降序、同分按账号 ID 升序分页，`truncated` 字段保留兼容。内容雷同检测尚未启用。
+
+#### 按届处置与审计
+
+以下接口均使用已有管理员鉴权。客户端不能指定操作者，现阶段流水统一为 `shared / legacy-admin`。
+
+- 账号详情可传 `vote_year`，默认当前届。响应增加 `vote_year` 和 `exclusion`（`excluded`、`reason_code`、`note`、`updated_at`、`actor_id`）。`review` 也只返回该届记录。复核请求体为 `{vote_year?, status?, note?}`，省略届次时使用当前届。排除请求体为 `{vote_year?, excluded: boolean, reason_code?: string, note?: string}`，理由码最长 64 字符，账号不存在返回 404。两个写接口均返回 `{ok, detail}`。
+- `audit-logs` 支持按 `vote_year`、`target_type`、`target_id`、`action`、`user_id` 组合过滤，`page` 从 1 起、`page_size` 默认 50、最高 200，返回 `{items,total,page,page_size}`。全局封禁届次为 null。用户、复核、排除、问卷以账号为目标 ID，答卷批次见状态的 attempt；原票和提名以行号为目标 ID，可用 user_id 跨对象查询。每项包含时间、请求标识、操作主体、动作、届次、目标、变更前后状态、原因码和备注。
+- `snapshot-status?vote_year=12` 默认当前届，返回 `{vote_year,status,current_revision,published_revision,last_disposition_at}`。`status` 为 `synced` / `stale` / `unknown`；发布版本及最近处置时间可空。`overview.snapshot` 也返回当前届状态，独立于概览计数缓存实时读取。
+- 处置不会自动重算或改写正式归档。已发布的 timeline 缺少处置版本或版本不一致时，高级搜索未缓存查询返回 `ADVANCED_SEARCH_BUSY`。详见[统计资格和快照约束](../security/telemetry-and-risk-control-audit.md#53-计票与快照版本)。
 
 ### 9.8 其他 Admin 功能
 

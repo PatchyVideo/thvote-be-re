@@ -14,9 +14,14 @@ until the Redis key is manually deleted — not a security hole.
 
 from __future__ import annotations
 
-from fastapi import HTTPException
+import logging
 
+from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.common.middleware.client_ip import request_var
 from src.common.redis import get_redis
+from src.common.security_event import Operation
 
 RATE_LIMIT_WINDOW_SIZE_IN_SECONDS = 60
 RATE_LIMIT_MAX_REQUESTS = 30
@@ -28,6 +33,9 @@ async def rate_limit(
     *,
     window: int = RATE_LIMIT_WINDOW_SIZE_IN_SECONDS,
     max_requests: int = RATE_LIMIT_MAX_REQUESTS,
+    audit_ip: bool = True,
+    ip: str | None = None,
+    session: AsyncSession | None = None,
 ) -> None:
     """Enforce a fixed-window rate limit for *uid*.
 
@@ -42,6 +50,9 @@ async def rate_limit(
         Window size in seconds (default 60).
     max_requests:
         Allowed requests per window (default 30).
+    audit_ip:
+        Submission scopes already record every account-level refusal.
+        IP buckets instead record the first refusal per route per minute.
     """
     if conn is None:
         conn = await get_redis()
@@ -51,7 +62,27 @@ async def rate_limit(
     if count == 1:
         await conn.expire(count_key, window)
     if count > max_requests:
+        if audit_ip:
+            await _record_limit(conn, ip, session)
         raise HTTPException(status_code=429, detail="REQUEST_TOO_FREQUENT")
+
+
+async def _record_limit(conn, ip: str | None, session: AsyncSession | None) -> None:
+    """Only the first IP/route rejection per minute reaches PostgreSQL."""
+    request = request_var.get()
+    route = request.url.path.rstrip("/") if request else "system"
+    event = Operation("rate_limit", session, ip=ip)
+    try:
+        first = await conn.set(
+            f"security-limit:{route}:{event.ip or 'unknown'}", "1", nx=True, ex=60,
+        )
+    except Exception as exc:
+        logging.getLogger(__name__).error(
+            "security_event_throttle_failed error_type=%s", type(exc).__name__,
+        )
+        return
+    if first:
+        await event.record_detached("rejected", "REQUEST_TOO_FREQUENT")
 
 
 # Backward-compatible alias so existing imports don't break.

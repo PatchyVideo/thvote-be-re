@@ -36,9 +36,10 @@ class User(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     # Plaintext IP stays NULL for new writes (encrypted into register_ip_enc);
-    # migration 0023 drops this column after import is verified.
+    # legacy records may still have only register_ip_address.
     register_ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
     register_ip_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    register_ip_idx: Mapped[bytes | None] = mapped_column(LargeBinary, index=True)
     register_ip_prefix: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # 注册时的客户端设备指纹(localStorage UUID),反刷票取证用(B-044)。
     register_device_id: Mapped[str] = mapped_column(

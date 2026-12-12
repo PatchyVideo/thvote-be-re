@@ -1,11 +1,15 @@
 """Submit data access objects."""
 
 import json
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from sqlalchemy import RowMapping, case, desc, func, or_, select, union, update
+from sqlalchemy import RowMapping, case, desc, func, literal, or_, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.apps.admin.disposition import AdminPrincipal, SHARED_ADMIN, commit_disposition
+from src.apps.result.eligibility import excluded_user_ids
+from src.apps.submit.audit import commit_submission
 from src.apps.submit.locking import lock_active_voter
 from src.apps.submit.models import (
     RawCharacterSubmit,
@@ -16,7 +20,13 @@ from src.apps.submit.models import (
 )
 from src.common.config import get_settings
 from src.db_model.dojin_nomination import DojinNomination
-from src.db_model.user import User
+
+
+@dataclass(frozen=True)
+class RawSubmissionResult:
+    changed: bool
+    attempt: int | None  # Historical raw rows can have no attempt.
+    row_id: int
 
 
 class SubmitDAO:
@@ -28,11 +38,18 @@ class SubmitDAO:
 
     async def _upsert(self, model, data: dict) -> int:
         await lock_active_voter(self.session, data["vote_id"])
-        row_id = await self._append_raw(model, data)
-        await self.session.commit()
-        return row_id
+        result = await self._append_raw(model, data)
+        await commit_submission(
+            self.session,
+            changed=result.changed,
+            attempt=result.attempt,
+            row_id=result.row_id,
+        )
+        return result.row_id
 
-    async def _append_raw(self, model, data: dict, *, unchanged: bool = True) -> int:
+    async def _append_raw(
+        self, model, data: dict, *, unchanged: bool = True,
+    ) -> RawSubmissionResult:
         """Append-only: changed submissions insert a new row, never delete (B-050-后补2).
 
         Two server-authoritative anti-abuse fields are preserved across attempts:
@@ -66,7 +83,7 @@ class SubmitDAO:
 
         if prev is not None and not prev.invalidated and unchanged:
             if await self._same_content(model, prev, data):
-                return prev.id
+                return RawSubmissionResult(False, prev.attempt, prev.id)
 
         if prev is None or prev.attempt is None:
             # No prior submit (or only legacy rows) → this IS the first submit.
@@ -87,7 +104,7 @@ class SubmitDAO:
         row = model(**row_data)
         self.session.add(row)
         await self.session.flush()
-        return row.id
+        return RawSubmissionResult(True, attempt, row.id)
 
     async def _same_content(self, model, prev, data: dict) -> bool:
         if model is RawPaperSubmit:
@@ -290,8 +307,15 @@ class SubmitDAO:
             for slot, row in enumerate(desired, start=1):
                 row.slot = slot
                 self.session.add(row)
-        await self._append_raw(RawDojinSubmit, archive, unchanged=current == desired)
-        await self.session.commit()
+        result = await self._append_raw(
+            RawDojinSubmit, archive, unchanged=current == desired,
+        )
+        await commit_submission(
+            self.session,
+            changed=result.changed,
+            attempt=result.attempt,
+            row_id=result.row_id,
+        )
 
     async def latest_dojin_metadata(
         self, vote_id: str, vote_year: int,
@@ -325,56 +349,55 @@ class SubmitDAO:
             )),
         }
 
+    @staticmethod
+    def _latest_flags(model, year: int):
+        return select(
+            model.vote_id, model.invalidated,
+            func.row_number().over(
+                partition_by=model.vote_id,
+                order_by=(func.coalesce(model.attempt, 0).desc(),
+                          model.created_at.desc(), model.id.desc()),
+            ).label("position"),
+        ).where(model.vote_year == year).subquery()
+
+    @classmethod
+    def _eligible_nominators(cls, year: int):
+        raw = cls._latest_flags(RawDojinSubmit, year)
+        voided = select(raw.c.vote_id).where(
+            raw.c.position == 1, raw.c.invalidated.is_(True)
+        )
+        n = DojinNomination
+        return (
+            (n.vote_year == year) & n.slot.is_not(None)
+            & n.vote_id.not_in(excluded_user_ids(year)) & n.vote_id.not_in(voided)
+        )
+
     async def get_statistics(self) -> dict[str, int]:
-        """Public participation totals exclude accounts removed since submitting."""
-        removed = select(User.id).where(User.removed.is_(True))
-
-        async def _distinct_count(model) -> int:
-            stmt = select(func.count(func.distinct(model.vote_id))).where(
-                model.vote_year == self.vote_year, model.vote_id.not_in(removed)
+        """Use only the latest valid snapshot, preserving the legacy paper counter."""
+        def voters(model, category: str):
+            raw = self._latest_flags(model, self.vote_year)
+            return select(raw.c.vote_id, literal(category).label("category")).where(
+                raw.c.position == 1, raw.c.invalidated.is_(False),
             )
-            return int((await self.session.execute(stmt)).scalar_one() or 0)
 
-        ch = await _distinct_count(RawCharacterSubmit)
-        cp = await _distinct_count(RawCPSubmit)
-        music = await _distinct_count(RawMusicSubmit)
-        dojin = await self.session.scalar(
-            select(func.count(func.distinct(DojinNomination.vote_id))).where(
-                DojinNomination.vote_year == self.vote_year,
-                DojinNomination.slot.is_not(None),
-                DojinNomination.vote_id.not_in(removed),
-            )
-        )
-
-        paper = await _distinct_count(RawPaperSubmit)
-
-        def voters(model):
-            return select(model.vote_id).where(model.vote_year == self.vote_year)
-
-        categories = [voters(RawCharacterSubmit), voters(RawCPSubmit),
-                      voters(RawMusicSubmit)]
-        q_vote = union(*categories).subquery()
-        vote_users = await self.session.scalar(
-            select(func.count()).select_from(q_vote)
-            .where(q_vote.c.vote_id.not_in(removed))
-        )
-        q_user = union(*categories, voters(RawPaperSubmit)).subquery()
-        all_users = (
-            await self.session.execute(
-                select(func.count()).select_from(q_user)
-                .where(q_user.c.vote_id.not_in(removed))
-            )
-        ).scalar_one()
-
-        return {
-            "num_user": int(all_users or 0),
-            "num_finished_paper": paper,
-            "num_finished_voting": int(vote_users or 0),
-            "num_character": ch,
-            "num_cp": cp,
-            "num_music": music,
-            "num_dojin": int(dojin or 0),
-        }
+        live = union_all(
+            voters(RawCharacterSubmit, "character"), voters(RawMusicSubmit, "music"),
+            voters(RawCPSubmit, "cp"), voters(RawPaperSubmit, "paper"),
+        ).subquery()
+        counts = await self.session.execute(select(
+            func.count(func.distinct(live.c.vote_id)).label("num_user"),
+            func.count(func.distinct(live.c.vote_id)).filter(
+                live.c.category != "paper"
+            ).label("num_finished_voting"),
+            func.count().filter(live.c.category == "paper").label("num_finished_paper"),
+            func.count().filter(live.c.category == "character").label("num_character"),
+            func.count().filter(live.c.category == "music").label("num_music"),
+            func.count().filter(live.c.category == "cp").label("num_cp"),
+        ).where(live.c.vote_id.not_in(excluded_user_ids(self.vote_year))))
+        dojin = await self.session.scalar(select(
+            func.count(func.distinct(DojinNomination.vote_id))
+        ).where(self._eligible_nominators(self.vote_year)))
+        return {**counts.mappings().one(), "num_dojin": dojin or 0}
 
     # ── nomination (dojin review) + questionnaire gate ──────────────────────
 
@@ -431,21 +454,33 @@ class SubmitDAO:
 
     async def set_nomination_status(
         self, nom_id: int, status: str, reviewed_by: str, reject_reason: str | None,
-        *, vote_year: int,
+        *, vote_year: int, actor: AdminPrincipal = SHARED_ADMIN,
     ) -> bool:
         n = DojinNomination
-        updated = await self.session.scalar(update(n).where(
+        row = await self.session.scalar(select(n).where(
             n.id == nom_id, n.vote_year == vote_year, n.slot.is_not(None),
-        ).values(status=status, reviewed_by=reviewed_by, reject_reason=reject_reason,
-                 reviewed_at=datetime.now(timezone.utc)).returning(n.id))
-        await self.session.commit()
-        return updated is not None
+        ).with_for_update().execution_options(populate_existing=True))
+        if row is None:
+            return False
+        before = {"status": row.status, "reject_reason": row.reject_reason}
+        row.status = status
+        row.reviewed_by = reviewed_by
+        row.reviewed_at = datetime.now(timezone.utc)
+        row.reject_reason = reject_reason
+        # Nomination approval changes the live list, not the computed rankings.
+        await commit_disposition(
+            self.session, actor, action="approve" if status == "approved" else "reject",
+            year=vote_year, target_type="dojin_nomination", target_id=str(nom_id),
+            before=before, after={"user_id": row.vote_id, "status": status,
+                                  "reject_reason": reject_reason},
+            note=reject_reason, revisions=set(),
+        )
+        return True
 
     async def list_approved_nominations(
         self, page: int, page_size: int, *, vote_year: int,
     ) -> list:
         n = DojinNomination
-        removed = select(User.id).where(User.removed.is_(True))
         # Unresolved scraper IDs can still be approved manually: group those by URL.
         base = (
             select(
@@ -454,8 +489,7 @@ class SubmitDAO:
                 func.count(func.distinct(n.vote_id)).label("cnt"),
             )
             .where(
-                n.status == "approved", n.vote_year == vote_year,
-                n.slot.is_not(None), n.vote_id.not_in(removed),
+                n.status == "approved", self._eligible_nominators(vote_year),
             )
             .group_by(n.udid, case((n.udid.is_(None), n.url)))
             .order_by(func.min(n.id))

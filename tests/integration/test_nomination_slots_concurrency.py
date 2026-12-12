@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from src.apps.submit.dao import SubmitDAO
 from src.apps.submit.schemas import DojinSubmit, DojinSubmitRest, SubmitMetadata
 from src.apps.submit.service import SubmitService
-from src.db_model import DojinNomination, RawDojinSubmit, User
+from src.db_model import DojinNomination, RawDojinSubmit, SecurityEvent, User
 from src.db_model.questionnaire_def import PaperAnswer
 from src.db_model.raw_submit import RawCharacterSubmit
 
@@ -56,6 +56,7 @@ async def pg_account():
                 DojinNomination, RawDojinSubmit, RawCharacterSubmit, PaperAnswer,
             ):
                 await session.execute(delete(model).where(model.vote_id == vote_id))
+            await session.execute(delete(SecurityEvent).where(SecurityEvent.user_id == vote_id))
             await session.execute(delete(User).where(User.id == vote_id))
             await session.commit()
         await engine.dispose()

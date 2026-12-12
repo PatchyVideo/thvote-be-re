@@ -53,6 +53,7 @@ from src.common.crypto import (  # noqa: E402
     blind_index,
     encrypt,
     fingerprint,
+    ip_blind_index,
     ip_prefix,
 )
 from src.common.database import normalize_async_database_url  # noqa: E402
@@ -345,6 +346,7 @@ def _user_row(voter: LegacyVoter, user_id: str) -> dict[str, Any]:
         "register_ip_enc": encrypt(
             voter.signup_ip or None, aad_for("user", "register_ip", user_id)
         ),
+        "register_ip_idx": ip_blind_index(voter.signup_ip),
         "register_ip_prefix": ip_prefix(voter.signup_ip),
         "register_device_id": "",
     }

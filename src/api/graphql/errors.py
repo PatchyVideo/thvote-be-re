@@ -17,6 +17,8 @@ from pydantic import ValidationError as PydanticValidationError
 
 from src.apps.user.deps import get_client_ip
 from src.common.exceptions import AppException
+from src.common.security_event import Operation
+from src.db_model.security_event import EventType
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +62,9 @@ _HUMAN_READABLE_MESSAGES: dict[str, str] = {
 def _client_ip_from_info(info: "strawberry.Info") -> str:
     """Extract the real client IP from the Strawberry request context."""
     ctx = info.context
-    request = ctx["request"] if isinstance(ctx, dict) else getattr(ctx, "request", None)
+    request = (
+        ctx.get("request") if isinstance(ctx, dict) else getattr(ctx, "request", None)
+    )
     if request is None:
         return ""
     return get_client_ip(request)
@@ -90,7 +94,8 @@ def _extensions(
 
 @asynccontextmanager
 async def map_app_errors(
-    service: str, *, remap: Optional[dict[str, str]] = None
+    service: str, *, remap: Optional[dict[str, str]] = None,
+    validation_event: EventType | None = None,
 ) -> AsyncIterator[None]:
     """Translate service-layer errors into a Rust-aligned GraphQLError.
 
@@ -130,13 +135,18 @@ async def map_app_errors(
             else "INVALID_EMAIL" if "email" in fields
             else "INTERNAL_ERROR"
         )
+        if validation_event:
+            reason = kind if kind != "INTERNAL_ERROR" else "INVALID_CONTENT"
+            await Operation(validation_event, source="graphql").record_detached(
+                "rejected", reason
+            )
         raise GraphQLError("Error", extensions=_extensions(service, kind)) from None
     except GraphQLError:
         raise  # already-mapped error — pass through unchanged
     except Exception as exc:
-        # 真实异常进日志(含堆栈),响应只暴露稳定的 INTERNAL_ERROR,
-        # 不向调用方透出内部细节(SDK/SQL/类名等)。
-        logger.exception("Unhandled error in GraphQL resolver (service=%s)", service)
+        # SQL and provider exceptions can include the original input.
+        logger.error("Unhandled GraphQL resolver error service=%s error_type=%s",
+                     service, type(exc).__name__)
         raise GraphQLError(
             "Error",
             extensions=_extensions(service, "INTERNAL_ERROR", error_message=None),

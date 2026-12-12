@@ -2,12 +2,17 @@
 from sqlalchemy import Integer, and_, cast, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.apps.admin.disposition import AdminPrincipal, SHARED_ADMIN, commit_disposition
 from src.db_model.questionnaire_def import PaperAnswer
 
 
 class SubmissionAdminDAO:
-    def __init__(self, session: AsyncSession) -> None:
+
+    def __init__(
+        self, session: AsyncSession, actor: AdminPrincipal = SHARED_ADMIN
+    ) -> None:
         self.session = session
+        self.actor = actor
 
     async def list_latest(
         self, vote_year: int, vote_id: str | None, invalidated: bool | None,
@@ -60,9 +65,25 @@ class SubmissionAdminDAO:
     async def set_invalidated(
         self, vote_id: str, vote_year: int, attempt: int, invalidated: bool,
     ) -> int:
-        result = await self.session.execute(update(PaperAnswer).where(
-            PaperAnswer.vote_id == vote_id, PaperAnswer.vote_year == vote_year,
-            func.coalesce(PaperAnswer.attempt, 0) == attempt,
-        ).values(invalidated=invalidated))
-        await self.session.commit()
-        return result.rowcount
+        p = PaperAnswer
+        batch = (p.vote_id == vote_id, p.vote_year == vote_year,
+                 func.coalesce(p.attempt, 0) == attempt)
+        rows = (await self.session.execute(
+            select(p.id, p.invalidated).where(*batch).order_by(p.id).with_for_update()
+        )).all()
+        if not rows:
+            return 0
+        changed = any(row.invalidated != invalidated for row in rows)
+        if changed:
+            await self.session.execute(
+                update(p).where(*batch).values(invalidated=invalidated)
+            )
+        await commit_disposition(
+            self.session, self.actor, action="invalidate" if invalidated else "restore",
+            year=vote_year, target_type="paper_answer", target_id=vote_id,
+            before={"attempt": attempt, "invalidated": any(r.invalidated for r in rows),
+                    "invalidated_rows": sum(r.invalidated for r in rows)},
+            after={"attempt": attempt, "invalidated": invalidated, "rows": len(rows)},
+            revisions={vote_year} if changed else set(),
+        )
+        return len(rows)

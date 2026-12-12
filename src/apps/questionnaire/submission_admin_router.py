@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.apps.admin.deps import require_admin
+from src.apps.admin.deps import AdminPrincipal, require_admin
 from src.apps.questionnaire.dao import QuestionnaireDAO
 from src.apps.questionnaire.submission_admin_dao import SubmissionAdminDAO
 from src.apps.questionnaire.submission_admin_schemas import (
@@ -21,10 +21,11 @@ router = APIRouter(
 
 
 def service(
+    actor: AdminPrincipal = Depends(require_admin),
     session: AsyncSession = Depends(get_db_session),
 ) -> SubmissionAdminService:
     return SubmissionAdminService(
-        SubmissionAdminDAO(session), QuestionnaireDAO(session),
+        SubmissionAdminDAO(session, actor), QuestionnaireDAO(session),
     )
 
 

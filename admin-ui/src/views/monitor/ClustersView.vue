@@ -5,15 +5,15 @@ import { useAsync } from '@/composables/useAsync'
 import DataTable from '@/components/DataTable.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import Modal from '@/components/Modal.vue'
-import type { GroupsResponse } from '@/api/types'
+import type { GroupKind, GroupsResponse } from '@/api/types'
 import type { Column } from '@/components/types'
 
-const kind = ref<'ip' | 'device'>('ip')
+const kind = ref<GroupKind>('ip')
 const minSize = ref(2)
 const { data, loading, run } = useAsync<GroupsResponse>()
 
 const cols: Column[] = [
-  { key: 'key', label: 'IP / 设备' },
+  { key: 'key', label: 'IP / 网段 / 设备' },
   { key: 'voter_count', label: '账号数', width: '110px' },
   { key: 'actions', label: '', width: '110px' },
 ]
@@ -27,16 +27,18 @@ const membersOpen = ref(false)
 const membersKey = ref('')
 const membersList = ref<string[]>([])
 const membersLoading = ref(false)
+const membersError = ref(false)
 
 async function showMembers(key: string): Promise<void> {
   membersKey.value = key
   membersOpen.value = true
+  membersError.value = false
   membersLoading.value = true
   membersList.value = []
   try {
-    membersList.value = await monitorApi.members(kind.value, key)
+    membersList.value = await monitorApi.members(data.value!.kind, key)
   } catch {
-    membersList.value = []
+    membersError.value = true
   } finally {
     membersLoading.value = false
   }
@@ -44,12 +46,13 @@ async function showMembers(key: string): Promise<void> {
 </script>
 
 <template>
-  <div class="h1">IP · 设备聚类</div>
+  <div class="h1">网络与设备聚类</div>
   <FilterBar>
     <div>
       <label class="lbl">维度</label>
-      <select class="field" v-model="kind">
+      <select class="field" v-model="kind" @change="load" :disabled="loading">
         <option value="ip">IP</option>
+        <option value="ip_prefix">网段（IPv4 /24、IPv6 /64）</option>
         <option value="device">设备</option>
       </select>
     </div>
@@ -66,6 +69,9 @@ async function showMembers(key: string): Promise<void> {
     <template #actions><button class="btn" @click="load">查询</button></template>
   </FilterBar>
 
+  <p v-if="data?.kind === 'ip_prefix'" class="muted small">
+    按本届操作记录中的账号去重，包含问卷、重试和被拒操作。共享网段不能单独判定作弊。
+  </p>
   <DataTable
     :columns="cols"
     :rows="data?.items || []"
@@ -84,6 +90,7 @@ async function showMembers(key: string): Promise<void> {
     @close="membersOpen = false"
   >
     <div v-if="membersLoading" class="loading">加载中…</div>
+    <div v-else-if="membersError" class="empty">成员加载失败，请关闭后重试。</div>
     <div v-else>
       <div class="muted small" style="margin-bottom: 0.5rem">
         {{ membersList.length }} 个账号 · 点击进入钻取

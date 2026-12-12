@@ -15,7 +15,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
         start_time = time.time()
-        request_id = request.headers.get("X-Request-ID", "unknown")
+        request_id = request.state.request_id
 
         logger.info(
             "Request started",
@@ -52,7 +52,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                     "method": request.method,
                     "path": request.url.path,
                     "duration_ms": round(duration * 1000, 2),
-                    "error": str(e),
+                    "error_type": type(e).__name__,
                     "request_id": request_id,
                 },
             )

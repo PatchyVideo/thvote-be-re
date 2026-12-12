@@ -22,6 +22,7 @@ from src.apps.result.compute import (
     compute_ranking,
 )
 from src.apps.result.compute_dao import ComputeDAO
+from src.apps.result.eligibility import current_revision
 from src.apps.result.whitelist import load_whitelist_db
 from src.common.config import Settings
 from src.common.exceptions import AppException
@@ -77,52 +78,54 @@ class ComputeService:
                 vote_start = vote_start.replace(tzinfo=timezone.utc)
             if vote_end.tzinfo is None:
                 vote_end = vote_end.replace(tzinfo=timezone.utc)
-            cutoff_at = datetime.now(timezone.utc)
-            statistics_end = max(vote_start, min(vote_end, cutoff_at))
-            total_hours = max(1, math.ceil(
-                (statistics_end - vote_start).total_seconds() / 3600
-            ))
+            async with self.dao.read_snapshot() as dao:
+                revision = await current_revision(dao.session, vote_year)
+                cutoff_at = datetime.now(timezone.utc)
+                statistics_end = max(vote_start, min(vote_end, cutoff_at))
+                total_hours = max(1, math.ceil(
+                    (statistics_end - vote_start).total_seconds() / 3600
+                ))
 
-            archived = await self.dao.load_historical_ranks(vote_year)
-            # Load all data
-            char_votes = await self.dao.load_char_votes(
-                vote_year, cutoff_at=cutoff_at,
-            )
-            music_votes = await self.dao.load_music_votes(
-                vote_year, cutoff_at=cutoff_at,
-            )
-            cp_votes = await self.dao.load_cp_votes(
-                vote_year, cutoff_at=cutoff_at,
-            )
-            q_votes = await self.dao.load_questionnaire_votes(
-                vote_year, cutoff_at=cutoff_at,
-            )
-            q_completion = await self.dao.load_questionnaire_completion(
-                vote_year, cutoff_at=cutoff_at,
-            )
-            # 全提交历史(append-only,B-050-后补2):trend 真实净增量的数据源。
-            char_history = await self.dao.load_char_history(
-                vote_year, cutoff_at=cutoff_at,
-            )
-            music_history = await self.dao.load_music_history(
-                vote_year, cutoff_at=cutoff_at,
-            )
-            cp_history = await self.dao.load_cp_history(
-                vote_year, cutoff_at=cutoff_at,
-            )
-            q_history = await self.dao.load_questionnaire_history(
-                vote_year, cutoff_at=cutoff_at,
-            )
+                archived = await dao.load_historical_ranks(vote_year)
+                # Load all data
+                char_votes = await dao.load_char_votes(
+                    vote_year, cutoff_at=cutoff_at,
+                )
+                music_votes = await dao.load_music_votes(
+                    vote_year, cutoff_at=cutoff_at,
+                )
+                cp_votes = await dao.load_cp_votes(
+                    vote_year, cutoff_at=cutoff_at,
+                )
+                q_votes = await dao.load_questionnaire_votes(
+                    vote_year, cutoff_at=cutoff_at,
+                )
+                q_completion = await dao.load_questionnaire_completion(
+                    vote_year, cutoff_at=cutoff_at,
+                )
+                # 全提交历史(append-only,B-050-后补2):trend 真实净增量的数据源。
+                char_history = await dao.load_char_history(
+                    vote_year, cutoff_at=cutoff_at,
+                )
+                music_history = await dao.load_music_history(
+                    vote_year, cutoff_at=cutoff_at,
+                )
+                cp_history = await dao.load_cp_history(
+                    vote_year, cutoff_at=cutoff_at,
+                )
+                q_history = await dao.load_questionnaire_history(
+                    vote_year, cutoff_at=cutoff_at,
+                )
 
-            # 白名单（id→名/系统ID）；CP 成员是角色 → 用角色白名单。
-            # 数据源是 DB（voteable_* JOIN candidate_*(vote_year)），不再读
-            # JSON 快照（Task 6，JSON loader 已退役）。
-            char_wl = await load_whitelist_db(
-                self.dao.session, "character", vote_year)
-            music_wl = await load_whitelist_db(
-                self.dao.session, "music", vote_year)
-            if not char_wl.entries or not music_wl.entries:
-                raise AppException("WHITELIST_EMPTY", details=500)
+                # 白名单（id→名/系统ID）；CP 成员是角色 → 用角色白名单。
+                # 数据源是 DB（voteable_* JOIN candidate_*(vote_year)），不再读
+                # JSON 快照（Task 6，JSON loader 已退役）。
+                char_wl = await load_whitelist_db(
+                    dao.session, "character", vote_year)
+                music_wl = await load_whitelist_db(
+                    dao.session, "music", vote_year)
+                if not char_wl.entries or not music_wl.entries:
+                    raise AppException("WHITELIST_EMPTY", details=500)
 
             # Compute — gender 是"被指定为人口学轴心的那道问卷题"的分段，
             # 不再特殊处理；label_by_option 把该题的两个选项 code 映射到
@@ -193,6 +196,7 @@ class ComputeService:
                 "vote_end": vote_end.isoformat(),
                 "statistics_end": statistics_end.isoformat(),
                 "cutoff_at": cutoff_at.isoformat(),
+                "computed_disposition_revision": revision,
                 "generated_at": datetime.now(timezone.utc).isoformat(),
             }))
             # Freeze zero-vote participants with the same candidate list as the ranking.
@@ -226,6 +230,7 @@ class ComputeService:
                 pipe.set(self._key(vote_year, "paper", qid), json.dumps(data))
             # 快照版本:高级搜索缓存 key 的组成部分(advanced_search/service.py),
             # 人工重算后版本翻转 → 旧筛选缓存自然失效。
+            pipe.set(self._key(vote_year, "computed_disposition_revision"), revision)
             pipe.set(
                 self._key(vote_year, "snapshot_version"),
                 uuid.uuid4().hex,
@@ -240,6 +245,7 @@ class ComputeService:
                 "ok": True,
                 "vote_year": vote_year,
                 "duration_seconds": duration,
+                "computed_disposition_revision": revision,
                 "counts": {
                     "chars": len(char_ranking),
                     "musics": len(music_ranking),

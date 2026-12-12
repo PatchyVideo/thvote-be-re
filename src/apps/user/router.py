@@ -115,7 +115,10 @@ async def login_email_password(
     client_ip: str = Depends(get_client_ip),
     service: UserService = Depends(get_user_service),
 ) -> LoginResponse:
-    await rate_limit(f"login-{client_ip or 'unknown'}", window=60, max_requests=5)
+    await rate_limit(
+        f"login-{client_ip or 'unknown'}", window=60, max_requests=5,
+        ip=client_ip, session=service.user_dao.session,
+    )
     _override_meta_ip(body, client_ip)
     try:
         return await service.login_with_email_password(body)
@@ -130,7 +133,10 @@ async def login_email(
     client_ip: str = Depends(get_client_ip),
     service: UserService = Depends(get_user_service),
 ) -> LoginResponse:
-    await rate_limit(f"login-{client_ip or 'unknown'}", window=60, max_requests=5)
+    await rate_limit(
+        f"login-{client_ip or 'unknown'}", window=60, max_requests=5,
+        ip=client_ip, session=service.user_dao.session,
+    )
     _override_meta_ip(body, client_ip)
     try:
         return await service.login_with_email_code(body)
@@ -145,7 +151,10 @@ async def login_phone(
     client_ip: str = Depends(get_client_ip),
     service: UserService = Depends(get_user_service),
 ) -> LoginResponse:
-    await rate_limit(f"login-{client_ip or 'unknown'}", window=60, max_requests=5)
+    await rate_limit(
+        f"login-{client_ip or 'unknown'}", window=60, max_requests=5,
+        ip=client_ip, session=service.user_dao.session,
+    )
     _override_meta_ip(body, client_ip)
     try:
         return await service.login_with_phone_code(body)

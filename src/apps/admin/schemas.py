@@ -26,6 +26,7 @@ class ImportCandidatesResponse(BaseModel):
 
 
 class ComputeResultsResponse(BaseModel):
+    computed_disposition_revision: int
     ok: bool
     vote_year: int
     duration_seconds: float

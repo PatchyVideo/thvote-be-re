@@ -19,11 +19,19 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.exc import InvalidRequestError, MultipleResultsFound
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from src.apps.admin.disposition import (
+    AdminPrincipal,
+    SHARED_ADMIN,
+    affected_years,
+    commit_disposition,
+)
 from src.apps.user.identity import (
     IdentityProvider, normalize_subject, subject_lookup_forms,
 )
+from src.common.config import get_settings
 from src.common.crypto import aad_for, blind_index, decrypt_text, encrypt_text
 from src.common.exceptions import ValidationError
+from src.common.security_event import Operation
 from src.db_model.activity_log import ActivityLog
 from src.db_model.user import User
 from src.db_model.user_identity import UserIdentity
@@ -68,13 +76,21 @@ class UserDAO:
         )
         return set(result.scalars().all())
 
-    async def create(self, user: User) -> User:
-        self.session.add(user)
+    async def _commit_user(self, user: User, event: Operation | None) -> User:
+        if event:
+            event.user_id = user.id
+            event.record_in_tx(self.session)
         await self.session.commit()
+        if event:
+            event.committed = True
         await self.session.refresh(user)
         return user
 
-    async def save(self, user: User) -> User:
+    async def create(self, user: User, *, event: Operation | None = None) -> User:
+        self.session.add(user)
+        return await self._commit_user(user, event)
+
+    async def save(self, user: User, *, event: Operation | None = None) -> User:
         """Commit in-place modifications on a **managed** user instance.
 
         Every caller obtains ``user`` from this same session (``IdentityService``
@@ -88,9 +104,7 @@ class UserDAO:
         quietly, so this stays an error (B-024 / U-18).
         """
         self._reject_detached(user)
-        await self.session.commit()
-        await self.session.refresh(user)
-        return user
+        return await self._commit_user(user, event)
 
     def _reject_detached(self, user: User) -> None:
         """Raise unless *user* is tracked by this session."""
@@ -134,12 +148,34 @@ class UserDAO:
         )
         return list(result.scalars().all()), total
 
-    async def set_removed(self, user_id: str, removed: bool) -> User | None:
-        user = await self.get_by_id_any(user_id)
+    async def set_removed(
+        self, user_id: str, removed: bool, *, actor: AdminPrincipal = SHARED_ADMIN,
+        current_year: int | None = None,
+    ) -> User | None:
+        user = await self.session.scalar(
+            select(User)
+            .where(User.id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
         if user is None:
             return None
+        previous = user.removed
+        years = await affected_years(
+            self.session, user_id, current_year or get_settings().vote_year,
+        ) if previous != removed else set()
         user.removed = removed
-        await self.session.commit()
+        await commit_disposition(
+            self.session,
+            actor,
+            action="ban" if removed else "unban",
+            year=None,
+            target_type="user",
+            target_id=user_id,
+            before={"removed": previous},
+            after={"removed": removed, "affected_years": sorted(years)},
+            revisions=years,
+        )
         await self.session.refresh(user)
         return user
 
