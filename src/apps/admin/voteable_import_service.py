@@ -16,9 +16,11 @@ import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.apps.admin.schemas import AppearanceOrder
 from src.db_model.candidate import CandidateCharacter, CandidateMusic
 from src.db_model.voteable import VoteableCharacter, VoteableMusic
 from src.db_model.work import Work
@@ -27,9 +29,17 @@ from src.db_model.work import Work
 # 走各自的专属处理，不在这份列表里）。
 _VOTEABLE_FIELDS = (
     "name", "name_jp", "type", "first_appearance", "aliases", "old_id",
-    "image_url", "music_url", "include", "representative_color",
+    "image_url", "music_url", "include", "representative_color", "appearance_order",
 )
 _INT_FIELDS = ("voteable_id", "sort_order")
+_APPEARANCE_ORDER = TypeAdapter(AppearanceOrder)
+
+
+def _parse_appearance_order(value: Any) -> int:
+    # CSV 单元格是字符串，JSON 中的布尔值和小数不能通过 int() 截断。
+    if isinstance(value, str) and re.fullmatch(r"[0-9]+", value.strip()):
+        value = int(value)
+    return _APPEARANCE_ORDER.validate_python(value)
 
 
 def normalize_representative_color(value: Any) -> str | None:
@@ -136,9 +146,19 @@ class VoteableImportService:
         v_model = VoteableCharacter if category == "character" else VoteableMusic
         c_model = CandidateCharacter if category == "character" else CandidateMusic
         if category == "character":
-            for row in rows:
+            for line, row in enumerate(rows, start=1):
                 row.pop("music_url", None)
                 row.pop("include", None)
+                if "appearance_order" in row:
+                    try:
+                        row["appearance_order"] = _parse_appearance_order(
+                            row["appearance_order"]
+                        )
+                    except ValueError:
+                        return {
+                            "parse_error": f"第 {line} 行 appearance_order "
+                            "必须为 0 至 2147483647 的整数"
+                        }
                 if "representative_color" in row:
                     try:
                         row["representative_color"] = normalize_representative_color(
@@ -149,6 +169,7 @@ class VoteableImportService:
         else:
             for row in rows:
                 row.pop("representative_color", None)
+                row.pop("appearance_order", None)
 
         by_id, by_old_id, by_name = await self._load_voteable_index(v_model)
         work_by_name = await self._load_work_index()

@@ -108,6 +108,7 @@ function pretty(value: Record<string, unknown>): string {
     <p class="small muted">
       支持导出文件 JSON 或 CSV（可直接粘贴）。按本体 ID、旧 ID、名称匹配；
       未提供或留空的字段保留原值。不改变任何届次的候选名单。
+      <template v-if="category === 'character'">作品内出场序号填在 appearance_order 列，使用非负整数。</template>
     </p>
     <input
       type="file" accept=".json,.csv,application/json,text/csv"

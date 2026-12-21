@@ -946,6 +946,7 @@ async def list_voteables(
         }
         if category == "character":
             item["representativeColor"] = v.representative_color
+            item["appearanceOrder"] = v.appearance_order
         if category == "music":
             item["musicUrl"] = v.music_url
             item["include"] = v.include or []
@@ -1027,7 +1028,7 @@ async def update_voteable_resources(
     session: AsyncSession = Depends(get_db_session),
     redis: aioredis.Redis = Depends(get_redis),
 ) -> dict:
-    """编辑 voteable 的资源类字段及角色代表色。
+    """编辑 voteable 的资源类字段、角色代表色和作品内出场序号。
 
     部分更新：只改请求里显式出现的字段；空串 → 清空为 NULL/[]。
     character 忽略 music_url / include。写后清 vote-objects 缓存。
@@ -1046,6 +1047,8 @@ async def update_voteable_resources(
         row.image_url = _clean_optional_url(provided["image_url"], "image_url")
     if "aliases" in provided:
         row.aliases = _clean_str_list(provided["aliases"])
+    if body.category == "character" and "appearance_order" in provided:
+        row.appearance_order = provided["appearance_order"]
     if body.category == "character" and "representative_color" in provided:
         try:
             row.representative_color = normalize_representative_color(

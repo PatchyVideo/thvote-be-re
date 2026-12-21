@@ -1,6 +1,6 @@
 """Admin endpoint schemas."""
 
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -272,17 +272,21 @@ class NominationRejectRequest(BaseModel):
 
 # ── Voteable 资源编辑（image / audio / 收录专辑 / 别名）───────────────────────
 
+AppearanceOrder = Annotated[int, Field(strict=True, ge=0, le=2_147_483_647)]
+
+
 class VoteableResourceUpdate(BaseModel):
     """PUT /admin/voteables/{id}/resources 请求体（部分更新）。
 
     只处理显式提供的字段（``exclude_unset``），未提供的保持不变。
     ``category`` 决定 music_url/include 是否可用（character 会忽略这两个字段）。
-    representative_color 仅用于 character，显式 null 可清空。
+    representative_color 和 appearance_order 仅用于 character，显式 null 可清空。
     """
 
     category: Literal["character", "music"]
     image_url: Optional[str] = None
     representative_color: Optional[str] = None
+    appearance_order: AppearanceOrder | None = None
     music_url: Optional[str] = None
     include: Optional[list[str]] = None
     aliases: Optional[list[str]] = None

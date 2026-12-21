@@ -4,7 +4,9 @@ These tables hold the canonical identity for voteable items.
 candidate_* tables reference these via voteable_id.
 """
 
-from sqlalchemy import JSON, Column, Integer, String, Text, DateTime, ForeignKey
+from sqlalchemy import (
+    JSON, CheckConstraint, Column, DateTime, ForeignKey, Integer, String, Text,
+)
 from sqlalchemy.sql import func
 
 from .base import Base
@@ -18,6 +20,12 @@ class VoteableCharacter(Base):
     name_jp = Column(String(255), nullable=False, server_default="")
     type = Column(String(64), nullable=False, server_default="")
     first_appearance = Column(String(16), nullable=True)
+    # 同作同日的展示顺序，独立于年度候选的计票 sort_order。
+    appearance_order = Column(
+        Integer,
+        CheckConstraint("appearance_order >= 0", name="ck_character_appearance_order"),
+        nullable=True,
+    )
     work_id = Column(Integer, ForeignKey("work.id"), nullable=True)
     aliases = Column(JSON, nullable=False, server_default="[]")
     old_id = Column(String(64), nullable=True)

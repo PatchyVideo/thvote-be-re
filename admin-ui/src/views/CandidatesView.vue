@@ -25,7 +25,7 @@ const CATEGORIES: Array<{ value: string; label: string }> = [
 const cols: Column[] = [
   { key: 'id', label: '候选 ID', width: '90px' },
   { key: 'voteable_id', label: '对象 ID', width: '90px' },
-  { key: 'sort_order', label: '排序', width: '70px' },
+  { key: 'sort_order', label: '同票排序', width: '90px' },
   { key: 'name', label: '名称' },
   { key: 'name_jp', label: '日文名' },
   { key: 'type', label: '类型' },
@@ -166,7 +166,7 @@ const importTarget = reactive({ category: 'character', vote_year: 0 })
 const importBusy = ref(false)
 const importResult = ref<CandidateImportResult | null>(null)
 const actionLabels: Record<string, string> = { create: '新增', update: '更新', unchanged: '不变' }
-const fieldLabels: Record<string, string> = { voteable_id: '投票对象 ID', sort_order: '排序（留空清除）' }
+const fieldLabels: Record<string, string> = { voteable_id: '投票对象 ID', sort_order: '同票排序（留空清除）' }
 const readyToImport = computed(() => !!importResult.value?.valid_count &&
   !importResult.value?.rejected.length && !importBusy.value)
 
@@ -255,6 +255,9 @@ async function commitImport(): Promise<void> {
 
 <template>
   <div class="h1">候选管理</div>
+  <p v-if="filters.category === 'character'" class="small muted">
+    同票排序用于票数和本命数都相同的情况。要调整角色的出场顺序，请到「投票对象资源」编辑出场序号。
+  </p>
   <FilterBar>
     <div>
       <label class="lbl">类别</label>
@@ -333,7 +336,7 @@ async function commitImport(): Promise<void> {
           <option value="auto">自动识别</option><option value="csv">CSV</option><option value="json">JSON</option>
         </select></div>
       </div>
-      <p class="small muted">voteable_id 为投票对象 ID，必填；sort_order 为排序，可省略，已有候选会保留原排序。示例 ID 仅说明格式，请换成实际对象 ID。</p>
+      <p class="small muted">voteable_id 为投票对象 ID，必填；sort_order 为同票排序，可省略，已有候选会保留原排序。示例 ID 仅说明格式，请换成实际对象 ID。</p>
       <div class="row" style="margin: 0.6rem 0">
         <input type="file" accept=".json,.csv,application/json,text/csv" aria-label="选择候选文件" @change="readImportFile" />
         <button class="btn ghost" @click="useExample">填入示例</button>
@@ -358,7 +361,7 @@ async function commitImport(): Promise<void> {
       </div>
       <div style="overflow: auto; max-height: 350px">
         <table v-if="importResult.valid.length" class="tbl" style="margin-top: 0.6rem">
-          <thead><tr><th>行</th><th>对象 ID</th><th>名称</th><th>作品</th><th>排序</th><th>操作</th></tr></thead>
+          <thead><tr><th>行</th><th>对象 ID</th><th>名称</th><th>作品</th><th>同票排序</th><th>操作</th></tr></thead>
           <tbody><tr v-for="item in importResult.valid" :key="item.line">
             <td>{{ item.line }}</td><td>{{ item.voteable_id }}</td><td>{{ item.name }}</td>
             <td>{{ item.work_name || '—' }}</td><td>{{ item.sort_order ?? '—' }}</td><td>{{ actionLabels[item.action] }}</td>

@@ -39,6 +39,7 @@ async def _seed(db_session) -> dict:
         work_id=work.id,
         image_url="https://cdn.example.com/sanae.png",
         representative_color="#679253",
+        appearance_order=0,
         aliases=["早苗", "sanae"],
     )
     reimu = VoteableCharacter(name="博丽灵梦", work_id=None)
@@ -88,11 +89,13 @@ async def test_export_catalog_business_facts_and_reimport(
                 "work": "东方风神录", "work_type": "old",
                 "image_url": "https://cdn.example.com/sanae.png",
                 "representative_color": "#679253",
+                "appearance_order": 0,
             },
             {
                 **common, "name": "博丽灵梦", "work": None,
                 "work_type": None, "image_url": None,
                 "representative_color": None,
+                "appearance_order": None,
             },
         ],
         "music": [{
@@ -384,7 +387,8 @@ async def test_update_voteable_work(app, db_session, admin_secret):
         assert resp.json()["detail"] == "INVALID_REPRESENTATIVE_COLOR"
         resp = await ac.put(
             f"/api/v1/admin/voteables/{ids['sanae_id']}/resources",
-            json={"category": "character", "representative_color": None},
+            json={"category": "character", "representative_color": None,
+                  "appearance_order": None},
             headers=headers,
         )
         assert resp.status_code == 200
@@ -393,6 +397,7 @@ async def test_update_voteable_work(app, db_session, admin_secret):
         )).json()
         sanae = next(row for row in rows["items"] if row["id"] == ids["sanae_id"])
         assert sanae["representativeColor"] is None
+        assert sanae["appearanceOrder"] is None
         # 不存在的 voteable → 404
         resp = await ac.post(
             "/api/v1/admin/voteables/99999",
@@ -432,6 +437,7 @@ async def test_list_voteables_music_resource_fields(app, db_session, admin_secre
     assert row["imageUrl"] == "https://cdn.example.com/faith.jpg"
     assert row["musicUrl"] == "https://cdn.example.com/faith.mp3"
     assert row["include"] == ["东方风神录"]
+    assert "appearanceOrder" not in row
 
 
 @pytest.mark.asyncio
@@ -439,12 +445,19 @@ async def test_update_voteable_resources_character(app, db_session, admin_secret
     ids = await _seed(db_session)
     headers = {"X-Admin-Secret": admin_secret}
     async with _client(app) as ac:
-        # 部分更新：只给 image_url + aliases
+        for invalid in (True, -1, 1.5, 2**31):
+            resp = await ac.put(
+                f"/api/v1/admin/voteables/{ids['reimu_id']}/resources",
+                json={"category": "character", "appearance_order": invalid},
+                headers=headers,
+            )
+            assert resp.status_code == 422
         resp = await ac.put(
             f"/api/v1/admin/voteables/{ids['reimu_id']}/resources",
             json={"category": "character",
                   "image_url": "https://cdn.example.com/reimu.png",
                   "aliases": ["灵梦", "红白"],
+                  "appearance_order": 20,
                   "representative_color": "#b83d42"},
             headers=headers,
         )
@@ -465,12 +478,14 @@ async def test_update_voteable_resources_character(app, db_session, admin_secret
     assert reimu.image_url == "https://cdn.example.com/reimu.png"
     assert reimu.aliases == ["灵梦", "红白"]
     assert reimu.representative_color == "#B83D42"
+    assert reimu.appearance_order == 20
     sanae = (await db_session.execute(
         select(VoteableCharacter).where(VoteableCharacter.id == ids["sanae_id"])
     )).scalar_one()
     assert sanae.image_url is None  # 清空
     assert sanae.aliases == ["青蛙子"]  # 管理端语义=整体替换
     assert sanae.representative_color == "#679253"  # 未提供色值，保留
+    assert sanae.appearance_order == 0
 
 
 @pytest.mark.asyncio

@@ -6,6 +6,7 @@ export interface VoteableRow {
   nameJp: string
   type: string
   firstAppearance: string | null
+  appearanceOrder?: number | null
   workId: number | null
   workName: string | null
   workType: string | null
@@ -27,6 +28,7 @@ export interface ResourceUpdatePayload {
   category: string
   image_url?: string | null
   representative_color?: string | null
+  appearance_order?: number | null
   aliases?: string[]
   music_url?: string | null
   include?: string[]
