@@ -10,7 +10,7 @@
     "work": "东方封魔录",
     "work_type": "old",
     "representative_color": "#BB3C30",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "Label子",
@@ -28,7 +28,7 @@
     "work": "蓬莱人形",
     "work_type": "CD",
     "representative_color": "#B93C42",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "Reisen",
@@ -44,7 +44,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#A979B8",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "UFO",
@@ -73,7 +73,7 @@
     "work": "东方天空璋",
     "work_type": "new",
     "representative_color": "#74945F",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "万岁乐",
@@ -86,7 +86,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 100
+    "appearance_order": 10
   },
   {
     "name": "三头慧之子",
@@ -103,7 +103,7 @@
     "work": "东方兽王园",
     "work_type": "new",
     "representative_color": "#C74955",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "上白泽慧音",
@@ -122,7 +122,7 @@
     "work": "东方永夜抄",
     "work_type": "new",
     "representative_color": "#3766CB",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "东风谷早苗",
@@ -140,7 +140,7 @@
     "work": "东方风神录",
     "work_type": "new",
     "representative_color": "#729D3A",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "丰聪耳神子",
@@ -158,7 +158,7 @@
     "work": "东方神灵庙",
     "work_type": "new",
     "representative_color": "#B8743B",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "久米 / 竿打",
@@ -171,7 +171,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "九十九八桥",
@@ -189,7 +189,7 @@
     "work": "东方辉针城",
     "work_type": "new",
     "representative_color": "#A36E53",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "九十九弁弁",
@@ -207,7 +207,7 @@
     "work": "东方辉针城",
     "work_type": "new",
     "representative_color": "#9A74B2",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "二岩猯藏",
@@ -226,7 +226,7 @@
     "work": "东方神灵庙",
     "work_type": "new",
     "representative_color": "#B7726A",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "云居一轮",
@@ -243,7 +243,7 @@
     "work": "东方星莲船",
     "work_type": "new",
     "representative_color": "#4F5998",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "云山",
@@ -260,7 +260,7 @@
     "work": "东方星莲船",
     "work_type": "new",
     "representative_color": "#9F928E",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "人偶（含上海人偶、哥利亚人偶）",
@@ -289,7 +289,7 @@
     "work": "东方辉针城",
     "work_type": "new",
     "representative_color": "#BF4035",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "伊吹萃香",
@@ -306,7 +306,7 @@
     "work": "东方萃梦想",
     "work_type": "new",
     "representative_color": "#C46F04",
-    "appearance_order": null
+    "appearance_order": 1
   },
   {
     "name": "伊豆能卖",
@@ -319,7 +319,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 100
+    "appearance_order": 10
   },
   {
     "name": "依神女苑",
@@ -335,7 +335,7 @@
     "work": "东方凭依华",
     "work_type": "new",
     "representative_color": "#C9611C",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "依神紫苑",
@@ -351,7 +351,7 @@
     "work": "东方凭依华",
     "work_type": "new",
     "representative_color": "#48669C",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "依莉斯",
@@ -369,7 +369,7 @@
     "work": "东方灵异传",
     "work_type": "old",
     "representative_color": "#834339",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "假扮魔理沙的妖狐",
@@ -382,7 +382,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "克劳恩皮丝",
@@ -400,7 +400,7 @@
     "work": "东方绀珠传",
     "work_type": "new",
     "representative_color": "#AD463C",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "兜风四人组",
@@ -413,7 +413,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 130
+    "appearance_order": 15
   },
   {
     "name": "八云紫",
@@ -435,7 +435,7 @@
     "work": "东方妖妖梦",
     "work_type": "new",
     "representative_color": "#8957AE",
-    "appearance_order": 100
+    "appearance_order": 10
   },
   {
     "name": "八云蓝",
@@ -457,7 +457,7 @@
     "work": "东方妖妖梦",
     "work_type": "new",
     "representative_color": "#446DB5",
-    "appearance_order": 90
+    "appearance_order": 9
   },
   {
     "name": "八坂神奈子",
@@ -474,7 +474,7 @@
     "work": "东方风神录",
     "work_type": "new",
     "representative_color": "#B87831",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "八尺大人",
@@ -491,7 +491,7 @@
     "work": "东方深秘录",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "八意永琳",
@@ -509,7 +509,7 @@
     "work": "东方永夜抄",
     "work_type": "new",
     "representative_color": "#B3433D",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "冈崎梦美",
@@ -529,7 +529,7 @@
     "work": "东方梦时空",
     "work_type": "old",
     "representative_color": "#AF382D",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "冴月麟",
@@ -550,7 +550,7 @@
     "work": "东方红魔乡",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 100
+    "appearance_order": 10
   },
   {
     "name": "北白河千百合",
@@ -569,7 +569,7 @@
     "work": "东方梦时空",
     "work_type": "old",
     "representative_color": "#4162C9",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "十六夜咲夜",
@@ -587,7 +587,7 @@
     "work": "东方红魔乡",
     "work_type": "new",
     "representative_color": "#979499",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "卓柏卡布拉",
@@ -600,7 +600,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "卖脚婆",
@@ -613,7 +613,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 110
+    "appearance_order": 11
   },
   {
     "name": "博丽灵梦",
@@ -633,7 +633,7 @@
     "work": "东方灵异传",
     "work_type": "old",
     "representative_color": "#AE4137",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "占卜师（易者）",
@@ -646,7 +646,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "卡娜·安娜贝拉尔",
@@ -665,7 +665,7 @@
     "work": "东方梦时空",
     "work_type": "old",
     "representative_color": "#4061C9",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "古明地恋",
@@ -685,7 +685,7 @@
     "work": "东方地灵殿",
     "work_type": "new",
     "representative_color": "#68A35D",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "古明地觉",
@@ -706,7 +706,7 @@
     "work": "东方地灵殿",
     "work_type": "new",
     "representative_color": "#C06E8F",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "吉吊八千慧",
@@ -723,7 +723,7 @@
     "work": "东方鬼形兽",
     "work_type": "new",
     "representative_color": "#AA984C",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "命莲",
@@ -740,7 +740,7 @@
     "work": "东方星莲船",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 90
+    "appearance_order": 9
   },
   {
     "name": "咪咪号",
@@ -757,7 +757,7 @@
     "work": "东方梦时空",
     "work_type": "old",
     "representative_color": "#C04136",
-    "appearance_order": 100
+    "appearance_order": 10
   },
   {
     "name": "哆来咪·苏伊特",
@@ -776,7 +776,7 @@
     "work": "东方绀珠传",
     "work_type": "new",
     "representative_color": "#3068CB",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "四季映姬·夜摩仙那度",
@@ -800,7 +800,7 @@
     "work": "东方花映塚",
     "work_type": "new",
     "representative_color": "#629E43",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "因幡天为（因幡帝）",
@@ -817,7 +817,7 @@
     "work": "东方永夜抄",
     "work_type": "new",
     "representative_color": "#AF717A",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "圣白莲",
@@ -837,7 +837,7 @@
     "work": "东方星莲船",
     "work_type": "new",
     "representative_color": "#9562B9",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "地精",
@@ -850,7 +850,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "坂田合欢",
@@ -869,7 +869,7 @@
     "work": "东方天空璋",
     "work_type": "new",
     "representative_color": "#979592",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "埴安神袿姬",
@@ -886,7 +886,7 @@
     "work": "东方鬼形兽",
     "work_type": "new",
     "representative_color": "#3C91A1",
-    "appearance_order": 90
+    "appearance_order": 9
   },
   {
     "name": "堀川雷鼓",
@@ -902,7 +902,7 @@
     "work": "东方辉针城",
     "work_type": "new",
     "representative_color": "#BC3D33",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "多多良小伞",
@@ -920,7 +920,7 @@
     "work": "东方星莲船",
     "work_type": "new",
     "representative_color": "#56A39F",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "大妖精",
@@ -937,7 +937,7 @@
     "work": "东方红魔乡",
     "work_type": "new",
     "representative_color": "#72A33D",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "大老爷",
@@ -950,7 +950,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 126
+    "appearance_order": 14
   },
   {
     "name": "大鲶鱼",
@@ -963,7 +963,7 @@
     "work": "东方非想天则",
     "work_type": "new",
     "representative_color": "#AC753B",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "大鹫灵",
@@ -976,7 +976,7 @@
     "work": "东方鬼形兽",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "天宇受卖命",
@@ -989,7 +989,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "天弓千亦",
@@ -1005,7 +1005,7 @@
     "work": "东方虹龙洞",
     "work_type": "new",
     "representative_color": "#6268B2",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "天火人血枪",
@@ -1022,7 +1022,7 @@
     "work": "东方兽王园",
     "work_type": "new",
     "representative_color": "#7E64C1",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "天照大御神",
@@ -1035,7 +1035,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 90
+    "appearance_order": 9
   },
   {
     "name": "夹克子",
@@ -1053,7 +1053,7 @@
     "work": "蓬莱人形",
     "work_type": "CD",
     "representative_color": "#414955",
-    "appearance_order": null
+    "appearance_order": 1
   },
   {
     "name": "奥莲姬",
@@ -1072,7 +1072,7 @@
     "work": "东方幻想乡",
     "work_type": "old",
     "representative_color": "#C4443E",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "奥野田美宵",
@@ -1089,7 +1089,7 @@
     "work": "东方醉蝶华",
     "work_type": "book",
     "representative_color": "#597BAA",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "妖怪兔",
@@ -1102,7 +1102,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 130
+    "appearance_order": 13
   },
   {
     "name": "妖精（含持花妖精，僵尸妖精）",
@@ -1135,7 +1135,7 @@
     "work": "东方文花帖DS",
     "work_type": "new",
     "representative_color": "#AF53AE",
-    "appearance_order": null
+    "appearance_order": 1
   },
   {
     "name": "姬虫百百世",
@@ -1154,7 +1154,7 @@
     "work": "东方虹龙洞",
     "work_type": "new",
     "representative_color": "#727C80",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "娜兹玲",
@@ -1174,7 +1174,7 @@
     "work": "东方星莲船",
     "work_type": "new",
     "representative_color": "#847773",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "嫦娥",
@@ -1187,7 +1187,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 110
+    "appearance_order": 11
   },
   {
     "name": "孙美天",
@@ -1206,7 +1206,7 @@
     "work": "东方兽王园",
     "work_type": "new",
     "representative_color": "#B9735C",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "宇佐见堇子",
@@ -1225,7 +1225,7 @@
     "work": "东方深秘录",
     "work_type": "new",
     "representative_color": "#8659B6",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "宇佐见莲子",
@@ -1245,7 +1245,7 @@
     "work": "莲台野夜行",
     "work_type": "CD",
     "representative_color": "#564241",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "宫出口瑞灵",
@@ -1260,7 +1260,7 @@
     "work": "东方智灵奇传",
     "work_type": "book",
     "representative_color": "#4D7FB2",
-    "appearance_order": null
+    "appearance_order": 1
   },
   {
     "name": "宫古芳香",
@@ -1278,7 +1278,7 @@
     "work": "东方神灵庙",
     "work_type": "new",
     "representative_color": "#9062AA",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "寅丸星",
@@ -1296,7 +1296,7 @@
     "work": "东方星莲船",
     "work_type": "new",
     "representative_color": "#B19719",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "导航",
@@ -1309,7 +1309,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 140
+    "appearance_order": 16
   },
   {
     "name": "封兽魑魅",
@@ -1322,7 +1322,7 @@
     "work": "东方锦上京",
     "work_type": "new",
     "representative_color": "#7394BA",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "封兽鵺",
@@ -1339,7 +1339,7 @@
     "work": "东方星莲船",
     "work_type": "new",
     "representative_color": "#C14235",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "射命丸文",
@@ -1360,7 +1360,7 @@
     "work": "东方花映塚",
     "work_type": "new",
     "representative_color": "#9E443C",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "小丑",
@@ -1373,7 +1373,7 @@
     "work": "蓬莱人形",
     "work_type": "CD",
     "representative_color": "#88949E",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "小兔姬",
@@ -1391,7 +1391,7 @@
     "work": "东方梦时空",
     "work_type": "old",
     "representative_color": "#9E429D",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "小恶魔",
@@ -1411,7 +1411,7 @@
     "work": "东方红魔乡",
     "work_type": "new",
     "representative_color": "#B93A2F",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "小野塚小町",
@@ -1429,7 +1429,7 @@
     "work": "东方花映塚",
     "work_type": "new",
     "representative_color": "#BC4440",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "少名针妙丸",
@@ -1447,7 +1447,7 @@
     "work": "东方辉针城",
     "work_type": "new",
     "representative_color": "#B6433B",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "尔子田里乃",
@@ -1464,7 +1464,7 @@
     "work": "东方天空璋",
     "work_type": "new",
     "representative_color": "#B95C7D",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "尘塚姥芽",
@@ -1477,7 +1477,7 @@
     "work": "东方锦上京",
     "work_type": "new",
     "representative_color": "#8E6849",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "尼西号",
@@ -1494,7 +1494,7 @@
     "work": "东方深秘录",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "山城高岭",
@@ -1511,7 +1511,7 @@
     "work": "东方虹龙洞",
     "work_type": "new",
     "representative_color": "#6F9367",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "岩笠",
@@ -1524,7 +1524,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "帕秋莉·诺蕾姬",
@@ -1545,7 +1545,7 @@
     "work": "东方红魔乡",
     "work_type": "new",
     "representative_color": "#9466A4",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "幻月",
@@ -1562,7 +1562,7 @@
     "work": "东方幻想乡",
     "work_type": "old",
     "representative_color": "#9F9E22",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "幽幻魔眼",
@@ -1580,7 +1580,7 @@
     "work": "东方灵异传",
     "work_type": "old",
     "representative_color": "#A36734",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "幽灵",
@@ -1610,7 +1610,7 @@
     "work": "东方神灵庙",
     "work_type": "new",
     "representative_color": "#62AC71",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "座敷童子",
@@ -1640,7 +1640,7 @@
     "work": "东方鬼形兽",
     "work_type": "new",
     "representative_color": "#BA7E59",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "彭祖",
@@ -1656,7 +1656,7 @@
     "work": "东方深秘录",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "怨灵",
@@ -1682,7 +1682,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "戎璎花",
@@ -1702,7 +1702,7 @@
     "work": "东方鬼形兽",
     "work_type": "new",
     "representative_color": "#9C9488",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "抗抑郁药大叔",
@@ -1715,7 +1715,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 90
+    "appearance_order": 9
   },
   {
     "name": "摩多罗隐岐奈",
@@ -1733,7 +1733,7 @@
     "work": "东方天空璋",
     "work_type": "new",
     "representative_color": "#B77C34",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "斯塔萨菲雅",
@@ -1750,7 +1750,7 @@
     "work": "东方三月精",
     "work_type": "book",
     "representative_color": "#3E7CBD",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "无名的读书妖怪",
@@ -1765,7 +1765,7 @@
     "work": "东方香霖堂",
     "work_type": "book",
     "representative_color": "#646BD3",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "日白残无",
@@ -1782,7 +1782,7 @@
     "work": "东方兽王园",
     "work_type": "new",
     "representative_color": "#B04F59",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "明罗",
@@ -1799,7 +1799,7 @@
     "work": "东方封魔录",
     "work_type": "old",
     "representative_color": "#A348A3",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "星熊勇仪",
@@ -1818,7 +1818,7 @@
     "work": "东方地灵殿",
     "work_type": "new",
     "representative_color": "#C36F18",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "月夜见",
@@ -1831,7 +1831,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 120
+    "appearance_order": 12
   },
   {
     "name": "朝仓理香子",
@@ -1849,7 +1849,7 @@
     "work": "东方梦时空",
     "work_type": "old",
     "representative_color": "#9E439D",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "木花咲耶姬",
@@ -1862,7 +1862,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "本居小铃",
@@ -1881,7 +1881,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#C76C32",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "杀死大老爷的侍童",
@@ -1894,7 +1894,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 123
+    "appearance_order": 13
   },
   {
     "name": "村纱水蜜",
@@ -1913,7 +1913,7 @@
     "work": "东方星莲船",
     "work_type": "new",
     "representative_color": "#3D8F77",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "杖刀偶磨弓",
@@ -1930,7 +1930,7 @@
     "work": "东方鬼形兽",
     "work_type": "new",
     "representative_color": "#B4774C",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "桑尼米尔克",
@@ -1948,7 +1948,7 @@
     "work": "东方三月精",
     "work_type": "book",
     "representative_color": "#C8710E",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "梅蒂欣·梅兰可莉",
@@ -1967,7 +1967,7 @@
     "work": "东方花映塚",
     "work_type": "new",
     "representative_color": "#B63C34",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "梅露兰·普莉兹姆利巴",
@@ -1989,7 +1989,7 @@
     "work": "东方妖妖梦",
     "work_type": "new",
     "representative_color": "#7C88BC",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "梦子",
@@ -2007,7 +2007,7 @@
     "work": "东方怪绮谈",
     "work_type": "old",
     "representative_color": "#9F9E29",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "梦月",
@@ -2025,7 +2025,7 @@
     "work": "东方幻想乡",
     "work_type": "old",
     "representative_color": "#9F9F23",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "森近霖之助",
@@ -2043,7 +2043,7 @@
     "work": "东方香霖堂",
     "work_type": "book",
     "representative_color": "#989493",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "橙",
@@ -2064,7 +2064,7 @@
     "work": "东方妖妖梦",
     "work_type": "new",
     "representative_color": "#D78D36",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "正直者",
@@ -2077,7 +2077,7 @@
     "work": "蓬莱人形",
     "work_type": "CD",
     "representative_color": "#88949E",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "比那名居天子",
@@ -2094,7 +2094,7 @@
     "work": "东方绯想天",
     "work_type": "new",
     "representative_color": "#367DC5",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "毛玉",
@@ -2127,7 +2127,7 @@
     "work": "东方地灵殿",
     "work_type": "new",
     "representative_color": "#AC9922",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "水獭灵",
@@ -2140,7 +2140,7 @@
     "work": "东方鬼形兽",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "水鬼鬼神长",
@@ -2153,7 +2153,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "永江衣玖",
@@ -2172,7 +2172,7 @@
     "work": "东方绯想天",
     "work_type": "new",
     "representative_color": "#BA3D35",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "求闻史纪中的受访人群",
@@ -2185,7 +2185,7 @@
     "work": "东方求闻史纪",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "沓颊",
@@ -2198,7 +2198,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "河城荷取",
@@ -2220,7 +2220,7 @@
     "work": "东方风神录",
     "work_type": "new",
     "representative_color": "#3D81BF",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "河童（含山童）",
@@ -2252,7 +2252,7 @@
     "work": "东方风神录",
     "work_type": "new",
     "representative_color": "#B47525",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "清兰",
@@ -2271,7 +2271,7 @@
     "work": "东方绀珠传",
     "work_type": "new",
     "representative_color": "#408BC5",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "渡里贝子",
@@ -2284,7 +2284,7 @@
     "work": "东方锦上京",
     "work_type": "new",
     "representative_color": "#8E8D49",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "火焰猫燐",
@@ -2303,7 +2303,7 @@
     "work": "东方地灵殿",
     "work_type": "new",
     "representative_color": "#B93A30",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "火雷神",
@@ -2316,7 +2316,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "灵乌路空",
@@ -2336,7 +2336,7 @@
     "work": "东方地灵殿",
     "work_type": "new",
     "representative_color": "#44AA82",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "烟烟罗",
@@ -2349,7 +2349,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "爱丽丝·玛格特洛依德",
@@ -2377,7 +2377,7 @@
     "work": "东方怪绮谈",
     "work_type": "old",
     "representative_color": "#3465B4",
-    "appearance_order": null
+    "appearance_order": 3
   },
   {
     "name": "爱塔妮缇拉尔瓦",
@@ -2397,7 +2397,7 @@
     "work": "东方天空璋",
     "work_type": "new",
     "representative_color": "#598E35",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "爱莲",
@@ -2415,7 +2415,7 @@
     "work": "东方梦时空",
     "work_type": "old",
     "representative_color": "#C04134",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "牛崎润美",
@@ -2433,7 +2433,7 @@
     "work": "东方鬼形兽",
     "work_type": "new",
     "representative_color": "#8B737B",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "物部布都",
@@ -2449,7 +2449,7 @@
     "work": "东方神灵庙",
     "work_type": "new",
     "representative_color": "#9F9192",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "犬走椛",
@@ -2469,7 +2469,7 @@
     "work": "东方风神录",
     "work_type": "new",
     "representative_color": "#9C9391",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "狸猫",
@@ -2500,7 +2500,7 @@
     "work": "东方封魔录",
     "work_type": "old",
     "representative_color": "#588725",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "玉造魅须丸",
@@ -2517,7 +2517,7 @@
     "work": "东方虹龙洞",
     "work_type": "new",
     "representative_color": "#9D938D",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "玛○奇",
@@ -2538,7 +2538,7 @@
     "work": "东方梦时空",
     "work_type": "old",
     "representative_color": "#D26162",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "玛艾露贝莉·赫恩",
@@ -2563,7 +2563,7 @@
     "work": "莲台野夜行",
     "work_type": "CD",
     "representative_color": "#9551AF",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "琪斯美",
@@ -2581,7 +2581,7 @@
     "work": "东方地灵殿",
     "work_type": "new",
     "representative_color": "#6CA856",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "琪露诺",
@@ -2603,7 +2603,7 @@
     "work": "东方红魔乡",
     "work_type": "new",
     "representative_color": "#3A84CA",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "留琴",
@@ -2622,7 +2622,7 @@
     "work": "东方梦时空",
     "work_type": "old",
     "representative_color": "#4AA138",
-    "appearance_order": 90
+    "appearance_order": 9
   },
   {
     "name": "白仙和尚",
@@ -2635,7 +2635,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "百鬼夜行绘卷妖怪（黑鬼）",
@@ -2648,7 +2648,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 150
+    "appearance_order": 17
   },
   {
     "name": "盐家老板",
@@ -2661,7 +2661,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 100
+    "appearance_order": 10
   },
   {
     "name": "睡鼠",
@@ -2674,7 +2674,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 150
+    "appearance_order": 15
   },
   {
     "name": "矜羯罗",
@@ -2691,7 +2691,7 @@
     "work": "东方灵异传",
     "work_type": "old",
     "representative_color": "#3E57A8",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "矢田寺成美",
@@ -2707,7 +2707,7 @@
     "work": "东方天空璋",
     "work_type": "new",
     "representative_color": "#877579",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "石凝老命",
@@ -2720,7 +2720,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "石长姬",
@@ -2733,7 +2733,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 130
+    "appearance_order": 13
   },
   {
     "name": "磐永阿梨夜",
@@ -2746,7 +2746,7 @@
     "work": "东方锦上京",
     "work_type": "new",
     "representative_color": "#CC4F33",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "祐天上人",
@@ -2759,7 +2759,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "神玉",
@@ -2776,7 +2776,7 @@
     "work": "东方灵异传",
     "work_type": "old",
     "representative_color": "#BC454C",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "神绮",
@@ -2797,7 +2797,7 @@
     "work": "东方怪绮谈",
     "work_type": "old",
     "representative_color": "#C64540",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "秋穰子",
@@ -2814,7 +2814,7 @@
     "work": "东方风神录",
     "work_type": "new",
     "representative_color": "#BF6F1D",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "秋静叶",
@@ -2833,7 +2833,7 @@
     "work": "东方风神录",
     "work_type": "new",
     "representative_color": "#C76C19",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "秦心",
@@ -2850,7 +2850,7 @@
     "work": "东方心绮楼",
     "work_type": "new",
     "representative_color": "#B3798E",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "秦河胜",
@@ -2863,7 +2863,7 @@
     "work": "东方心绮楼",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "稀神探女",
@@ -2881,7 +2881,7 @@
     "work": "东方绀珠传",
     "work_type": "new",
     "representative_color": "#9C938F",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "稗田阿求",
@@ -2898,7 +2898,7 @@
     "work": "东方求闻史纪",
     "work_type": "book",
     "representative_color": "#BA3C32",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "竹扫帚付丧神",
@@ -2911,7 +2911,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 120
+    "appearance_order": 12
   },
   {
     "name": "管狐",
@@ -2924,7 +2924,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "米斯蒂娅·萝蕾拉",
@@ -2946,7 +2946,7 @@
     "work": "东方永夜抄",
     "work_type": "new",
     "representative_color": "#A05151",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "红美铃",
@@ -2967,7 +2967,7 @@
     "work": "东方红魔乡",
     "work_type": "new",
     "representative_color": "#BC4632",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "纯狐",
@@ -2985,7 +2985,7 @@
     "work": "东方绀珠传",
     "work_type": "new",
     "representative_color": "#C46F13",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "维缦·浅间",
@@ -2998,7 +2998,7 @@
     "work": "东方锦上京",
     "work_type": "new",
     "representative_color": "#9F928A",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "绵月丰姬",
@@ -3015,7 +3015,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#BC7928",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "绵月依姬",
@@ -3032,7 +3032,7 @@
     "work": "东方儚月抄",
     "work_type": "book",
     "representative_color": "#9B75AD",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "绿巨人",
@@ -3049,7 +3049,7 @@
     "work": "东方深秘录",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "胡桃",
@@ -3066,7 +3066,7 @@
     "work": "东方幻想乡",
     "work_type": "old",
     "representative_color": "#9C9E21",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "舞",
@@ -3083,7 +3083,7 @@
     "work": "东方怪绮谈",
     "work_type": "old",
     "representative_color": "#6775CC",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "艾丽",
@@ -3102,7 +3102,7 @@
     "work": "东方幻想乡",
     "work_type": "old",
     "representative_color": "#9F9E23",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "芙兰朵露·斯卡蕾特",
@@ -3122,7 +3122,7 @@
     "work": "东方红魔乡",
     "work_type": "new",
     "representative_color": "#AD453B",
-    "appearance_order": 90
+    "appearance_order": 9
   },
   {
     "name": "苏我屠自古",
@@ -3142,7 +3142,7 @@
     "work": "东方神灵庙",
     "work_type": "new",
     "representative_color": "#7B9762",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "苏格拉底",
@@ -3159,7 +3159,7 @@
     "work": "东方梦时空",
     "work_type": "old",
     "representative_color": "#9C9581",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "若鹭姬",
@@ -3178,7 +3178,7 @@
     "work": "东方辉针城",
     "work_type": "new",
     "representative_color": "#229FBA",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "茨木华扇",
@@ -3201,7 +3201,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#C57078",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "茨木童子之臂",
@@ -3214,7 +3214,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 160
+    "appearance_order": 16
   },
   {
     "name": "莉格露·奈特巴格",
@@ -3233,7 +3233,7 @@
     "work": "东方永夜抄",
     "work_type": "new",
     "representative_color": "#B23A33",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "莉莉卡·普莉兹姆利巴",
@@ -3255,7 +3255,7 @@
     "work": "东方妖妖梦",
     "work_type": "new",
     "representative_color": "#B33F37",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "莉莉霍瓦特",
@@ -3277,7 +3277,7 @@
     "work": "东方妖妖梦",
     "work_type": "new",
     "representative_color": "#B67581",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "菅牧典",
@@ -3293,7 +3293,7 @@
     "work": "东方虹龙洞",
     "work_type": "new",
     "representative_color": "#AE8765",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "菊理",
@@ -3311,7 +3311,7 @@
     "work": "东方灵异传",
     "work_type": "old",
     "representative_color": "#846135",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "萨丽爱尔",
@@ -3331,7 +3331,7 @@
     "work": "东方灵异传",
     "work_type": "old",
     "representative_color": "#9593A1",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "萨拉",
@@ -3347,7 +3347,7 @@
     "work": "东方怪绮谈",
     "work_type": "old",
     "representative_color": "#B97891",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "蓬莱山辉夜",
@@ -3368,7 +3368,7 @@
     "work": "东方永夜抄",
     "work_type": "new",
     "representative_color": "#A6493F",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "蕾拉·普莉兹姆利巴",
@@ -3386,7 +3386,7 @@
     "work": "东方妖妖梦",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 120
+    "appearance_order": 12
   },
   {
     "name": "蕾米莉亚·斯卡蕾特",
@@ -3407,7 +3407,7 @@
     "work": "东方红魔乡",
     "work_type": "new",
     "representative_color": "#7E7AC0",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "蕾蒂·霍瓦特洛克",
@@ -3428,7 +3428,7 @@
     "work": "东方妖妖梦",
     "work_type": "new",
     "representative_color": "#9C9295",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "藤原妹红",
@@ -3448,7 +3448,7 @@
     "work": "东方永夜抄",
     "work_type": "new",
     "representative_color": "#AD4036",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "袈裟罗婆娑罗",
@@ -3461,7 +3461,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 120
+    "appearance_order": 12
   },
   {
     "name": "西行寺幽幽子",
@@ -3480,7 +3480,7 @@
     "work": "东方妖妖梦",
     "work_type": "new",
     "representative_color": "#C66E7B",
-    "appearance_order": 80
+    "appearance_order": 8
   },
   {
     "name": "豪德寺三花",
@@ -3498,7 +3498,7 @@
     "work": "东方虹龙洞",
     "work_type": "new",
     "representative_color": "#9C9489",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "豫母都日狭美",
@@ -3515,7 +3515,7 @@
     "work": "东方兽王园",
     "work_type": "new",
     "representative_color": "#8957AE",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "赤蛮奇",
@@ -3532,7 +3532,7 @@
     "work": "东方辉针城",
     "work_type": "new",
     "representative_color": "#BD3E34",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "赫卡提亚·拉碧斯拉祖利",
@@ -3550,7 +3550,7 @@
     "work": "东方绀珠传",
     "work_type": "new",
     "representative_color": "#B53C32",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "运松翁",
@@ -3563,7 +3563,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "道神驯子",
@@ -3576,7 +3576,7 @@
     "work": "东方锦上京",
     "work_type": "new",
     "representative_color": "#4C69A0",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "邪眼西格玛",
@@ -3589,7 +3589,7 @@
     "work": "东方封魔录",
     "work_type": "old",
     "representative_color": "#993E97",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "酒吧“Old Adam”的客人",
@@ -3615,7 +3615,7 @@
     "work": "旧约酒馆",
     "work_type": "CD",
     "representative_color": "#88949E",
-    "appearance_order": null
+    "appearance_order": 1
   },
   {
     "name": "酒虫",
@@ -3628,7 +3628,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 90
+    "appearance_order": 9
   },
   {
     "name": "里香",
@@ -3646,7 +3646,7 @@
     "work": "东方封魔录",
     "work_type": "old",
     "representative_color": "#588725",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "野槌",
@@ -3663,7 +3663,7 @@
     "work": "东方三月精",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "野狼灵",
@@ -3676,7 +3676,7 @@
     "work": "东方鬼形兽",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "野铁炮",
@@ -3713,7 +3713,7 @@
     "work": "东方永夜抄",
     "work_type": "new",
     "representative_color": "#A16BB4",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "铃瑚",
@@ -3731,7 +3731,7 @@
     "work": "东方绀珠传",
     "work_type": "new",
     "representative_color": "#B56F2B",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "键山雏",
@@ -3751,7 +3751,7 @@
     "work": "东方风神录",
     "work_type": "new",
     "representative_color": "#377C68",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "阴阳玉",
@@ -3783,7 +3783,7 @@
     "work": "东方深秘录",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "雪",
@@ -3800,7 +3800,7 @@
     "work": "东方怪绮谈",
     "work_type": "old",
     "representative_color": "#A09E27",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "雷兽（务光）",
@@ -3813,7 +3813,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "雾雨魔理沙",
@@ -3833,7 +3833,7 @@
     "work": "东方封魔录",
     "work_type": "old",
     "representative_color": "#AC992B",
-    "appearance_order": 50
+    "appearance_order": 5
   },
   {
     "name": "霍青娥",
@@ -3854,7 +3854,7 @@
     "work": "东方神灵庙",
     "work_type": "new",
     "representative_color": "#2E81B3",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "露娜切露德",
@@ -3872,7 +3872,7 @@
     "work": "东方三月精",
     "work_type": "book",
     "representative_color": "#A39D2C",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "露娜萨·普莉兹姆利巴",
@@ -3895,7 +3895,7 @@
     "work": "东方妖妖梦",
     "work_type": "new",
     "representative_color": "#AC991C",
-    "appearance_order": 40
+    "appearance_order": 4
   },
   {
     "name": "露易兹",
@@ -3912,7 +3912,7 @@
     "work": "东方怪绮谈",
     "work_type": "old",
     "representative_color": "#AA4FAA",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "露米娅",
@@ -3932,7 +3932,7 @@
     "work": "东方红魔乡",
     "work_type": "new",
     "representative_color": "#AC9924",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "非想天则",
@@ -3945,7 +3945,7 @@
     "work": "东方非想天则",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 10
+    "appearance_order": 1
   },
   {
     "name": "风见幽香",
@@ -3965,7 +3965,7 @@
     "work": "东方幻想乡",
     "work_type": "old",
     "representative_color": "#699E53",
-    "appearance_order": null
+    "appearance_order": 4
   },
   {
     "name": "饕餮尤魔",
@@ -3982,7 +3982,7 @@
     "work": "东方刚欲异闻",
     "work_type": "new",
     "representative_color": "#5F7FAA",
-    "appearance_order": null
+    "appearance_order": 1
   },
   {
     "name": "饭纲丸龙",
@@ -4000,7 +4000,7 @@
     "work": "东方虹龙洞",
     "work_type": "new",
     "representative_color": "#4E6696",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "饿神",
@@ -4013,7 +4013,7 @@
     "work": "东方茨歌仙",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 140
+    "appearance_order": 14
   },
   {
     "name": "马凭",
@@ -4026,7 +4026,7 @@
     "work": "东方铃奈庵",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 110
+    "appearance_order": 11
   },
   {
     "name": "驹草山如",
@@ -4048,7 +4048,7 @@
     "work": "东方虹龙洞",
     "work_type": "new",
     "representative_color": "#9B6F9F",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "骊驹早鬼",
@@ -4065,7 +4065,7 @@
     "work": "东方鬼形兽",
     "work_type": "new",
     "representative_color": "#A45658",
-    "appearance_order": 100
+    "appearance_order": 10
   },
   {
     "name": "高丽野阿吽",
@@ -4084,7 +4084,7 @@
     "work": "东方天空璋",
     "work_type": "new",
     "representative_color": "#55938E",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "鬼人正邪",
@@ -4100,7 +4100,7 @@
     "work": "东方辉针城",
     "work_type": "new",
     "representative_color": "#564244",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "魂魄妖忌",
@@ -4118,7 +4118,7 @@
     "work": "东方妖妖梦",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 110
+    "appearance_order": 11
   },
   {
     "name": "魂魄妖梦",
@@ -4137,7 +4137,7 @@
     "work": "东方妖妖梦",
     "work_type": "new",
     "representative_color": "#989491",
-    "appearance_order": 70
+    "appearance_order": 7
   },
   {
     "name": "魅魔",
@@ -4153,7 +4153,7 @@
     "work": "东方灵异传",
     "work_type": "old",
     "representative_color": "#71A559",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "鲵吞亭店主",
@@ -4166,7 +4166,7 @@
     "work": "东方醉蝶华",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 30
+    "appearance_order": 3
   },
   {
     "name": "鲵吞亭的常客",
@@ -4179,7 +4179,7 @@
     "work": "东方醉蝶华",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "黄帝",
@@ -4194,7 +4194,7 @@
     "work": "东方深秘录",
     "work_type": "new",
     "representative_color": "#88949E",
-    "appearance_order": 60
+    "appearance_order": 6
   },
   {
     "name": "黑谷山女",
@@ -4211,7 +4211,7 @@
     "work": "东方地灵殿",
     "work_type": "new",
     "representative_color": "#95463E",
-    "appearance_order": 20
+    "appearance_order": 2
   },
   {
     "name": "龙神",
@@ -4224,6 +4224,6 @@
     "work": "东方求闻史纪",
     "work_type": "book",
     "representative_color": "#88949E",
-    "appearance_order": 30
+    "appearance_order": 3
   }
 ]
