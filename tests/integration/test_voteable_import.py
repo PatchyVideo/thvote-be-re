@@ -242,7 +242,7 @@ async def test_non_integer_voteable_id_returns_400(app, admin_secret):
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("category", "fmt"),
-    [("character", "json"), ("music", "json"), ("music", "csv")],
+    [("character", "json"), ("character", "csv"), ("music", "json"), ("music", "csv")],
 )
 async def test_import_resources_preview_save_and_partial_update(
     db_session, category, fmt,
@@ -256,6 +256,7 @@ async def test_import_resources_preview_save_and_partial_update(
         "name": "资源导入示例",
         "image_url": "https://example.com/image.png",
         "representative_color": "#b83d42",
+        "appearance_order": 0,
         "music_url": "https://example.com/music.mp3",
         "include": ["专辑甲", "专辑乙"],
     }
@@ -264,6 +265,7 @@ async def test_import_resources_preview_save_and_partial_update(
         expected.update(music_url=row["music_url"], include=row["include"])
     else:
         expected["representative_color"] = "#B83D42"
+        expected["appearance_order"] = 0
     content = json.dumps([row], ensure_ascii=False)
     if fmt == "csv":
         output = io.StringIO()
@@ -293,6 +295,7 @@ async def test_import_resources_preview_save_and_partial_update(
     assert saved.image_url == "https://example.com/new.png"
     if category == "character":
         assert saved.representative_color == "#B83D42"
+        assert saved.appearance_order == 0
         invalid = await service.run(category, None, "json", json.dumps([{
             "name": row["name"], "representative_color": "not-a-color",
         }]), True)
@@ -300,3 +303,29 @@ async def test_import_resources_preview_save_and_partial_update(
     if category == "music":
         assert saved.include == []
         assert saved.music_url == "https://example.com/music.mp3"
+
+
+@pytest.mark.asyncio
+async def test_appearance_order_import_preserves_blanks_and_rejects_invalid_values(db_session):
+    from src.apps.admin.voteable_import_service import VoteableImportService
+    from src.db_model.voteable import VoteableCharacter
+
+    character = VoteableCharacter(name="A", appearance_order=8)
+    db_session.add(character)
+    await db_session.commit()
+    service = VoteableImportService(db_session)
+    for value in (None, "  "):
+        report = await service.run("character", None, "json", json.dumps([
+            {"name": "A", "appearance_order": value},
+        ]), False)
+        assert report["update"] == []
+    for value in (False, -1, 2**31, 1.5, "1.0"):
+        report = await service.run("character", None, "json", json.dumps([
+            {"name": "A", "appearance_order": 1},
+            {"name": "B", "appearance_order": value},
+        ]), False)
+        assert "第 2 行 appearance_order" in report["parse_error"]
+    await db_session.refresh(character)
+    assert character.appearance_order == 8
+    preview = await service.run("character", None, "csv", "name,appearance_order\nA,12", True)
+    assert preview["update"] == [{"voteable_id": character.id, "diff": {"appearance_order": 12}}]

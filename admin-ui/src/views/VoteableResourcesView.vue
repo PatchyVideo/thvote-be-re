@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { voteablesApi, type VoteableRow } from '@/api/voteables'
 import { downloadCatalog } from '@/api/exportCatalog'
 import { ApiError } from '@/api/client'
@@ -17,26 +17,30 @@ const CATEGORIES: Array<{ value: string; label: string }> = [
   { value: 'music', label: '曲目' },
 ]
 
-const cols: Column[] = [
+const filters = reactive<{ category: 'character' | 'music'; q: string }>({
+  category: 'character',
+  q: '',
+})
+const cols = computed<Column[]>(() => [
   { key: 'id', label: 'ID', width: '70px' },
   { key: 'name', label: '名称' },
   { key: 'preview', label: '图片', width: '76px' },
   { key: 'workName', label: '出处/专辑' },
-  { key: 'representativeColor', label: '代表色', width: '105px' },
+  ...(filters.category === 'character' ? [
+    { key: 'appearanceOrder', label: '出场序号', width: '90px' },
+    { key: 'representativeColor', label: '代表色', width: '105px' },
+  ] : [
+    { key: 'musicUrl', label: '试听', width: '130px' },
+    { key: 'include', label: '收录', width: '120px' },
+  ]),
   { key: 'aliases', label: '别名', width: '70px' },
-  { key: 'musicUrl', label: '试听', width: '130px' },
-  { key: 'include', label: '收录', width: '120px' },
   { key: 'actions', label: '操作', width: '80px' },
-]
+])
 
 function errMsg(e: unknown): string {
   return e instanceof ApiError ? e.detail : (e as Error).message
 }
 
-const filters = reactive<{ category: 'character' | 'music'; q: string }>({
-  category: 'character',
-  q: '',
-})
 const { data, loading, run } = useAsync<{ items: VoteableRow[]; total: number }>()
 const { page, size, total, pageCount, hasPrev, hasNext, setTotal, next, prev, reset } =
   usePagination(50)
@@ -89,6 +93,7 @@ const previewBroken = ref(false)
 const form = reactive({
   image_url: '',
   representative_color: '',
+  appearance_order: '',
   music_url: '',
   aliases: '',
   include: '',
@@ -98,6 +103,7 @@ function openEdit(row: VoteableRow): void {
   editRow.value = row
   form.image_url = row.imageUrl ?? ''
   form.representative_color = row.representativeColor ?? ''
+  form.appearance_order = row.appearanceOrder?.toString() ?? ''
   form.music_url = row.musicUrl ?? ''
   form.aliases = (row.aliases ?? []).join('\n')
   form.include = (row.include ?? []).join('\n')
@@ -123,6 +129,13 @@ async function save(): Promise<void> {
     }
     if (filters.category === 'character') {
       payload.representative_color = form.representative_color.trim() || null
+      const raw = form.appearance_order.trim()
+      if (raw && (!/^\d+$/.test(raw) || Number(raw) > 2147483647)) {
+        toast('出场序号须为 0 至 2147483647 的整数，留空可清除', 'error')
+        return
+      }
+      const order = raw ? Number(raw) : null
+      if (order !== (editRow.value.appearanceOrder ?? null)) payload.appearance_order = order
     }
     if (filters.category === 'music') {
       payload.music_url = form.music_url.trim()
@@ -193,6 +206,7 @@ async function save(): Promise<void> {
       <span v-else class="muted small">占位</span>
     </template>
     <template #cell-workName="{ value }">{{ value || '—' }}</template>
+    <template #cell-appearanceOrder="{ value }">{{ value ?? '—' }}</template>
     <template #cell-representativeColor="{ row }">
       <span v-if="row.representativeColor" style="display: inline-flex; align-items: center; gap: 5px">
         <span :style="{ backgroundColor: row.representativeColor, width: '16px', height: '16px', borderRadius: '3px', border: '1px solid #bbb' }" />
@@ -216,8 +230,7 @@ async function save(): Promise<void> {
       <span v-else class="muted small">—</span>
     </template>
     <template #cell-include="{ row }">
-      <span v-if="filters.category === 'character'" class="muted small">—</span>
-      <span v-else :title="(row.include || []).join(' / ')">
+      <span :title="(row.include || []).join(' / ')">
         {{ (row.include || []).length || '—' }}
       </span>
     </template>
@@ -238,6 +251,11 @@ async function save(): Promise<void> {
     :title="'编辑资源：' + (editRow?.name || '')"
     @close="editOpen = false"
   >
+    <div v-if="filters.category === 'character' && editRow?.appearanceOrder !== undefined" style="margin-bottom: 0.7rem">
+      <label class="lbl" for="appearance-order">作品内出场序号</label>
+      <input id="appearance-order" class="field" v-model="form.appearance_order" inputmode="numeric" placeholder="未设置" style="width: 100%" />
+      <div class="small muted">仅用于同日登场的同作角色。留空清除，未设置的排在已设置的后面，不影响计票。</div>
+    </div>
     <div v-if="filters.category === 'character'" style="margin-bottom: 0.7rem">
       <label class="lbl">角色代表色（#RRGGBB，留空使用默认色）</label>
       <input class="field" v-model="form.representative_color" placeholder="#B83D42" maxlength="7" style="width: 100%" />

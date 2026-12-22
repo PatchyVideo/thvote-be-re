@@ -35,7 +35,10 @@ class CatalogExportService:
             if category == "music":
                 columns.extend([model.music_url, model.include])
             else:
-                columns.append(VoteableCharacter.representative_color)
+                columns.extend([
+                    VoteableCharacter.representative_color,
+                    VoteableCharacter.appearance_order,
+                ])
             statement = (
                 select(*columns)
                 .outerjoin(Work, model.work_id == Work.id)

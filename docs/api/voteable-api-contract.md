@@ -313,6 +313,7 @@ interface CharacterItem {
   nameJp: string;
   type: string;                  // old / new / book / CD / others
   firstAppearance: string | null; // YYYYMMDD
+  appearanceOrder: number | null; // 0034：同作品同日的出场序号，0 有效
   workIds: number[];
   workTypes: string[];
   imageUrl: string | null;       // 🆕 0019：立绘；null → 前端占位图
@@ -325,6 +326,24 @@ interface FilterMeta {
   works: { workId: number; name: string; type: string; imageUrl: string | null }[];
 }
 ```
+
+#### 角色出场顺序与迁移
+
+`appearanceOrder` 属于跨届角色本体，取值为 0 至 2147483647 的整数或 null。
+资料维护时，每部作品从 1 连续编号，单人作品填 1，跨作品的“其他”组留空。为兼容已有清单，接口仍接受 0。
+接口按角色名称、候选 ID 查询，再按首登作品分组。角色和 CP 选择器以
+`firstAppearance` 为第一排序条件；同日不同作品保持接口分组次序。
+同一作品同一天内，已设置序号的角色按所选方向排列，序号相同时按数字
+`candidateId` 升序。未设置的角色排在本组已设置的角色之后，彼此保持接口顺序。
+没有作品的角色不比较序号。名称排序、已选票位和年度计票用的
+`candidate_character.sort_order` 均独立于该字段。
+
+迁移 `0034_character_appearance_order` 接 `0033_election_disposition_audit`，
+为 `voteable_character` 增加可空的 `appearance_order INTEGER` 和非负约束。
+无默认值，不做回填，序号由后续资料维护决定。先升级数据库，再启用新版后端。
+旧前端忽略新字段，新前端遇到旧接口或全空序号时保持原顺序。
+回退时先恢复旧后端，可保留新列；如需降级数据库，先导出角色清单备份，
+降级会删除该列及已维护的值。
 
 ### 获取完整作品目录
 
@@ -388,7 +407,7 @@ GET /vote-objects/{category}/{candidateId}
 | `category` | enum | `"character"` 或 `"music"` |
 | `candidateId` | int | 列表里的 `candidateId` |
 
-返回该 item 全部字段 + `voteYear`（`imageUrl/aliases`，角色含 `representativeColor`，音乐含 `musicUrl/include`）。不存在 → `404 NOT_FOUND`。
+返回该 item 全部字段 + `voteYear`（`imageUrl/aliases`，角色含 `representativeColor/appearanceOrder`，音乐含 `musicUrl/include`）。不存在 → `404 NOT_FOUND`。
 
 ### 4.4 资源配置（管理端）
 
@@ -614,6 +633,9 @@ GET /vote-objects/{category}/{candidateId}
 
 候选仅维护某届次与已有角色/音乐的引用和排序；创建、更新角色/音乐基本事实请使用 voteable 业务导入。业务归档 JSON 不含 ID，不能直接作为候选清单导入。
 
+候选管理中的「同票排序」对应 `sort_order`，用于总票数和本命数均相同时的排列。
+选择器的「出场序号」在「投票对象资源」维护，对应角色本体的 `appearance_order`。
+
 #### `GET /admin/candidates`
 
 参数：`category=character|music`、`vote_year`（省略使用当前配置）、`q`、`page`、`page_size`。实际使用 snake_case。
@@ -661,6 +683,7 @@ Query: category=character|music（必填）, q?, page?, page_size?
     "nameJp": "博麗　霊夢",
     "type": "old",
     "firstAppearance": "19970815",
+    "appearanceOrder": null, // 仅角色
     "oldId": null,
     "workId": 1, "workName": "东方灵异传", "workType": "old",
     "imageUrl": "https://asset.lilywhite.cc/...@100px.png",  // 🆕 0019
@@ -688,13 +711,16 @@ Query: category=character|music（必填）, q?, page?, page_size?
 | 字段 | 适用对象 | 含义 |
 |---|---|---|
 | `image_url` | 角色、音乐 | 图片或封面 URL |
+| `appearance_order` | 角色 | 作品内出场序号，可传非负整数或十进制整数字符串；超出 0 至 2147483647、布尔值或小数返回 400 和行号 |
+| `representative_color` | 角色 | 代表色，格式为 #RRGGBB |
 | `music_url` | 音乐 | 试听 URL |
 | `include` | 音乐 | 收录专辑名称列表，整体替换 |
 
 `aliases` / `include` 接受 JSON 数组；CSV 单元格可使用 JSON 数组文本，
 也可使用分号分隔名称。显式 `[]` 清空列表。
 沿用批量导入规则：省略字段、null、空白字符串均不更新原值，URL 按提供值保存。
-角色导入忽略 `music_url` / `include`。
+角色导入忽略 `music_url` / `include`，音乐导入忽略 `appearance_order` / `representative_color`。
+旧版角色清单没有 `appearance_order` 也可直接导入。只更新出场序号时不需要指定届次或 `sort_order`。
 
 `work` 为首次登场作品名称，查找同名作品后写入其 ID；不存在时按
 `work_type` 创建（默认 others），不会更新已有作品分类。
@@ -711,8 +737,8 @@ Query: category=character|music（必填）, q?, page?, page_size?
 | category | 文件名 | 字段 |
 |---|---|---|
 | work | works.json | name、type、image_url，含没有关联对象的作品 |
-| character | characters.json | name、name_jp、type、first_appearance、aliases、old_id、image_url、work、work_type |
-| music | music.json | 同角色，另含 music_url、include |
+| character | characters.json | name、name_jp、type、first_appearance、aliases、old_id、image_url、work、work_type、representative_color、appearance_order |
+| music | music.json | name、name_jp、type、first_appearance、aliases、old_id、image_url、work、work_type、music_url、include |
 
 每个对象为一条记录，按名称及内部 ID 排序；列表保留为数组，空值为 null。
 `work` 为首次登场作品名称，`work_type` 为作品分类；没有作品归属时两者为 null。
@@ -782,12 +808,16 @@ errors 项为 `{row, reason}`，row 是从1开始的记录序号，文件级错�
 部分更新：**只改请求里显式出现的字段**；空串 → 清空为 `NULL` / `[]`；
 URL 仅允许 `http(s)` 且 ≤ 2048；character 忽略 `music_url` / `include`。角色可提供 `representative_color`（#RRGGBB，自动转大写；null 或空串清空；非法值返回 422 INVALID_REPRESENTATIVE_COLOR），音乐忽略该字段。角色目录导入/导出也支持 `representative_color`；批量导入沿用空列不覆盖原值的约定。
 
+单条编辑中，角色的 `appearance_order` 仅接受 JSON 整数（0 至 2147483647）或 null。
+省略保留原值，显式 null 清空，非法值返回 422。管理台「投票对象资源」中的出场序号留空时发送 null。
+
 ```typescript
 // Request:
 {
   "category": "character" | "music",
   "image_url"?: "https://..." | "",       // 角色立绘 / 曲目封面
   "representative_color"?: "#B83D42" | null, // character 专属
+  "appearance_order"?: number | null,       // character 专属
   "music_url"?: "https://..." | "",       // music 专属：试听
   "include"?: ["专辑A", "专辑B"],          // music 专属：收录专辑（整体替换）
   "aliases"?: ["别名1", "别名2"]           // 整体替换（管理台编辑全量列表）
@@ -872,7 +902,8 @@ Query: category?, vote_year?
 
 | 数据 | 键 | TTL | 写入失效触发 |
 |---|---|---|---|
-| 投票对象列表/详情 | `vote_objects:{year}:{category}[:{id}]` | 600s | work CRUD、voteable 导入/改归属/改资源、候选导入/改/删/合并 |
+| 角色列表/详情 | `vote_objects:{year}:characters:v4` / `vote_objects:detail:character:{id}:v3` | 600s | work CRUD、voteable 导入/改归属/改资源（含出场序号）、候选导入/改/删/合并 |
+| 音乐列表/详情 | `vote_objects:{year}:music:v2` / `vote_objects:detail:music:{id}` | 600s | 同上 |
 | 问卷结构 | `questionnaire:structure:{year}` | 1800s | 问卷/题组/问题/选项 CRUD、整树导入 |
 | 拼音候选语料／结果 | `autocomplete:pinyin:v1:{year}:{category}:corpus` / `...:q:{sha256(query)}` | 各 60s | 与自动补全共用失效前缀 |
 | 已通过提名 | `nominations:approved:{year}:{page}:{size}` | 60s | 提名 approve/reject、选民更改或撤下已批准作品 |

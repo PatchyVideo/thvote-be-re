@@ -8,6 +8,8 @@ import pytest
 import pytest_asyncio
 
 import src.apps.result.advanced_search.service as adv_service_module
+from src.apps.result.compute_dao import ComputeDAO
+from src.apps.result.compute_service import ComputeService
 from src.apps.result.whitelist import load_whitelist_db
 from src.db_model.candidate import FinalRanking
 from src.db_model.questionnaire_def import OptionDef, PaperAnswer, QuestionDef
@@ -53,10 +55,9 @@ async def test_filtered_ranking_recounts_on_subset(gql) -> None:
 
 
 @pytest.mark.asyncio
-async def test_filtered_ranking_keeps_official_last2(gql, session, fake_redis, settings):
-    from src.apps.result.compute_dao import ComputeDAO
-    from src.apps.result.compute_service import ComputeService
-
+async def test_filtered_ranking_keeps_official_last2(
+    gql, session, fake_redis, settings,
+) -> None:
     schema_, name1, _ = gql
     wl = await load_whitelist_db(session, "character", 2026)
     target = next(e for e in wl.entries if e.name == name1)
@@ -77,14 +78,14 @@ async def test_filtered_ranking_keeps_official_last2(gql, session, fake_redis, s
         rows = result.data["queryCharacterRanking"]["entries"]
         assert next(r for r in rows if r["name"] == name1) == {
             "name": name1, "rankLast1": -1, "rankLast2": 4, "displayRankLast2": 4,
-            "voteCountLast2": 10, "firstVoteCountLast2": 0, "votePercentageLast2": 0.125,
-            "firstVotePercentageLast2": -1.0,
+            "voteCountLast2": 10, "firstVoteCountLast2": 0,
+            "votePercentageLast2": 0.125, "firstVotePercentageLast2": -1.0,
         }
 
 
 @pytest.mark.asyncio
 async def test_cp_detail_questionnaire_uses_combination_and_original_filter(
-    gql, session,
+    gql, session, fake_redis, settings,
 ) -> None:
     schema_, name1, name2 = gql
     question = (await session.get(QuestionDef, 1))
@@ -100,6 +101,8 @@ async def test_cp_detail_questionnaire_uses_combination_and_original_filter(
             selected_option_ids=[female.id],
         ))
     await session.commit()
+    # 筛选沿用主榜快照的截止时间，补录的答卷必须先纳入快照。
+    await ComputeService(ComputeDAO(session), fake_redis, settings).compute_all(2026)
     result = await schema_.execute(
         """query($query: String) {
           queryCPRanking(voteYear:2026, query:$query) {
@@ -187,21 +190,10 @@ query($voteYear: Int, $query: String, $questionsOfInterest: [String!]!) {
 
 
 @pytest.mark.asyncio
-async def test_filtered_questionnaire_missing_question_skipped(gql, session) -> None:
-    """窄子集下 paper:{qid} 缺 key,由契约层 catch-skip 兜住——entries 里对应
-    的题消失,而不是整个查询报错(``_query_questionnaire_entries`` 里的
-    ``except ResultNotComputedError: continue``)。
-
-    补种一道**只有 user-3 回答**的题(code=22022)——user-3 投的是 id2,不在
-    ``chars: ["{name1}"]``(name1=id1)圈出的子集 {user-1, user-2} 里。这道题是
-    在预计算快照(``_seed_and_compute`` 里的 ``compute_all``)跑完之后才补种
-    的,所以并非"全量结果里这道题正常存在、子集里消失"的对照——真正被验证
-    的是筛选路径本身的机制:命中 miss 后 ``_compute_filtered`` 重新从 DB
-    载票(带上刚补种的 q22022 答案),再把 q_votes 按子集过滤
-    (``[v for v in q_votes if v[0] in subset]``),user-3 的答案被过滤掉后
-    ``compute_paper_results`` 根本不会产出这道题的 key——这比"这道题从未被
-    种过数据"的平凡情形更精确地验证了子集过滤导致的 catch-skip 行为。
-    """
+async def test_filtered_questionnaire_missing_question_skipped(
+    gql, session, fake_redis, settings,
+) -> None:
+    """q22022 只有 user-3 回答。筛出 user-1、user-2 后应跳过该题，保留 q11011。"""
     schema_, name1, _ = gql
     only_user3_question = QuestionDef(
         group_id=2, type="Single", content="仅 user-3 回答", code="22022"
@@ -221,23 +213,23 @@ async def test_filtered_questionnaire_missing_question_skipped(gql, session) -> 
         )
     )
     await session.commit()
+    await ComputeService(ComputeDAO(session), fake_redis, settings).compute_all(2026)
 
-    result = await schema_.execute(
-        QUERY_QUESTIONNAIRE,
-        variable_values={
-            "voteYear": 2026,
-            "query": f'chars: ["{name1}"]',
-            "questionsOfInterest": ["q11011", "q22022"],
-        },
-    )
-    assert result.errors is None
-    entries = result.data["queryQuestionnaire"]["entries"]
-    question_ids = [e["questionId"] for e in entries]
-    # q11011:user-1(在子集内)的答案,子集内仍有数据 → 保留。
-    assert "q11011" in question_ids
-    # q22022:唯一回答者 user-3 不在子集内,子集过滤后这道题缺 key → 从
-    # entries 里消失,而不是让整个查询报错。
-    assert "q22022" not in question_ids
+    for query, expected in [
+        (None, {"q11011", "q22022"}),
+        (f'chars: ["{name1}"]', {"q11011"}),
+    ]:
+        result = await schema_.execute(
+            QUERY_QUESTIONNAIRE,
+            variable_values={
+                "voteYear": 2026,
+                "query": query,
+                "questionsOfInterest": ["q11011", "q22022"],
+            },
+        )
+        assert result.errors is None
+        entries = result.data["queryQuestionnaire"]["entries"]
+        assert {entry["questionId"] for entry in entries} == expected
 
 
 QUERY_MUSIC_RANKING_FILTERED = """
@@ -409,8 +401,6 @@ async def test_too_complex_query_is_identifiable_end_to_end(gql) -> None:
 async def test_year_filter_precedes_main_and_subset_count_and_trend(
     gql, session, fake_redis, settings,
 ):
-    from src.apps.result.compute_dao import ComputeDAO
-    from src.apps.result.compute_service import ComputeService
     from src.db_model.raw_submit import RawCharacterSubmit
     from datetime import datetime, timezone
 

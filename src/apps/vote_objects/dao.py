@@ -63,6 +63,7 @@ class VoteObjectsDAO:
                         VoteableCharacter.name_jp,
                         VoteableCharacter.type,
                         VoteableCharacter.first_appearance,
+                        VoteableCharacter.appearance_order,
                         VoteableCharacter.aliases,
                         VoteableCharacter.image_url,
                         VoteableCharacter.representative_color,
@@ -77,7 +78,7 @@ class VoteObjectsDAO:
                     )
                     .outerjoin(Work, VoteableCharacter.work_id == Work.id)
                     .where(CandidateCharacter.vote_year == vote_year)
-                    .order_by(VoteableCharacter.name)
+                    .order_by(VoteableCharacter.name, CandidateCharacter.id)
                 )
             )
             .all()
@@ -92,6 +93,7 @@ class VoteObjectsDAO:
                 name_jp,
                 vtype,
                 first_app,
+                appearance_order,
                 aliases,
                 image_url,
                 representative_color,
@@ -109,6 +111,7 @@ class VoteObjectsDAO:
                     "nameJp": name_jp or "",
                     "type": vtype or "",
                     "firstAppearance": first_app or None,
+                    "appearanceOrder": appearance_order,
                     "workIds": work_ids,
                     "workTypes": work_types,
                     # 资源类 URL 与别名（前端统一加载 / 搜索语料）
@@ -246,6 +249,7 @@ class VoteObjectsDAO:
                         VoteableCharacter.name_jp,
                         VoteableCharacter.type,
                         VoteableCharacter.first_appearance,
+                        VoteableCharacter.appearance_order,
                         VoteableCharacter.aliases,
                         VoteableCharacter.image_url,
                         VoteableCharacter.representative_color,
@@ -270,6 +274,7 @@ class VoteObjectsDAO:
                 name_jp,
                 vtype,
                 first_app,
+                appearance_order,
                 aliases,
                 image_url,
                 representative_color,
@@ -284,6 +289,7 @@ class VoteObjectsDAO:
                 "nameJp": name_jp or "",
                 "type": vtype or "",
                 "firstAppearance": first_app or None,
+                "appearanceOrder": appearance_order,
                 "workIds": [wid] if wid is not None else [],
                 "workTypes": [wtype] if wtype else [],
                 "imageUrl": image_url or None,

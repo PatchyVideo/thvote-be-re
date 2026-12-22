@@ -8,7 +8,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4be69c0.png",
     "work": "东方封魔录",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#BB3C30",
+    "appearance_order": 3
   },
   {
     "name": "Label子",
@@ -24,7 +26,9 @@
     "old_id": null,
     "image_url": null,
     "work": "蓬莱人形",
-    "work_type": "CD"
+    "work_type": "CD",
+    "representative_color": "#B93C42",
+    "appearance_order": 2
   },
   {
     "name": "Reisen",
@@ -38,7 +42,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc1ace3d.png",
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#A979B8",
+    "appearance_order": 1
   },
   {
     "name": "UFO",
@@ -49,7 +55,9 @@
     "old_id": null,
     "image_url": null,
     "work": "其他",
-    "work_type": "others"
+    "work_type": "others",
+    "representative_color": "#88949E",
+    "appearance_order": null
   },
   {
     "name": "丁礼田舞",
@@ -63,7 +71,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f83eab66b.png",
     "work": "东方天空璋",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#74945F",
+    "appearance_order": 4
   },
   {
     "name": "万岁乐",
@@ -74,7 +84,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 10
   },
   {
     "name": "三头慧之子",
@@ -89,7 +101,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f796c7263.png",
     "work": "东方兽王园",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#C74955",
+    "appearance_order": 2
   },
   {
     "name": "上白泽慧音",
@@ -106,7 +120,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f8726a0.png",
     "work": "东方永夜抄",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#3766CB",
+    "appearance_order": 3
   },
   {
     "name": "东风谷早苗",
@@ -122,7 +138,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c7c9f3f.png",
     "work": "东方风神录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#729D3A",
+    "appearance_order": 6
   },
   {
     "name": "丰聪耳神子",
@@ -138,7 +156,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1e4c11d.png",
     "work": "东方神灵庙",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B8743B",
+    "appearance_order": 6
   },
   {
     "name": "久米 / 竿打",
@@ -149,7 +169,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 2
   },
   {
     "name": "九十九八桥",
@@ -165,7 +187,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c75882a.png",
     "work": "东方辉针城",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#A36E53",
+    "appearance_order": 4
   },
   {
     "name": "九十九弁弁",
@@ -181,7 +205,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c2f0a9a.png",
     "work": "东方辉针城",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9A74B2",
+    "appearance_order": 5
   },
   {
     "name": "二岩猯藏",
@@ -198,7 +224,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f680415.png",
     "work": "东方神灵庙",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B7726A",
+    "appearance_order": 7
   },
   {
     "name": "云居一轮",
@@ -213,7 +241,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f849b9a07.png",
     "work": "东方星莲船",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#4F5998",
+    "appearance_order": 3
   },
   {
     "name": "云山",
@@ -228,7 +258,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84676a3c.png",
     "work": "东方星莲船",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9F928E",
+    "appearance_order": 4
   },
   {
     "name": "人偶（含上海人偶、哥利亚人偶）",
@@ -239,7 +271,9 @@
     "old_id": null,
     "image_url": null,
     "work": "其他",
-    "work_type": "others"
+    "work_type": "others",
+    "representative_color": "#88949E",
+    "appearance_order": null
   },
   {
     "name": "今泉影狼",
@@ -253,7 +287,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f789ea2f3.png",
     "work": "东方辉针城",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#BF4035",
+    "appearance_order": 3
   },
   {
     "name": "伊吹萃香",
@@ -268,7 +304,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a151bdc8.png",
     "work": "东方萃梦想",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#C46F04",
+    "appearance_order": 1
   },
   {
     "name": "伊豆能卖",
@@ -279,7 +317,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 10
   },
   {
     "name": "依神女苑",
@@ -293,7 +333,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f843e8b32.png",
     "work": "东方凭依华",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#C9611C",
+    "appearance_order": 1
   },
   {
     "name": "依神紫苑",
@@ -307,7 +349,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f752e4a05.png",
     "work": "东方凭依华",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#48669C",
+    "appearance_order": 2
   },
   {
     "name": "依莉斯",
@@ -323,7 +367,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a92a5793.png",
     "work": "东方灵异传",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#834339",
+    "appearance_order": 4
   },
   {
     "name": "假扮魔理沙的妖狐",
@@ -334,7 +380,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 4
   },
   {
     "name": "克劳恩皮丝",
@@ -350,7 +398,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a20859c7.png",
     "work": "东方绀珠传",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#AD463C",
+    "appearance_order": 5
   },
   {
     "name": "兜风四人组",
@@ -361,7 +411,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 15
   },
   {
     "name": "八云紫",
@@ -381,7 +433,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4827fce.png",
     "work": "东方妖妖梦",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#8957AE",
+    "appearance_order": 10
   },
   {
     "name": "八云蓝",
@@ -401,7 +455,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8bec2af.png",
     "work": "东方妖妖梦",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#446DB5",
+    "appearance_order": 9
   },
   {
     "name": "八坂神奈子",
@@ -416,7 +472,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74a25ef9.png",
     "work": "东方风神录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B87831",
+    "appearance_order": 7
   },
   {
     "name": "八尺大人",
@@ -431,7 +489,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方深秘录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 2
   },
   {
     "name": "八意永琳",
@@ -447,7 +507,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7ec67d85.png",
     "work": "东方永夜抄",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B3433D",
+    "appearance_order": 6
   },
   {
     "name": "冈崎梦美",
@@ -465,7 +527,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74de9613.png",
     "work": "东方梦时空",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#AF382D",
+    "appearance_order": 7
   },
   {
     "name": "冴月麟",
@@ -484,7 +548,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6ba20bac.png",
     "work": "东方红魔乡",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 10
   },
   {
     "name": "北白河千百合",
@@ -501,7 +567,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7eb60724.png",
     "work": "东方梦时空",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#4162C9",
+    "appearance_order": 6
   },
   {
     "name": "十六夜咲夜",
@@ -517,7 +585,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c42b76ef.png",
     "work": "东方红魔乡",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#979499",
+    "appearance_order": 7
   },
   {
     "name": "卓柏卡布拉",
@@ -528,7 +598,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 3
   },
   {
     "name": "卖脚婆",
@@ -539,7 +611,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 11
   },
   {
     "name": "博丽灵梦",
@@ -557,7 +631,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74cc8146.png",
     "work": "东方灵异传",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#AE4137",
+    "appearance_order": 1
   },
   {
     "name": "占卜师（易者）",
@@ -568,7 +644,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 8
   },
   {
     "name": "卡娜·安娜贝拉尔",
@@ -585,7 +663,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a9236334.png",
     "work": "东方梦时空",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#4061C9",
+    "appearance_order": 4
   },
   {
     "name": "古明地恋",
@@ -603,7 +683,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84b36bf9.png",
     "work": "东方地灵殿",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#68A35D",
+    "appearance_order": 8
   },
   {
     "name": "古明地觉",
@@ -622,7 +704,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7facab64.png",
     "work": "东方地灵殿",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#C06E8F",
+    "appearance_order": 6
   },
   {
     "name": "吉吊八千慧",
@@ -637,7 +721,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c41c16b1.png",
     "work": "东方鬼形兽",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#AA984C",
+    "appearance_order": 7
   },
   {
     "name": "命莲",
@@ -652,7 +738,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方星莲船",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 9
   },
   {
     "name": "咪咪号",
@@ -667,7 +755,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a871be43.png",
     "work": "东方梦时空",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#C04136",
+    "appearance_order": 10
   },
   {
     "name": "哆来咪·苏伊特",
@@ -684,7 +774,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c6ca330.png",
     "work": "东方绀珠传",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#3068CB",
+    "appearance_order": 3
   },
   {
     "name": "四季映姬·夜摩仙那度",
@@ -706,7 +798,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74397a30.png",
     "work": "东方花映塚",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#629E43",
+    "appearance_order": 4
   },
   {
     "name": "因幡天为（因幡帝）",
@@ -721,7 +815,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f741b12bc.png",
     "work": "东方永夜抄",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#AF717A",
+    "appearance_order": 4
   },
   {
     "name": "圣白莲",
@@ -739,7 +835,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7976a8dd.png",
     "work": "东方星莲船",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9562B9",
+    "appearance_order": 8
   },
   {
     "name": "地精",
@@ -750,7 +848,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 8
   },
   {
     "name": "坂田合欢",
@@ -767,7 +867,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f73fa881d.png",
     "work": "东方天空璋",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#979592",
+    "appearance_order": 2
   },
   {
     "name": "埴安神袿姬",
@@ -782,7 +884,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc57ebc9.png",
     "work": "东方鬼形兽",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#3C91A1",
+    "appearance_order": 9
   },
   {
     "name": "堀川雷鼓",
@@ -796,7 +900,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f4709ef.png",
     "work": "东方辉针城",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#BC3D33",
+    "appearance_order": 8
   },
   {
     "name": "多多良小伞",
@@ -812,7 +918,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f790c474e.png",
     "work": "东方星莲船",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#56A39F",
+    "appearance_order": 2
   },
   {
     "name": "大妖精",
@@ -827,18 +935,22 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f8410912e.png",
     "work": "东方红魔乡",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#72A33D",
+    "appearance_order": 2
   },
   {
     "name": "大老爷",
     "name_jp": "大旦那",
     "type": "book",
-    "first_appearance": "20110627",
+    "first_appearance": "20130326",
     "aliases": [],
     "old_id": null,
     "image_url": null,
-    "work": "东方茨歌仙",
-    "work_type": "book"
+    "work": "东方铃奈庵",
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 14
   },
   {
     "name": "大鲶鱼",
@@ -849,7 +961,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74d70590.png",
     "work": "东方非想天则",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#AC753B",
+    "appearance_order": 2
   },
   {
     "name": "大鹫灵",
@@ -860,7 +974,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方鬼形兽",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 3
   },
   {
     "name": "天宇受卖命",
@@ -871,7 +987,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 8
   },
   {
     "name": "天弓千亦",
@@ -885,7 +1003,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7483ffc5.png",
     "work": "东方虹龙洞",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#6268B2",
+    "appearance_order": 7
   },
   {
     "name": "天火人血枪",
@@ -900,7 +1020,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8c885c2.png",
     "work": "东方兽王园",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#7E64C1",
+    "appearance_order": 3
   },
   {
     "name": "天照大御神",
@@ -911,13 +1033,15 @@
     "old_id": null,
     "image_url": null,
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 9
   },
   {
     "name": "夹克子",
     "name_jp": "ジャケットイラストの娘",
     "type": "CD",
-    "first_appearance": "20021230",
+    "first_appearance": "20020718",
     "aliases": [
       "蓬莱人形C63版碟面少女",
       "蓬莱人形ジャケットイラストの娘",
@@ -927,7 +1051,9 @@
     "old_id": null,
     "image_url": null,
     "work": "蓬莱人形",
-    "work_type": "CD"
+    "work_type": "CD",
+    "representative_color": "#414955",
+    "appearance_order": 1
   },
   {
     "name": "奥莲姬",
@@ -944,7 +1070,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7e999755.png",
     "work": "东方幻想乡",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#C4443E",
+    "appearance_order": 1
   },
   {
     "name": "奥野田美宵",
@@ -959,7 +1087,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7fa6159c.png",
     "work": "东方醉蝶华",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#597BAA",
+    "appearance_order": 1
   },
   {
     "name": "妖怪兔",
@@ -970,7 +1100,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 13
   },
   {
     "name": "妖精（含持花妖精，僵尸妖精）",
@@ -981,7 +1113,9 @@
     "old_id": null,
     "image_url": null,
     "work": "其他",
-    "work_type": "others"
+    "work_type": "others",
+    "representative_color": "#88949E",
+    "appearance_order": null
   },
   {
     "name": "姬海棠果",
@@ -999,7 +1133,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a18c8210.png",
     "work": "东方文花帖DS",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#AF53AE",
+    "appearance_order": 1
   },
   {
     "name": "姬虫百百世",
@@ -1016,7 +1152,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a910813d.png",
     "work": "东方虹龙洞",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#727C80",
+    "appearance_order": 8
   },
   {
     "name": "娜兹玲",
@@ -1034,7 +1172,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a84997bd.png",
     "work": "东方星莲船",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#847773",
+    "appearance_order": 1
   },
   {
     "name": "嫦娥",
@@ -1045,7 +1185,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a9603114.png",
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 11
   },
   {
     "name": "孙美天",
@@ -1062,7 +1204,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78c3586b.png",
     "work": "东方兽王园",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B9735C",
+    "appearance_order": 1
   },
   {
     "name": "宇佐见堇子",
@@ -1079,7 +1223,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f847c28d1.png",
     "work": "东方深秘录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#8659B6",
+    "appearance_order": 1
   },
   {
     "name": "宇佐见莲子",
@@ -1097,7 +1243,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74321973.png",
     "work": "莲台野夜行",
-    "work_type": "CD"
+    "work_type": "CD",
+    "representative_color": "#564241",
+    "appearance_order": 1
   },
   {
     "name": "宫出口瑞灵",
@@ -1110,7 +1258,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78fcb850.png",
     "work": "东方智灵奇传",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#4D7FB2",
+    "appearance_order": 1
   },
   {
     "name": "宫古芳香",
@@ -1126,7 +1276,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f3df949.png",
     "work": "东方神灵庙",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9062AA",
+    "appearance_order": 2
   },
   {
     "name": "寅丸星",
@@ -1142,7 +1294,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1f517c4.png",
     "work": "东方星莲船",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B19719",
+    "appearance_order": 7
   },
   {
     "name": "导航",
@@ -1153,7 +1307,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 16
   },
   {
     "name": "封兽魑魅",
@@ -1164,7 +1320,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc74648b.png",
     "work": "东方锦上京",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#7394BA",
+    "appearance_order": 2
   },
   {
     "name": "封兽鵺",
@@ -1179,7 +1337,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7ebdc8b4.png",
     "work": "东方星莲船",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#C14235",
+    "appearance_order": 5
   },
   {
     "name": "射命丸文",
@@ -1198,7 +1358,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f754832fe.png",
     "work": "东方花映塚",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9E443C",
+    "appearance_order": 1
   },
   {
     "name": "小丑",
@@ -1209,7 +1371,9 @@
     "old_id": null,
     "image_url": null,
     "work": "蓬莱人形",
-    "work_type": "CD"
+    "work_type": "CD",
+    "representative_color": "#88949E",
+    "appearance_order": 4
   },
   {
     "name": "小兔姬",
@@ -1225,7 +1389,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6ca6f76f.png",
     "work": "东方梦时空",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#9E429D",
+    "appearance_order": 3
   },
   {
     "name": "小恶魔",
@@ -1243,7 +1409,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f1308f8.png",
     "work": "东方红魔乡",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B93A2F",
+    "appearance_order": 5
   },
   {
     "name": "小野塚小町",
@@ -1259,7 +1427,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6be7d61f.png",
     "work": "东方花映塚",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#BC4440",
+    "appearance_order": 3
   },
   {
     "name": "少名针妙丸",
@@ -1275,7 +1445,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c256715.png",
     "work": "东方辉针城",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B6433B",
+    "appearance_order": 7
   },
   {
     "name": "尔子田里乃",
@@ -1290,7 +1462,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c3b28fb.png",
     "work": "东方天空璋",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B95C7D",
+    "appearance_order": 6
   },
   {
     "name": "尘塚姥芽",
@@ -1301,7 +1475,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc6e02c8.png",
     "work": "东方锦上京",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#8E6849",
+    "appearance_order": 1
   },
   {
     "name": "尼西号",
@@ -1316,7 +1492,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方深秘录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 4
   },
   {
     "name": "山城高岭",
@@ -1331,7 +1509,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f793a2aff.png",
     "work": "东方虹龙洞",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#6F9367",
+    "appearance_order": 2
   },
   {
     "name": "岩笠",
@@ -1342,7 +1522,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 4
   },
   {
     "name": "帕秋莉·诺蕾姬",
@@ -1361,7 +1543,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78838ec0.png",
     "work": "东方红魔乡",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9466A4",
+    "appearance_order": 6
   },
   {
     "name": "幻月",
@@ -1376,7 +1560,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f8445463b.png",
     "work": "东方幻想乡",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#9F9E22",
+    "appearance_order": 6
   },
   {
     "name": "幽幻魔眼",
@@ -1392,7 +1578,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1b1eb4e.png",
     "work": "东方灵异传",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#A36734",
+    "appearance_order": 3
   },
   {
     "name": "幽灵",
@@ -1403,7 +1591,9 @@
     "old_id": null,
     "image_url": null,
     "work": "其他",
-    "work_type": "others"
+    "work_type": "others",
+    "representative_color": "#88949E",
+    "appearance_order": null
   },
   {
     "name": "幽谷响子",
@@ -1418,7 +1608,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8d1d420.png",
     "work": "东方神灵庙",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#62AC71",
+    "appearance_order": 1
   },
   {
     "name": "座敷童子",
@@ -1429,7 +1621,9 @@
     "old_id": null,
     "image_url": null,
     "work": "其他",
-    "work_type": "others"
+    "work_type": "others",
+    "representative_color": "#88949E",
+    "appearance_order": null
   },
   {
     "name": "庭渡久侘歌",
@@ -1444,7 +1638,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f8417ad9a.png",
     "work": "东方鬼形兽",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#BA7E59",
+    "appearance_order": 6
   },
   {
     "name": "彭祖",
@@ -1458,7 +1654,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方深秘录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 5
   },
   {
     "name": "怨灵",
@@ -1469,7 +1667,9 @@
     "old_id": null,
     "image_url": null,
     "work": "其他",
-    "work_type": "others"
+    "work_type": "others",
+    "representative_color": "#88949E",
+    "appearance_order": null
   },
   {
     "name": "怨灵少女",
@@ -1480,7 +1680,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 6
   },
   {
     "name": "戎璎花",
@@ -1498,7 +1700,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c41f1283.png",
     "work": "东方鬼形兽",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9C9488",
+    "appearance_order": 4
   },
   {
     "name": "抗抑郁药大叔",
@@ -1509,7 +1713,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 9
   },
   {
     "name": "摩多罗隐岐奈",
@@ -1525,7 +1731,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84c78833.png",
     "work": "东方天空璋",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B77C34",
+    "appearance_order": 7
   },
   {
     "name": "斯塔萨菲雅",
@@ -1540,7 +1748,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f798e66fa.png",
     "work": "东方三月精",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#3E7CBD",
+    "appearance_order": 3
   },
   {
     "name": "无名的读书妖怪",
@@ -1553,7 +1763,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a932fd9d.png",
     "work": "东方香霖堂",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#646BD3",
+    "appearance_order": 2
   },
   {
     "name": "日白残无",
@@ -1568,7 +1780,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4d8bc5a.png",
     "work": "东方兽王园",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B04F59",
+    "appearance_order": 5
   },
   {
     "name": "明罗",
@@ -1583,7 +1797,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a0f9119f.png",
     "work": "东方封魔录",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#A348A3",
+    "appearance_order": 4
   },
   {
     "name": "星熊勇仪",
@@ -1600,7 +1816,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f79da1042.png",
     "work": "东方地灵殿",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#C36F18",
+    "appearance_order": 4
   },
   {
     "name": "月夜见",
@@ -1611,7 +1829,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 12
   },
   {
     "name": "朝仓理香子",
@@ -1627,7 +1847,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f83fcd2b5.png",
     "work": "东方梦时空",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#9E439D",
+    "appearance_order": 5
   },
   {
     "name": "木花咲耶姬",
@@ -1638,7 +1860,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 5
   },
   {
     "name": "本居小铃",
@@ -1655,18 +1879,22 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8931b22.png",
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#C76C32",
+    "appearance_order": 1
   },
   {
     "name": "杀死大老爷的侍童",
     "name_jp": "小間使い",
     "type": "book",
-    "first_appearance": "20110627",
+    "first_appearance": "20130326",
     "aliases": [],
     "old_id": null,
     "image_url": null,
-    "work": "东方茨歌仙",
-    "work_type": "book"
+    "work": "东方铃奈庵",
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 13
   },
   {
     "name": "村纱水蜜",
@@ -1683,7 +1911,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4467624.png",
     "work": "东方星莲船",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#3D8F77",
+    "appearance_order": 6
   },
   {
     "name": "杖刀偶磨弓",
@@ -1698,7 +1928,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84ea6b79.png",
     "work": "东方鬼形兽",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B4774C",
+    "appearance_order": 8
   },
   {
     "name": "桑尼米尔克",
@@ -1714,7 +1946,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c5af12d.png",
     "work": "东方三月精",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#C8710E",
+    "appearance_order": 1
   },
   {
     "name": "梅蒂欣·梅兰可莉",
@@ -1731,7 +1965,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7500a444.png",
     "work": "东方花映塚",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B63C34",
+    "appearance_order": 2
   },
   {
     "name": "梅露兰·普莉兹姆利巴",
@@ -1751,7 +1987,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c44d5b6a.png",
     "work": "东方妖妖梦",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#7C88BC",
+    "appearance_order": 5
   },
   {
     "name": "梦子",
@@ -1767,7 +2005,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad309cae3e5b.png",
     "work": "东方怪绮谈",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#9F9E29",
+    "appearance_order": 7
   },
   {
     "name": "梦月",
@@ -1783,7 +2023,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7ee549c6.png",
     "work": "东方幻想乡",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#9F9F23",
+    "appearance_order": 5
   },
   {
     "name": "森近霖之助",
@@ -1799,7 +2041,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a85408b9.png",
     "work": "东方香霖堂",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#989493",
+    "appearance_order": 1
   },
   {
     "name": "橙",
@@ -1818,7 +2062,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a15af122.png",
     "work": "东方妖妖梦",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#D78D36",
+    "appearance_order": 2
   },
   {
     "name": "正直者",
@@ -1829,7 +2075,9 @@
     "old_id": null,
     "image_url": null,
     "work": "蓬莱人形",
-    "work_type": "CD"
+    "work_type": "CD",
+    "representative_color": "#88949E",
+    "appearance_order": 3
   },
   {
     "name": "比那名居天子",
@@ -1844,7 +2092,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f75230f62.png",
     "work": "东方绯想天",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#367DC5",
+    "appearance_order": 2
   },
   {
     "name": "毛玉",
@@ -1855,7 +2105,9 @@
     "old_id": null,
     "image_url": null,
     "work": "其他",
-    "work_type": "others"
+    "work_type": "others",
+    "representative_color": "#88949E",
+    "appearance_order": null
   },
   {
     "name": "水桥帕露西",
@@ -1873,7 +2125,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f181de4.png",
     "work": "东方地灵殿",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#AC9922",
+    "appearance_order": 3
   },
   {
     "name": "水獭灵",
@@ -1884,7 +2138,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方鬼形兽",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 2
   },
   {
     "name": "水鬼鬼神长",
@@ -1895,7 +2151,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 7
   },
   {
     "name": "永江衣玖",
@@ -1912,7 +2170,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1946389.png",
     "work": "东方绯想天",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#BA3D35",
+    "appearance_order": 1
   },
   {
     "name": "求闻史纪中的受访人群",
@@ -1923,7 +2183,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方求闻史纪",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 2
   },
   {
     "name": "沓颊",
@@ -1934,7 +2196,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 4
   },
   {
     "name": "河城荷取",
@@ -1954,7 +2218,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84371ad7.png",
     "work": "东方风神录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#3D81BF",
+    "appearance_order": 4
   },
   {
     "name": "河童（含山童）",
@@ -1965,7 +2231,9 @@
     "old_id": null,
     "image_url": null,
     "work": "其他",
-    "work_type": "others"
+    "work_type": "others",
+    "representative_color": "#88949E",
+    "appearance_order": null
   },
   {
     "name": "洩矢诹访子",
@@ -1982,7 +2250,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1d52577.png",
     "work": "东方风神录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B47525",
+    "appearance_order": 8
   },
   {
     "name": "清兰",
@@ -1999,7 +2269,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8b8024e.png",
     "work": "东方绀珠传",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#408BC5",
+    "appearance_order": 1
   },
   {
     "name": "渡里贝子",
@@ -2010,7 +2282,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cca7c821.png",
     "work": "东方锦上京",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#8E8D49",
+    "appearance_order": 6
   },
   {
     "name": "火焰猫燐",
@@ -2027,7 +2301,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c945f78.png",
     "work": "东方地灵殿",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B93A30",
+    "appearance_order": 5
   },
   {
     "name": "火雷神",
@@ -2038,7 +2314,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 6
   },
   {
     "name": "灵乌路空",
@@ -2056,7 +2334,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4e01182.png",
     "work": "东方地灵殿",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#44AA82",
+    "appearance_order": 7
   },
   {
     "name": "烟烟罗",
@@ -2067,7 +2347,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 2
   },
   {
     "name": "爱丽丝·玛格特洛依德",
@@ -2093,7 +2375,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cbf2572e.png",
     "work": "东方怪绮谈",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#3465B4",
+    "appearance_order": 3
   },
   {
     "name": "爱塔妮缇拉尔瓦",
@@ -2111,7 +2395,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc33b222.png",
     "work": "东方天空璋",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#598E35",
+    "appearance_order": 1
   },
   {
     "name": "爱莲",
@@ -2127,7 +2413,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc0bda46.png",
     "work": "东方梦时空",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#C04134",
+    "appearance_order": 1
   },
   {
     "name": "牛崎润美",
@@ -2143,7 +2431,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7442ba94.png",
     "work": "东方鬼形兽",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#8B737B",
+    "appearance_order": 5
   },
   {
     "name": "物部布都",
@@ -2157,7 +2447,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6cbed040.png",
     "work": "东方神灵庙",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9F9192",
+    "appearance_order": 5
   },
   {
     "name": "犬走椛",
@@ -2175,7 +2467,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a90753cb.png",
     "work": "东方风神录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9C9391",
+    "appearance_order": 5
   },
   {
     "name": "狸猫",
@@ -2186,7 +2480,9 @@
     "old_id": null,
     "image_url": "https://himg2.huanqiucdn.cn/attachment2010/2018/0605/09/10/20180605091003915.jpg",
     "work": "其他",
-    "work_type": "others"
+    "work_type": "others",
+    "representative_color": "#88949E",
+    "appearance_order": null
   },
   {
     "name": "玄爷",
@@ -2202,7 +2498,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74c5c555.png",
     "work": "东方封魔录",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#588725",
+    "appearance_order": 1
   },
   {
     "name": "玉造魅须丸",
@@ -2217,7 +2515,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f745d81ea.png",
     "work": "东方虹龙洞",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9D938D",
+    "appearance_order": 4
   },
   {
     "name": "玛○奇",
@@ -2236,7 +2536,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78a89f95.png",
     "work": "东方梦时空",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#D26162",
+    "appearance_order": 8
   },
   {
     "name": "玛艾露贝莉·赫恩",
@@ -2259,7 +2561,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1dd057d.png",
     "work": "莲台野夜行",
-    "work_type": "CD"
+    "work_type": "CD",
+    "representative_color": "#9551AF",
+    "appearance_order": 2
   },
   {
     "name": "琪斯美",
@@ -2275,7 +2579,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8e4a352.png",
     "work": "东方地灵殿",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#6CA856",
+    "appearance_order": 1
   },
   {
     "name": "琪露诺",
@@ -2295,7 +2601,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4b0029b.png",
     "work": "东方红魔乡",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#3A84CA",
+    "appearance_order": 3
   },
   {
     "name": "留琴",
@@ -2312,7 +2620,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8334b1d.png",
     "work": "东方梦时空",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#4AA138",
+    "appearance_order": 9
   },
   {
     "name": "白仙和尚",
@@ -2323,7 +2633,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 7
   },
   {
     "name": "百鬼夜行绘卷妖怪（黑鬼）",
@@ -2334,7 +2646,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 17
   },
   {
     "name": "盐家老板",
@@ -2345,7 +2659,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 10
   },
   {
     "name": "睡鼠",
@@ -2356,7 +2672,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 15
   },
   {
     "name": "矜羯罗",
@@ -2371,7 +2689,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f75073051.png",
     "work": "东方灵异传",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#3E57A8",
+    "appearance_order": 8
   },
   {
     "name": "矢田寺成美",
@@ -2385,7 +2705,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f79437401.png",
     "work": "东方天空璋",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#877579",
+    "appearance_order": 5
   },
   {
     "name": "石凝老命",
@@ -2396,7 +2718,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 7
   },
   {
     "name": "石长姬",
@@ -2407,7 +2731,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 13
   },
   {
     "name": "磐永阿梨夜",
@@ -2418,7 +2744,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc9ef7b2.png",
     "work": "东方锦上京",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#CC4F33",
+    "appearance_order": 5
   },
   {
     "name": "祐天上人",
@@ -2429,7 +2757,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 5
   },
   {
     "name": "神玉",
@@ -2444,7 +2774,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f8495cde3.png",
     "work": "东方灵异传",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#BC454C",
+    "appearance_order": 2
   },
   {
     "name": "神绮",
@@ -2463,7 +2795,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c48a7f97.png",
     "work": "东方怪绮谈",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#C64540",
+    "appearance_order": 6
   },
   {
     "name": "秋穰子",
@@ -2478,7 +2812,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f746bcc8f.png",
     "work": "东方风神录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#BF6F1D",
+    "appearance_order": 2
   },
   {
     "name": "秋静叶",
@@ -2495,7 +2831,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6bb27ac3.png",
     "work": "东方风神录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#C76C19",
+    "appearance_order": 1
   },
   {
     "name": "秦心",
@@ -2510,7 +2848,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4c74ba6.png",
     "work": "东方心绮楼",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B3798E",
+    "appearance_order": 1
   },
   {
     "name": "秦河胜",
@@ -2521,7 +2861,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方心绮楼",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 2
   },
   {
     "name": "稀神探女",
@@ -2537,7 +2879,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f75590f63.png",
     "work": "东方绀珠传",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9C938F",
+    "appearance_order": 4
   },
   {
     "name": "稗田阿求",
@@ -2552,7 +2896,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f79260d54.png",
     "work": "东方求闻史纪",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#BA3C32",
+    "appearance_order": 1
   },
   {
     "name": "竹扫帚付丧神",
@@ -2563,7 +2909,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 12
   },
   {
     "name": "管狐",
@@ -2574,7 +2922,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 5
   },
   {
     "name": "米斯蒂娅·萝蕾拉",
@@ -2594,7 +2944,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78b9cc36.png",
     "work": "东方永夜抄",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#A05151",
+    "appearance_order": 2
   },
   {
     "name": "红美铃",
@@ -2613,7 +2965,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c652346.png",
     "work": "东方红魔乡",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#BC4632",
+    "appearance_order": 4
   },
   {
     "name": "纯狐",
@@ -2629,7 +2983,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4189ce5.png",
     "work": "东方绀珠传",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#C46F13",
+    "appearance_order": 6
   },
   {
     "name": "维缦·浅间",
@@ -2640,7 +2996,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc992383.png",
     "work": "东方锦上京",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9F928A",
+    "appearance_order": 4
   },
   {
     "name": "绵月丰姬",
@@ -2655,7 +3013,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1b9036e.png",
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#BC7928",
+    "appearance_order": 2
   },
   {
     "name": "绵月依姬",
@@ -2670,7 +3030,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f74674c06.png",
     "work": "东方儚月抄",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#9B75AD",
+    "appearance_order": 3
   },
   {
     "name": "绿巨人",
@@ -2685,7 +3047,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方深秘录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 7
   },
   {
     "name": "胡桃",
@@ -2700,7 +3064,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84c17146.png",
     "work": "东方幻想乡",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#9C9E21",
+    "appearance_order": 2
   },
   {
     "name": "舞",
@@ -2715,7 +3081,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4407860.png",
     "work": "东方怪绮谈",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#6775CC",
+    "appearance_order": 5
   },
   {
     "name": "艾丽",
@@ -2732,7 +3100,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8ae8aa3.png",
     "work": "东方幻想乡",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#9F9E23",
+    "appearance_order": 3
   },
   {
     "name": "芙兰朵露·斯卡蕾特",
@@ -2750,7 +3120,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7eecffd4.png",
     "work": "东方红魔乡",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#AD453B",
+    "appearance_order": 9
   },
   {
     "name": "苏我屠自古",
@@ -2768,7 +3140,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1268e1b.png",
     "work": "东方神灵庙",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#7B9762",
+    "appearance_order": 4
   },
   {
     "name": "苏格拉底",
@@ -2783,7 +3157,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cbe08c10.png",
     "work": "东方梦时空",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#9C9581",
+    "appearance_order": 2
   },
   {
     "name": "若鹭姬",
@@ -2800,7 +3176,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78b2aa93.png",
     "work": "东方辉针城",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#229FBA",
+    "appearance_order": 1
   },
   {
     "name": "茨木华扇",
@@ -2821,7 +3199,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1fbd8ad.png",
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#C57078",
+    "appearance_order": 1
   },
   {
     "name": "茨木童子之臂",
@@ -2832,7 +3212,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 16
   },
   {
     "name": "莉格露·奈特巴格",
@@ -2849,7 +3231,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7ef6e51e.png",
     "work": "东方永夜抄",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B23A33",
+    "appearance_order": 1
   },
   {
     "name": "莉莉卡·普莉兹姆利巴",
@@ -2869,7 +3253,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a16560c4.png",
     "work": "东方妖妖梦",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B33F37",
+    "appearance_order": 6
   },
   {
     "name": "莉莉霍瓦特",
@@ -2889,7 +3275,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6cb611b7.png",
     "work": "东方妖妖梦",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B67581",
+    "appearance_order": 3
   },
   {
     "name": "菅牧典",
@@ -2903,7 +3291,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cbfdb3a1.png",
     "work": "东方虹龙洞",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#AE8765",
+    "appearance_order": 5
   },
   {
     "name": "菊理",
@@ -2919,7 +3309,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7efdd5be.png",
     "work": "东方灵异传",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#846135",
+    "appearance_order": 7
   },
   {
     "name": "萨丽爱尔",
@@ -2937,7 +3329,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f8451a7eb.png",
     "work": "东方灵异传",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#9593A1",
+    "appearance_order": 5
   },
   {
     "name": "萨拉",
@@ -2951,7 +3345,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f391540.png",
     "work": "东方怪绮谈",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#B97891",
+    "appearance_order": 1
   },
   {
     "name": "蓬莱山辉夜",
@@ -2970,7 +3366,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a12d8174.png",
     "work": "东方永夜抄",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#A6493F",
+    "appearance_order": 7
   },
   {
     "name": "蕾拉·普莉兹姆利巴",
@@ -2986,7 +3384,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f794b335a.png",
     "work": "东方妖妖梦",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 12
   },
   {
     "name": "蕾米莉亚·斯卡蕾特",
@@ -3005,7 +3405,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a19c6538.png",
     "work": "东方红魔乡",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#7E7AC0",
+    "appearance_order": 8
   },
   {
     "name": "蕾蒂·霍瓦特洛克",
@@ -3024,7 +3426,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6bd549c7.png",
     "work": "东方妖妖梦",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9C9295",
+    "appearance_order": 1
   },
   {
     "name": "藤原妹红",
@@ -3042,7 +3446,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c16128a.png",
     "work": "东方永夜抄",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#AD4036",
+    "appearance_order": 8
   },
   {
     "name": "袈裟罗婆娑罗",
@@ -3053,7 +3459,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 12
   },
   {
     "name": "西行寺幽幽子",
@@ -3070,7 +3478,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a1ed1af0.png",
     "work": "东方妖妖梦",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#C66E7B",
+    "appearance_order": 8
   },
   {
     "name": "豪德寺三花",
@@ -3086,7 +3496,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8660c0d.png",
     "work": "东方虹龙洞",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9C9489",
+    "appearance_order": 1
   },
   {
     "name": "豫母都日狭美",
@@ -3101,7 +3513,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f79539519.png",
     "work": "东方兽王园",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#8957AE",
+    "appearance_order": 4
   },
   {
     "name": "赤蛮奇",
@@ -3116,7 +3530,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6bc0b138.png",
     "work": "东方辉针城",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#BD3E34",
+    "appearance_order": 2
   },
   {
     "name": "赫卡提亚·拉碧斯拉祖利",
@@ -3132,7 +3548,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7ea056d6.png",
     "work": "东方绀珠传",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B53C32",
+    "appearance_order": 7
   },
   {
     "name": "运松翁",
@@ -3143,7 +3561,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 6
   },
   {
     "name": "道神驯子",
@@ -3154,7 +3574,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc7bbaac.png",
     "work": "东方锦上京",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#4C69A0",
+    "appearance_order": 3
   },
   {
     "name": "邪眼西格玛",
@@ -3165,7 +3587,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f501e99.png",
     "work": "东方封魔录",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#993E97",
+    "appearance_order": 6
   },
   {
     "name": "酒吧“Old Adam”的客人",
@@ -3176,7 +3600,9 @@
     "old_id": null,
     "image_url": null,
     "work": "其他",
-    "work_type": "others"
+    "work_type": "others",
+    "representative_color": "#88949E",
+    "appearance_order": null
   },
   {
     "name": "酒吧“Old Adam”的老板",
@@ -3187,7 +3613,9 @@
     "old_id": null,
     "image_url": null,
     "work": "旧约酒馆",
-    "work_type": "CD"
+    "work_type": "CD",
+    "representative_color": "#88949E",
+    "appearance_order": 1
   },
   {
     "name": "酒虫",
@@ -3198,7 +3626,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 9
   },
   {
     "name": "里香",
@@ -3214,18 +3644,26 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4662ac0.png",
     "work": "东方封魔录",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#588725",
+    "appearance_order": 2
   },
   {
     "name": "野槌",
     "name_jp": "ツチノコ",
     "type": "book",
-    "first_appearance": "20110627",
-    "aliases": [],
+    "first_appearance": "20070126",
+    "aliases": [
+      "槌蛇",
+      "槌之子",
+      "野槌蛇"
+    ],
     "old_id": null,
     "image_url": null,
-    "work": "东方茨歌仙",
-    "work_type": "book"
+    "work": "东方三月精",
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 4
   },
   {
     "name": "野狼灵",
@@ -3236,7 +3674,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方鬼形兽",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 1
   },
   {
     "name": "野铁炮",
@@ -3247,7 +3687,9 @@
     "old_id": null,
     "image_url": null,
     "work": "其他",
-    "work_type": "others"
+    "work_type": "others",
+    "representative_color": "#88949E",
+    "appearance_order": null
   },
   {
     "name": "铃仙·优昙华院·因幡",
@@ -3269,7 +3711,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a170d51a.png",
     "work": "东方永夜抄",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#A16BB4",
+    "appearance_order": 5
   },
   {
     "name": "铃瑚",
@@ -3285,7 +3729,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c46ca8dd.png",
     "work": "东方绀珠传",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#B56F2B",
+    "appearance_order": 2
   },
   {
     "name": "键山雏",
@@ -3303,7 +3749,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6bcb127c.png",
     "work": "东方风神录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#377C68",
+    "appearance_order": 3
   },
   {
     "name": "阴阳玉",
@@ -3314,7 +3762,9 @@
     "old_id": null,
     "image_url": null,
     "work": "其他",
-    "work_type": "others"
+    "work_type": "others",
+    "representative_color": "#88949E",
+    "appearance_order": null
   },
   {
     "name": "阿菊",
@@ -3331,7 +3781,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方深秘录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 3
   },
   {
     "name": "雪",
@@ -3346,7 +3798,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4b7140e.png",
     "work": "东方怪绮谈",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#A09E27",
+    "appearance_order": 4
   },
   {
     "name": "雷兽（务光）",
@@ -3357,7 +3811,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 3
   },
   {
     "name": "雾雨魔理沙",
@@ -3375,7 +3831,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f7f07897b.png",
     "work": "东方封魔录",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#AC992B",
+    "appearance_order": 5
   },
   {
     "name": "霍青娥",
@@ -3394,7 +3852,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f79fd14e0.png",
     "work": "东方神灵庙",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#2E81B3",
+    "appearance_order": 3
   },
   {
     "name": "露娜切露德",
@@ -3410,7 +3870,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc4f1a3c.png",
     "work": "东方三月精",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#A39D2C",
+    "appearance_order": 2
   },
   {
     "name": "露娜萨·普莉兹姆利巴",
@@ -3431,7 +3893,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c4ce99bf.png",
     "work": "东方妖妖梦",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#AC991C",
+    "appearance_order": 4
   },
   {
     "name": "露易兹",
@@ -3446,7 +3910,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30cc2ae9c4.png",
     "work": "东方怪绮谈",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#AA4FAA",
+    "appearance_order": 2
   },
   {
     "name": "露米娅",
@@ -3464,7 +3930,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c47414bb.png",
     "work": "东方红魔乡",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#AC9924",
+    "appearance_order": 1
   },
   {
     "name": "非想天则",
@@ -3475,7 +3943,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方非想天则",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 1
   },
   {
     "name": "风见幽香",
@@ -3493,7 +3963,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a8da3dc0.png",
     "work": "东方幻想乡",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#699E53",
+    "appearance_order": 4
   },
   {
     "name": "饕餮尤魔",
@@ -3508,7 +3980,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84ced419.png",
     "work": "东方刚欲异闻",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#5F7FAA",
+    "appearance_order": 1
   },
   {
     "name": "饭纲丸龙",
@@ -3524,7 +3998,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78f23ce8.png",
     "work": "东方虹龙洞",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#4E6696",
+    "appearance_order": 6
   },
   {
     "name": "饿神",
@@ -3535,7 +4011,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方茨歌仙",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 14
   },
   {
     "name": "马凭",
@@ -3546,7 +4024,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方铃奈庵",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 11
   },
   {
     "name": "驹草山如",
@@ -3566,7 +4046,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a11f2411.png",
     "work": "东方虹龙洞",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#9B6F9F",
+    "appearance_order": 3
   },
   {
     "name": "骊驹早鬼",
@@ -3581,7 +4063,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84f77846.png",
     "work": "东方鬼形兽",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#A45658",
+    "appearance_order": 10
   },
   {
     "name": "高丽野阿吽",
@@ -3598,7 +4082,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f78df4136.png",
     "work": "东方天空璋",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#55938E",
+    "appearance_order": 3
   },
   {
     "name": "鬼人正邪",
@@ -3612,7 +4098,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f8420c816.png",
     "work": "东方辉针城",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#564244",
+    "appearance_order": 6
   },
   {
     "name": "魂魄妖忌",
@@ -3628,7 +4116,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30a85b6658.png",
     "work": "东方妖妖梦",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 11
   },
   {
     "name": "魂魄妖梦",
@@ -3645,7 +4135,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad30c454ebbf.png",
     "work": "东方妖妖梦",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#989491",
+    "appearance_order": 7
   },
   {
     "name": "魅魔",
@@ -3659,7 +4151,9 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f6c9c051f.png",
     "work": "东方灵异传",
-    "work_type": "old"
+    "work_type": "old",
+    "representative_color": "#71A559",
+    "appearance_order": 6
   },
   {
     "name": "鲵吞亭店主",
@@ -3670,7 +4164,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方醉蝶华",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 3
   },
   {
     "name": "鲵吞亭的常客",
@@ -3681,7 +4177,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方醉蝶华",
-    "work_type": "book"
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 2
   },
   {
     "name": "黄帝",
@@ -3694,7 +4192,9 @@
     "old_id": null,
     "image_url": null,
     "work": "东方深秘录",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#88949E",
+    "appearance_order": 6
   },
   {
     "name": "黑谷山女",
@@ -3709,17 +4209,21 @@
     "old_id": null,
     "image_url": "https://image.touhou.ai/i/2026/10/17/6ad2f84078500.png",
     "work": "东方地灵殿",
-    "work_type": "new"
+    "work_type": "new",
+    "representative_color": "#95463E",
+    "appearance_order": 2
   },
   {
     "name": "龙神",
     "name_jp": "龍神",
     "type": "book",
-    "first_appearance": "20130326",
+    "first_appearance": "20061227",
     "aliases": [],
     "old_id": null,
     "image_url": null,
-    "work": "东方铃奈庵",
-    "work_type": "book"
+    "work": "东方求闻史纪",
+    "work_type": "book",
+    "representative_color": "#88949E",
+    "appearance_order": 3
   }
 ]
